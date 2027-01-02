@@ -7,7 +7,7 @@ import Swal from 'sweetalert2';
 import { elegirPieza } from 'src/app/components/comercio/elegir-pieza';
 import { CambioPendiente, ConjuroVueltaALaVida, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
-import { SesionesService } from 'src/app/services/sesiones.service';
+import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
@@ -180,7 +180,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         if (!await this.confirma('¿Quitarle el nivel?', 'Pierde el último que ganó, con todo lo que le dio; con un solo dado de golpe, 2 puntos de Constitución.', 'Quitárselo'))
             return;
         await this.hacerEnLaFicha(async () => {
-            await this.sesionesSvc.volverALaVida(this.idPersonaje, { conjuro, version, ...(causa && causa !== conjuro ? { concepto: causa } : {}) });
+            await this.sesionesSvc.volverALaVida(this.idPersonaje, { conjuro, version, ...conceptoDeLaVuelta(conjuro, causa) });
         }, 'No se ha podido quitar el nivel.');
     }
 

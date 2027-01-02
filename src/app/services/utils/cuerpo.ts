@@ -2,6 +2,7 @@ import { Id_nombre } from 'src/app/interfaces/genericas';
 import { Raza } from 'src/app/interfaces/raza';
 import { AjusteDelCuerpo, CuerpoAparte } from 'src/app/interfaces/simplificaciones/personaje-simple';
 import { RazaSimple } from 'src/app/interfaces/simplificaciones/raza-simple';
+import { CARACTERISTICAS_MENTALES } from './edad-personaje';
 import { toInt, toNullableText, toText } from './normalizacion';
 
 /*
@@ -18,7 +19,6 @@ interface ConCuerpo<R> {
 }
 
 const AJUSTES: ReadonlySet<string> = new Set<AjusteDelCuerpo>(['cuerpo', 'origen', 'ninguno']);
-const MENTALES = ['Inteligencia', 'Sabiduria', 'Carisma'] as const;
 
 /** La raza del cuerpo que tiene: la de su cuerpo aparte o, sin otro, la suya. */
 export function razaDelCuerpo<R>(pj: ConCuerpo<R> | null | undefined): R | null {
@@ -43,7 +43,7 @@ export function modificadoresRaciales(raza: Pick<RazaSimple, 'Modificadores'> | 
     if (!cuerpo)
         return raza?.Modificadores ?? null;
     const suyos = { ...cuerpo.Modificadores };
-    MENTALES.forEach((clave) => suyos[clave] = raza?.Modificadores?.[clave] ?? 0);
+    CARACTERISTICAS_MENTALES.forEach((clave) => suyos[clave] = raza?.Modificadores?.[clave] ?? 0);
     return suyos;
 }
 

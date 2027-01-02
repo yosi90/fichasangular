@@ -56,7 +56,7 @@ import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
-import { idNombreFicha, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumberOrNull, toText } from './utils/normalizacion';
+import { idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumberOrNull, toText } from './utils/normalizacion';
 import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
@@ -252,15 +252,19 @@ export function leerConjurosVueltaALaVida(valor: any): ConjuroVueltaALaVida[] {
     }));
 }
 
+/** El `concepto` de volver a la vida: lo que lo causó, si no es el propio conjuro, que la API ya dice. */
+export function conceptoDeLaVuelta(conjuro: string, causa: string | null): Pick<VolverALaVidaDto, 'concepto'> {
+    return causa && causa !== conjuro ? { concepto: causa } : {};
+}
+
 /** `vuelta.cuerpo`, o `null` si vuelve en el suyo. */
 export function leerCambioDeCuerpo(valor: any): CambioDeCuerpo | null {
     if (!valor || typeof valor !== 'object')
         return null;
-    const frases = (lista: unknown) => toArray(lista).map((f) => toText(f).trim()).filter(Boolean);
     return {
         raza: idNombreFicha(valor.raza), era: idNombreFicha(valor.era), tirada: toIntOrNull(valor.tirada),
         nepAntes: toIntOrNull(valor.nepAntes), nepDespues: toIntOrNull(valor.nepDespues),
-        plantillasPerdidas: frases(valor.plantillasPerdidas), dotesSinPrerrequisitos: frases(valor.dotesSinPrerrequisitos), avisos: frases(valor.avisos),
+        plantillasPerdidas: textosNoVacios(valor.plantillasPerdidas), dotesSinPrerrequisitos: textosNoVacios(valor.dotesSinPrerrequisitos), avisos: textosNoVacios(valor.avisos),
     };
 }
 

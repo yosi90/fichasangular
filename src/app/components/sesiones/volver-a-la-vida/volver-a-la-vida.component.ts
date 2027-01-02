@@ -7,14 +7,14 @@ import { Raza } from 'src/app/interfaces/raza';
 import { CambioDeCuerpo, ConjuroVueltaALaVida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { RazaService } from 'src/app/services/raza.service';
-import { SesionesService } from 'src/app/services/sesiones.service';
+import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { tirarDado } from 'src/app/services/utils/dados';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
 import { categoriasEdadOrdenadas, razaPorEdades } from 'src/app/services/utils/razas-por-edades';
-import { esPnj } from 'src/app/services/utils/tipo-personaje';
+import { motivoRazaSoloPnj } from 'src/app/services/utils/tipo-personaje';
 
 const CARAS = 100;
 
@@ -115,7 +115,7 @@ export class VolverALaVidaComponent implements OnInit {
             this.conjuros = conjuros.filter((c) => c.pierdeNivel || c.cuerpo !== null);
             // Un cuerpo no es de una raza mutada ni de una que cambia con la edad; lo demás lo comprueba la API.
             this.razas = razas.filter((raza) => !esRazaMutada(raza) && !razaPorEdades(raza) && categoriasEdadOrdenadas(raza).length < 1
-                && (!raza.Solo_pnj || esPnj(this.pj?.tipo))).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));
+                && motivoRazaSoloPnj(raza, this.pj?.tipo) === null).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));
         } catch (error: any) {
             this.error = mensajeDeError(error, 'No se han podido cargar los conjuros que devuelven la vida.');
         } finally {
@@ -146,7 +146,7 @@ export class VolverALaVidaComponent implements OnInit {
             const id = toInt(this.pj?.Id);
             const hecho = await this.sesionesSvc.volverALaVida(id, {
                 conjuro: conjuro.nombre, version: this.version,
-                ...(this.causa && this.causa !== conjuro.nombre ? { concepto: this.causa } : {}),
+                ...conceptoDeLaVuelta(conjuro.nombre, this.causa),
                 ...(conjuro.cuerpo ? { cuerpo: this.cuerpoPedido() } : {}),
             });
             this.hecho = hecho;
