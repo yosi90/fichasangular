@@ -32,13 +32,13 @@ interface FilaDePieza {
                         <li>
                             <span class="equipo__nombre">{{f.nombre}} @if (f.motivo) { <small role="status">{{f.motivo}}</small> }</span>
                             <span class="equipo__queda">{{f.queda}}</span>
-                            @if (puede) {
+                            @if (gasta) {
                                 <button type="button" class="como-boton" [attr.aria-label]="f.boton + ': ' + f.nombre" [disabled]="!f.sePuede || cuaderno.guardando" (click)="gastar(f)">{{f.boton}}</button>
                             }
                         </li>
                     }
                 </ul>
-                @if (puede) {
+                @if (gasta) {
                     <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocado" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
                 }
             </section>
@@ -51,6 +51,10 @@ export class GastarEquipoComponent {
     @Input() puede = false;
     @Input() equipo: PersonajeEquipoPiezaDto[] = [];
     tocado = false;
+
+    get gasta(): boolean {
+        return this.puede && this.cuaderno.puedeGastar;
+    }
 
     get filas(): FilaDePieza[] {
         const noGastados = this.cuaderno.noGastados;

@@ -4,6 +4,7 @@ import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
+import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
@@ -23,6 +24,9 @@ describe('cómo está, en la ficha', () => {
     let sesiones: SesionesDeMentira;
     let cuaderno: CuadernoComoEsta;
     let fixture: ComponentFixture<unknown>;
+    /** La lista de las clases que preparan de toda ella. */
+    let listas: Map<string, { Nombre: string; Nivel: number; }[]> | Error;
+    beforeEach(() => listas = new Map());
     const elemento = (): HTMLElement => fixture.nativeElement;
     const textos = (selector: string): string[] => Array.from(elemento().querySelectorAll(selector)).map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim());
     const boton = (nombre: string): HTMLButtonElement => Array.from(elemento().querySelectorAll<HTMLButtonElement>('button'))
@@ -52,6 +56,7 @@ describe('cómo está, en la ficha', () => {
             providers: [
                 { provide: SesionesService, useValue: sesiones }, { provide: RazaService, useValue: {} }, { provide: AppToastService, useValue: { showSuccess: () => undefined } },
                 { provide: SubidaNivelPuertaService, useValue: { subidaHecha: () => undefined } }, { provide: CatalogoTiendaService, useValue: { conjuros: async () => [SANTUARIO] } },
+                { provide: MotorDesdeFichaService, useValue: { conjurosDeSuLista: async () => { if (listas instanceof Error) throw listas; return listas; } } },
             ],
         });
         fixture = TestBed.createComponent(pieza);
@@ -232,6 +237,37 @@ describe('cómo está, en la ficha', () => {
         await pulsar('Hecho');
         expect((sesiones.apuntados[0] as any).comoEsta).toEqual({ conjuros: { 1: ['Dormir', 'Dormir'], dominio: { 1: 'Santuario' } } });
         expect(elemento().querySelector('app-preparar-conjuros')).toBeNull();
+    });
+
+    it('quien prepara de toda su lista elige de ella, aunque su ficha no la lleve', async () => {
+        const CLERIGO = { ...MAGA_API, conjuros: null, conjurosGastados: [], conjurosAlDia: [{ clase: 'Clérigo', prepara: true, arcanos: false, niveles: [{ nivel: 1, alDia: 2, gastados: 0 }, { nivel: 2, alDia: 1, gastados: 0 }] }] };
+        listas = new Map([['Clérigo', [{ Nombre: 'Bendecir', Nivel: 1 }, { Nombre: 'Ayuda', Nivel: 2 }]]]);
+        crear(GastarConjurosComponent, CLERIGO, { pj: { ...PJ, Conjuros: [] } });
+        await pulsar('Elegir los de hoy');
+        expect(textos('.preparar__conjuro > span')).toEqual(['Bendecir']);
+        await pulsar('Más: Bendecir');
+        await pulsar('Nivel 2');
+        expect(textos('.preparar__conjuro > span')).toEqual(['Ayuda']);
+        TestBed.resetTestingModule();
+        listas = new Error('No se han podido cargar los conjuros.');
+        crear(GastarConjurosComponent, CLERIGO, { pj: { ...PJ, Conjuros: [] } });
+        await pulsar('Elegir los de hoy');
+        expect(textos('[role="alert"]')).toEqual(['No se han podido cargar los conjuros.']);
+    });
+
+    it('a un muerto no se le gasta nada', () => {
+        const muerto = { pg: -10, situacion: 'muerto' };
+        const casos: [Type<unknown>, Record<string, unknown>, Record<string, unknown>][] = [
+            [GastarUsosComponent, { ...PALADIN_API, ...muerto }, {}],
+            [GastarConjurosComponent, { ...MAGA_API, ...muerto }, { pj: PJ }],
+            [GastarEquipoComponent, crearComoEstaApi(muerto), { equipo: [{ id: 1, nombre: 'Varita', cantidad: 1, tipo: 'objeto', consumo: { como: 'cargas', cargas: 11 }, encargo: null }] }],
+        ];
+        for (const [pieza, api, con] of casos) {
+            TestBed.resetTestingModule();
+            crear(pieza, api, con);
+            expect(elemento().textContent).not.toMatch(/Gastar|Cambiar los preparados/);
+            expect(elemento().querySelectorAll('.conjuro:not(:disabled)').length).toBe(0);
+        }
     });
 
     it('un conjuro preparado se gasta al pulsarlo, y otra vez lo recupera', async () => {

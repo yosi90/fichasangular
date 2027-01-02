@@ -14,10 +14,10 @@ import { FilaDeUsoComponent } from './fila-de-uso.component';
                 <h2 class="comercio-titulo">Lo que gasta cada día</h2>
                 <div>
                     @for (u of usos; track (u.de?.tipo ?? '') + (u.de?.id ?? '') + u.nombre) {
-                        <app-fila-de-uso [uso]="u" [puede]="puede" (gastar)="gastar(u, $event)"></app-fila-de-uso>
+                        <app-fila-de-uso [uso]="u" [puede]="gasta" (gastar)="gastar(u, $event)"></app-fila-de-uso>
                     }
                 </div>
-                @if (puede) {
+                @if (gasta) {
                     <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocado" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
                 }
             </section>
@@ -29,6 +29,10 @@ export class GastarUsosComponent {
     @Input({ required: true }) cuaderno!: CuadernoComoEsta;
     @Input() puede = false;
     tocado = false;
+
+    get gasta(): boolean {
+        return this.puede && this.cuaderno.puedeGastar;
+    }
 
     get usos(): UsoDelDia[] {
         return usosDeLoSuyo(this.cuaderno.como);

@@ -40,7 +40,9 @@ import { limiteDeMascotas, LimiteDeMascotas, manualesDelPersonaje } from './util
 import { fuentesMascota, idDelMonstruo } from './utils/mascota-cupos';
 import type { RasgosQuePierde } from './utils/perder-nivel';
 import { conLoQueEligeConSusDg, construirCatalogoMonturasDesdeMonstruos, MonturaDelPersonaje } from './utils/montura-reglas';
-import { toInt } from './utils/normalizacion';
+import { normalizarTexto, toInt } from './utils/normalizacion';
+import { preparaDeTodaSuLista } from './utils/reglas-magia';
+import { ultimaSesion } from './utils/sesiones-texto';
 
 /** Lo que da `cargarSesion`: la sesión abierta, su `entrada`, su ficha normalizada y los niveles que ha perdido. */
 export interface SesionCargada {
@@ -167,6 +169,47 @@ export class MotorDesdeFichaService {
     async limiteDeSusMascotas(motor: NuevoPersonajeService, tipo: TipoDeMascota): Promise<LimiteDeMascotas | null> {
         const manuales = motor.ManualesDeLaCampana;
         return manuales ? limiteDeMascotas(tipo, manuales, await this.primero(this.plantillaSvc.getPlantillas()) ?? []) : null;
+    }
+
+    /**
+     * Los conjuros que puede preparar, de la lista entera de cada clase suya que prepara de toda ella (el clérigo, el druida),
+     * con los filtros de la creación. Una clase que no lo hace (la que usa libro) no sale.
+     */
+    async conjurosDeSuLista(pj: Personaje, clases: readonly { clase: string; niveles: readonly number[]; }[]): Promise<Map<string, { Nombre: string; Nivel: number; }[]>> {
+        const catalogo = await this.primero(this.claseSvc.getClases()) ?? [];
+        const suyas = clases.map((c) => ({ ...c, datos: catalogo.find((una) => normalizarTexto(una.Nombre) === normalizarTexto(c.clase)) }))
+            .filter((c) => preparaDeTodaSuLista(c.datos));
+        const salida = new Map<string, { Nombre: string; Nivel: number; }[]>();
+        if (suyas.length < 1)
+            return salida;
+        // Lo que eligió en sus niveles no lo dice la ficha: hace falta si cambia su lista (sustituciones, dominios de otra clase).
+        const cambiaSuLista = suyas.some((c) => (c.datos?.Sustituciones ?? []).length > 0 || (!c.datos?.Conjuros?.Dominio && pj.Dominios.length > 0));
+        const politica = pj.PoliticaCompra;
+        const [conjuros, descriptores, deidades, dotes, dominios, manuales, entrada] = await Promise.all([
+            this.primero(this.conjuroSvc.getConjuros()), this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
+            this.primero(this.deidadSvc.getDeidades()), this.primero(this.doteSvc.getDotes()), this.primero(this.dominioSvc.getDominios()),
+            politica?.manualesAdmitidos ? this.manualSvc?.manualesDeAhora() ?? [] : [], cambiaSuLista ? this.ultimaEntrada(pj.Id) : null,
+        ]);
+        if (!conjuros?.length)
+            throw new Error('No se han podido cargar los conjuros.');
+        const motor = new NuevoPersonajeService();
+        motor.setCatalogoClases(catalogo);
+        motor.setCatalogoConjuros(conjuros);
+        motor.setCatalogoDescriptoresConjuros(descriptores ?? []);
+        motor.setCatalogoDeidades(deidades ?? []);
+        motor.setCatalogoDotes(dotes ?? []);
+        motor.setCatalogoDominios(dominios ?? []);
+        motor.ponerManualesDeLaCampana(manualesDelPersonaje(politica, manuales, false));
+        // Sin sus dominios: los suyos van en su propio espacio, no en los de la lista.
+        motor.iniciarSubidaDesdeFicha({ personaje: { ...pj, Dominios: [] }, entrada });
+        suyas.forEach((c) => salida.set(c.clase, motor.conjurosQuePreparaDeSuLista(c.clase, c.niveles) ?? []));
+        return salida;
+    }
+
+    /** La `entrada` de su última sesión, con lo que eligió en cada nivel; `null` sin ninguna. */
+    private async ultimaEntrada(idPersonaje: number): Promise<PersonajeCreateRequestDto | null> {
+        const { sesiones } = await this.sesionesSvc.historial(idPersonaje);
+        return sesiones.length > 0 ? (await this.sesionesSvc.sesion(idPersonaje, ultimaSesion(sesiones))).entrada ?? null : null;
     }
 
     /** Los catálogos que usa el motor, como en la creación. */

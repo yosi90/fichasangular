@@ -1,7 +1,7 @@
 import { ComoEsta, ComoEstaDto, ConsultaDeDescanso, DescansoDto, NoGastado } from 'src/app/interfaces/como-esta';
 import { EventoSesionDto, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { esSesionDesactualizada, SesionesService } from './sesiones.service';
-import { admiteCambios } from './utils/como-esta';
+import { admiteCambios, estaMuerto } from './utils/como-esta';
 import { textoTotal } from './utils/dados';
 import { mensajeDeError } from './utils/error-api';
 import { ultimaSesion } from './utils/sesiones-texto';
@@ -74,6 +74,11 @@ export class CuadernoComoEsta {
     /** Si se puede apuntar lo que le pasa (`cambio`, API 1.134.0). */
     get admiteCambios(): boolean {
         return this.loAdmite || admiteCambios(this.como);
+    }
+
+    /** Si puede gastar algo suyo: muerto, no. */
+    get puedeGastar(): boolean {
+        return !estaMuerto(this.como);
     }
 
     get haySesion(): boolean {

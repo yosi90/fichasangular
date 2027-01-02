@@ -3,11 +3,11 @@
         @if (c.prepara) {
             <div class="gastar__cabecera">
                 <h2 class="comercio-titulo">Preparados hoy · {{c.clase}}</h2>
-                @if (puede && pj && sabeLosPreparados(c)) { <button type="button" class="comercio-enlace" (click)="preparar(c)">Cambiar los preparados</button> }
+                @if (gasta && pj && sabeLosPreparados(c)) { <button type="button" class="comercio-enlace" (click)="preparar(c)">Cambiar los preparados</button> }
             </div>
             @if (!sabeLosPreparados(c)) {
                 <div class="gastar__vacio"><p>No se sabe qué lleva preparado.</p>
-                    @if (puede && pj) { <button type="button" class="como-boton" (click)="preparar(c)">Elegir los de hoy</button> }</div>
+                    @if (gasta && pj) { <button type="button" class="como-boton" (click)="preparar(c)">Elegir los de hoy</button> }</div>
             }
             @for (n of niveles(c); track n.nivel) {
                 <div class="nivel">
@@ -18,7 +18,7 @@
                     <span class="nivel__nombre"><b>{{n.nombre}}</b><small>Quedan {{n.quedan}} de {{n.conjuros.length}}</small></span>
                     <div class="nivel__conjuros" [class.nivel__conjuros--abiertos]="abiertos.has(c.clase + n.nivel)" role="group" [attr.aria-label]="n.nombre">
                         @for (x of n.conjuros; track x.id) {
-                            <button type="button" class="conjuro" [attr.aria-pressed]="x.gastado" [disabled]="!puede"
+                            <button type="button" class="conjuro" [attr.aria-pressed]="x.gastado" [disabled]="!gasta"
                                 [attr.title]="x.gastado ? 'Gastado' : null" (click)="pulsar(c, n.nivel, x)">{{x.nombre}} @if (x.dominio) { <small>Dominio</small> }</button>
                         }
                     </div>
@@ -28,17 +28,17 @@
             <h2 class="comercio-titulo">Conjuros de hoy · {{c.clase}}</h2>
             <div>
                 @for (n of c.niveles; track n.nivel) {
-                    <app-fila-de-uso [uso]="espacios(n)" [puede]="puede" [deUnoEnUno]="true" (gastar)="gastarEspacio(c, n.nivel, $event)"></app-fila-de-uso>
+                    <app-fila-de-uso [uso]="espacios(n)" [puede]="gasta" [deUnoEnUno]="true" (gastar)="gastarEspacio(c, n.nivel, $event)"></app-fila-de-uso>
                 }
             </div>
         }
-        @if (puede) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === c.clase" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
+        @if (gasta) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === c.clase" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
     </section>
 }
 @for (r of reservas; track r.nombre) {
     <section class="comercio-tarjeta gastar" [attr.aria-label]="r.nombre">
-        <app-fila-de-uso [uso]="r" [puede]="puede" (gastar)="gastarReserva(r, $event)"></app-fila-de-uso>
-        @if (puede) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === r.nombre" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
+        <app-fila-de-uso [uso]="r" [puede]="gasta" (gastar)="gastarReserva(r, $event)"></app-fila-de-uso>
+        @if (gasta) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === r.nombre" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
     </section>
 }
 @if (preparando && pj) {

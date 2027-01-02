@@ -26,21 +26,23 @@
         } @else {
             <div class="franja__bloque franja__bloque--crece"></div>
         }
-        @if (!muerto && gastado.length > 0) {
-            <div class="franja__bloque">
-                <h2 class="comercio-titulo franja__solo-ancho">Gastado</h2>
-                <div class="franja__gastado">
-                    @for (g of gastado; track g.texto) { <button type="button" class="comercio-enlace" (click)="alIr(g.donde)">{{g.texto}}</button> }
+        <div class="franja__cierre">
+            @if (!muerto && gastado.length > 0) {
+                <div class="franja__bloque">
+                    <h2 class="comercio-titulo franja__solo-ancho">Gastado</h2>
+                    <div class="franja__gastado">
+                        @for (g of gastado; track g.texto) { <button type="button" class="comercio-enlace" (click)="alIr(g.donde)">{{g.texto}}</button> }
+                    </div>
                 </div>
-            </div>
-        }
-        @if (puede && desangrandose) {
-            <button type="button" class="como-boton franja__final" [disabled]="cuaderno.guardando" (click)="estabilizar()">Estabilizar</button>
-        } @else if (puede && muerto && pj) {
-            <button type="button" class="como-boton como-boton--principal franja__final" (click)="volver()">Volver a la vida</button>
-        } @else if (puede && !muerto) {
-            <button type="button" class="como-boton franja__final" (click)="descansar()">Descansar</button>
-        }
+            }
+            @if (puede && desangrandose) {
+                <button type="button" class="como-boton franja__final" [disabled]="cuaderno.guardando" (click)="estabilizar()">Estabilizar</button>
+            } @else if (puede && muerto && pj) {
+                <button type="button" class="como-boton como-boton--principal franja__final" (click)="volver()">Volver a la vida</button>
+            } @else if (puede && !muerto) {
+                <button type="button" class="como-boton franja__final" (click)="descansar()">Descansar</button>
+            }
+        </div>
     </div>
     @if (abierto && !enVentana) {
         <div class="franja__apuntar"><ng-container [ngTemplateOutlet]="formulario"></ng-container></div>

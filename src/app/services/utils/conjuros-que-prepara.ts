@@ -5,13 +5,14 @@ import { clasesQueLanzan } from './como-esta';
 import { normalizarTexto, toInt } from './normalizacion';
 
 /*
- * Lo que puede preparar cada día quien prepara: de los conjuros de su ficha (los de su libro o, de quien conoce toda su
- * lista, la lista), los de cada nivel; y de sus dominios, uno por nivel.
+ * Lo que puede preparar cada día quien prepara, por nivel: los conjuros de su ficha (los de su libro) y, de quien prepara de
+ * toda su lista, la lista; y de sus dominios, uno por nivel.
  */
 
-/** Los que están en su ficha y los de sus dominios, que salen del catálogo. */
+/** Los que están en su ficha, la lista de las clases que preparan de toda ella y los de sus dominios, del catálogo. */
 export interface DeDondePrepara {
     suyos: readonly Conjuro[];
+    deSuLista: ReadonlyMap<string, readonly { Nombre: string; Nivel: number; }[]>;
     dominios: Personaje['Dominios'];
     catalogo: readonly Conjuro[];
 }
@@ -22,7 +23,8 @@ const ordenados = (nombres: Iterable<string>): string[] => [...new Set(nombres)]
 export function candidatosDelNivel(deDonde: DeDondePrepara, clase: string, nivel: number, yaLleva: readonly string[]): string[] {
     const suya = normalizarTexto(clase);
     const deLaClase = deDonde.suyos.filter((c) => !c.Epico && (c.Nivel_clase ?? []).some((n) => normalizarTexto(n.Clase) === suya && toInt(n.Nivel) === nivel));
-    return ordenados([...deLaClase.map((c) => c.Nombre), ...yaLleva]);
+    const deSuLista = (deDonde.deSuLista.get(clase) ?? []).filter((c) => c.Nivel === nivel);
+    return ordenados([...deLaClase.map((c) => c.Nombre), ...deSuLista.map((c) => c.Nombre), ...yaLleva]);
 }
 
 /** El de dominio de un nivel: uno de los de sus dominios. */

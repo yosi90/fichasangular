@@ -37,7 +37,17 @@
     min-width: 0
 
 .franja__bloque--crece
-    flex: 1 1 200px
+    flex: 1 1 150px
+
+// Lo gastado y su botón, siempre juntos.
+.franja__cierre
+    display: flex
+    align-items: center
+    gap: 24px
+    margin-left: auto
+
+    &:empty
+        display: none
 
 .franja__gastado
     display: flex
@@ -99,6 +109,10 @@
 
     .como-chip, .franja__final, .franja__gastado
         min-height: 44px
+
+    .franja__cierre
+        flex: 1 1 auto
+        justify-content: space-between
 
     .franja__final
         margin-left: auto

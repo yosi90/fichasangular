@@ -82,7 +82,11 @@
             </div>
         }
         <div class="historial__acciones">
-            <button type="button" mat-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            @if (enSuSesion) {
+                <button type="button" mat-stroked-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            } @else {
+                <button type="button" mat-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            }
             <button type="submit" mat-raised-button color="primary" [disabled]="!puedeGuardar">{{guardando ? 'Guardando…' : 'Volver a la vida'}}</button>
         </div>
     </form>

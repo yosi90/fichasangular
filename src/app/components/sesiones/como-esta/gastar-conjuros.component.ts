@@ -39,6 +39,10 @@ export class GastarConjurosComponent {
     /** La clase de lo último que se ha tocado aquí: su aviso va en su tarjeta. */
     tocada = '';
 
+    get gasta(): boolean {
+        return this.puede && this.cuaderno.puedeGastar;
+    }
+
     get clases(): ConjurosDelDia[] {
         return clasesQueLanzan(this.cuaderno.como);
     }
