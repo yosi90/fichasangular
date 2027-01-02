@@ -22,6 +22,7 @@ import {
     EventoSesionDto,
     ExperienciaPersonaje,
     HistorialSesiones,
+    MAXIMO_CONCEPTO_EVENTO,
     DgRacialDto,
     NivelDeDragonDto,
     RespuestaDgRacial,
@@ -248,9 +249,9 @@ export function leerConjurosVueltaALaVida(valor: any): ConjuroVueltaALaVida[] {
     }));
 }
 
-/** El `concepto` de volver a la vida: lo que lo causó, si no es el propio conjuro, que la API ya dice. */
+/** El `concepto` de volver a la vida: lo que lo causó, hasta donde cabe, si no es el propio conjuro, que la API ya dice. */
 export function conceptoDeLaVuelta(conjuro: string, causa: string | null): Pick<VolverALaVidaDto, 'concepto'> {
-    return causa && causa !== conjuro ? { concepto: causa } : {};
+    return causa && causa !== conjuro ? { concepto: causa.slice(0, MAXIMO_CONCEPTO_EVENTO) } : {};
 }
 
 /** `vuelta.cuerpo`, o `null` si vuelve en el suyo. */

@@ -6,7 +6,7 @@ import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
 import { respuestaSesiones } from 'src/testing/sesiones-api';
 import { simularTokenApi } from 'src/testing/simular-token-api';
 import { PersonajeService } from './personaje.service';
-import { SesionesService, esSesionDesactualizada, leerHistorial, leerRespuestaSesion } from './sesiones.service';
+import { SesionesService, conceptoDeLaVuelta, esSesionDesactualizada, leerHistorial, leerRespuestaSesion } from './sesiones.service';
 import { AppToastService } from './app-toast.service';
 import { AVISO_REGLAS_IGNORADAS } from './utils/reglas-ignoradas';
 import { ETIQUETA_EVENTO } from './utils/sesiones-texto';
@@ -86,6 +86,12 @@ describe('SesionesService', () => {
         const sesion = { numero: 1, version: '000000000060581e' };
 
         beforeEach(() => http.request.and.returnValue(of(respuestaSesiones('venta'))));
+
+        it('el concepto de volver a la vida: la causa, si no es el conjuro, y solo lo que admite la API', () => {
+            expect(conceptoDeLaVuelta('Deseo', 'Deseo')).toEqual({});
+            expect(conceptoDeLaVuelta('Deseo', null)).toEqual({});
+            expect(conceptoDeLaVuelta('Deseo', 'x'.repeat(200))).toEqual({ concepto: 'x'.repeat(150) });
+        });
 
         it('volver a la vida en otro cuerpo, recuperar el suyo y los conjuros con su tabla (API 1.123.0)', async () => {
             http.request.and.returnValue(of({

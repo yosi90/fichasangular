@@ -72,7 +72,7 @@ describe('CambiosPendientesComponent', () => {
         puerta.subidasHechas$.subscribe((id) => hechas.push(id));
         boton('Quitar la plantilla')!.click();
         await pintar();
-        expect((fuego.calls.mostRecent().args[0] as any).inputValue).toBe('Quitar maldición');
+        expect(fuego.calls.mostRecent().args[0] as any).toEqual(jasmine.objectContaining({ inputValue: 'Quitar maldición', inputAttributes: { maxlength: '150' } }));
         expect(sesiones.perderPlantilla).toHaveBeenCalledOnceWith(5, { idPlantilla: 9, version: 'aa', concepto: 'Quitar maldición' });
         expect(hechas).toEqual([5]);
         await pintar();

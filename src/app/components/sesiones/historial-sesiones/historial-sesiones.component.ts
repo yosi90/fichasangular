@@ -8,9 +8,10 @@ import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
-import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_CONCEPTO_EVENTO, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
+import { preguntarConcepto } from '../preguntar-concepto';
 import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -222,18 +223,13 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         const sesion = this.abiertaDeJuego;
         if (!sesion || this.muriendo)
             return;
-        const r = await Swal.fire({
-            icon: 'question', title: `¿Ha muerto ${this.pj.Nombre}?`,
-            input: 'text', inputLabel: 'De qué (opcional)', inputAttributes: { maxlength: `${MAXIMO_CONCEPTO_EVENTO}` },
-            showCancelButton: true, confirmButtonText: 'Ha muerto', cancelButtonText: 'Volver',
-        });
-        if (!r.isConfirmed)
+        const concepto = await preguntarConcepto({ titulo: `¿Ha muerto ${this.pj.Nombre}?`, que: 'De qué', aceptar: 'Ha muerto' });
+        if (!concepto)
             return;
         this.muriendo = true;
         this.error = '';
         try {
-            const concepto = `${r.value ?? ''}`.trim();
-            await this.sesionesSvc.apuntar(this.idPersonaje, sesion, { tipo: 'estado', comoEsta: { muerto: true }, ...(concepto ? { concepto } : {}) });
+            await this.sesionesSvc.apuntar(this.idPersonaje, sesion, { tipo: 'estado', comoEsta: { muerto: true }, ...concepto });
             this.puertaSubida.subidaHecha(this.idPersonaje);
         } catch (error: any) {
             this.error = mensajeDeError(error, 'No se ha podido apuntar su muerte.');
@@ -253,20 +249,16 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         const version = this.abiertaDeJuego?.version;
         if (!version || this.recuperando)
             return;
-        const r = await Swal.fire({
-            icon: 'question', title: 'Recuperar su cuerpo',
-            text: 'Vuelve a tener el cuerpo de su raza. No recupera el nivel ni las plantillas que perdió.',
-            input: 'text', inputLabel: 'Cómo lo recupera (opcional)', inputValue: (causa ?? '').slice(0, MAXIMO_CONCEPTO_EVENTO),
-            inputAttributes: { maxlength: `${MAXIMO_CONCEPTO_EVENTO}` },
-            showCancelButton: true, confirmButtonText: 'Recuperarlo', cancelButtonText: 'Volver',
+        const concepto = await preguntarConcepto({
+            titulo: 'Recuperar su cuerpo', texto: 'Vuelve a tener el cuerpo de su raza. No recupera el nivel ni las plantillas que perdió.',
+            que: 'Cómo lo recupera', aceptar: 'Recuperarlo', causa,
         });
-        if (!r.isConfirmed)
+        if (!concepto)
             return;
         this.recuperando = true;
         this.error = '';
         try {
-            const concepto = `${r.value ?? ''}`.trim();
-            await this.sesionesSvc.recuperarSuCuerpo(this.idPersonaje, { version, ...(concepto ? { concepto } : {}) });
+            await this.sesionesSvc.recuperarSuCuerpo(this.idPersonaje, { version, ...concepto });
             this.puertaSubida.subidaHecha(this.idPersonaje);
         } catch (error: any) {
             this.error = mensajeDeError(error, 'No se ha podido recuperar su cuerpo.');

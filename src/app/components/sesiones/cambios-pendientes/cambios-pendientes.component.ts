@@ -13,6 +13,7 @@ import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
 import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
+import { preguntarConcepto } from '../preguntar-concepto';
 
 /** Con qué conjuro vuelve a la vida (0, por elegir), qué lo causó y, si ya ha vuelto jugando, con qué cuerpo. */
 export interface VueltaPedida {
@@ -216,17 +217,14 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         const version = this.version;
         if (!plantilla || !version)
             return;
-        const r = await Swal.fire({
-            icon: 'question', title: `¿Quitarle «${plantilla.nombre}»?`,
-            text: 'Su ficha vuelve a ser la de antes de tenerla, con lo que ha ganado desde entonces. Sus PX no cambian.',
-            input: 'text', inputLabel: 'Cómo se libra de ella (opcional)', inputValue: causa ?? '', inputAttributes: { maxlength: '200' },
-            showCancelButton: true, confirmButtonText: 'Quitarla', cancelButtonText: 'Volver',
+        const concepto = await preguntarConcepto({
+            titulo: `¿Quitarle «${plantilla.nombre}»?`, texto: 'Su ficha vuelve a ser la de antes de tenerla, con lo que ha ganado desde entonces. Sus PX no cambian.',
+            que: 'Cómo se libra de ella', aceptar: 'Quitarla', causa,
         });
-        if (!r.isConfirmed)
+        if (!concepto)
             return;
         await this.hacer(async () => {
-            const concepto = `${r.value ?? ''}`.trim();
-            const porRevisar = await this.sesionesSvc.perderPlantilla(this.idPersonaje, { idPlantilla: plantilla.id, version, ...(concepto ? { concepto } : {}) });
+            const porRevisar = await this.sesionesSvc.perderPlantilla(this.idPersonaje, { idPlantilla: plantilla.id, version, ...concepto });
             this.puerta.subidaHecha(this.idPersonaje);
             if (porRevisar.length > 0)
                 await Swal.fire({ icon: 'info', title: 'Revisa su ficha', text: `Subió de nivel con la plantilla puesta. ${porRevisar.join(' ')} Se arregla en «Corregir la ficha».` });
