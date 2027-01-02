@@ -105,6 +105,12 @@ export function enteroEntre<F extends number | null>(value: unknown, min: number
     return Math.min(max, Math.max(min, parsed));
 }
 
+/** El entero sin signo que se ha escrito en un campo de texto («12»); 0, si está vacío o no es solo cifras («1,5», «-3»). */
+export function enteroEscrito(texto: string): number {
+    const escrito = texto.trim();
+    return /^\d+$/.test(escrito) ? Number(escrito) : 0;
+}
+
 /** `value` redondeado a centésimas (los precios en po y los pesos en lb); lo que no es un número finito, 0. */
 export function redondearCentesimas(value: number): number {
     return Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;

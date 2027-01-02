@@ -214,6 +214,35 @@
         font-size: 13px
         color: $ficha-texto-suave
 
+// Un formulario de apuntar: sus campos en fila y sus botones al final; en lo estrecho, a todo el ancho.
+@mixin formulario
+    :host
+        display: flex
+        flex-direction: column
+        gap: 10px
+        min-width: 0
+        container-type: inline-size
+
+    .como-formulario
+        display: flex
+        flex-wrap: wrap
+        align-items: flex-end
+        gap: 12px 16px
+
+    .como-botones
+        display: flex
+        flex-wrap: wrap
+        gap: 8px
+        margin-left: auto
+
+    @container (max-width: 560px)
+        .como-botones
+            width: 100%
+
+            .como-boton
+                flex: 1
+                min-height: 44px
+
 @mixin comun
     @include comercio.piezas
     @include boton

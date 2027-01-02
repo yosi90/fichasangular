@@ -1,5 +1,5 @@
 <form class="estados" aria-label="Añadir un estado" (ngSubmit)="apuntar()">
-    <div class="estados__fila">
+    <div class="como-formulario">
         <label class="comercio-campo estados__busca">
             <span>Buscar un estado</span>
             <input type="search" autocomplete="off" name="busca" [(ngModel)]="busca" (keydown.enter)="$event.preventDefault()">
@@ -20,7 +20,7 @@
             @if (hayMas) { <button type="button" class="como-chip como-chip--mas" (click)="todos = true">Ver los {{encontrados.length}}</button> }
         </div>
     }
-    <div class="estados__fila">
+    <div class="como-formulario">
         <div class="estados__negativos">
             <span class="como-nota">Niveles negativos</span>
             <app-contador de="Niveles negativos" [(valor)]="nivelesNegativos"></app-contador>
@@ -45,7 +45,7 @@
             <span>Otra cosa, a mano</span>
             <input type="text" autocomplete="off" maxlength="150" name="otra" [(ngModel)]="otra">
         </label>
-        <div class="estados__botones">
+        <div class="como-botones">
             <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
             <button type="submit" class="como-boton como-boton--principal" [disabled]="!puede">{{cuaderno.guardando ? 'Apuntando…' : 'Apuntar'}}</button>
         </div>

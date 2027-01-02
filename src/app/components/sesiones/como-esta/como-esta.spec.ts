@@ -169,6 +169,19 @@ describe('cómo está, en la ficha', () => {
         expect(cuaderno.como.usosGastados.map((u) => u.nombre)).toEqual(['Imponer las manos']);
     });
 
+    it('lo que falla se dice donde se ha tocado', async () => {
+        crear(GastarUsosComponent, PALADIN_API);
+        sesiones.fallos = [new Error('sin red'), new Error('sin red')];
+        await cuaderno.apuntar(() => ({ estable: true }));
+        await asentar();
+        expect(cuaderno.error).not.toBe('');
+        expect(elemento().querySelector('[role="alert"]')).toBeNull();
+        await pulsar('Gastar: Castigar al mal');
+        expect(elemento().querySelector('[role="alert"]')).not.toBeNull();
+        await pulsar('Reintentar');
+        expect(elemento().querySelector('[role="alert"]')).toBeNull();
+    });
+
     it('el equipo que se gasta: la que ya no tiene sale a 0', async () => {
         const equipo = [
             { id: 1, nombre: 'Varita', cantidad: 1, tipo: 'objeto', consumo: { como: 'cargas', cargas: 11, condicion: null }, encargo: null },

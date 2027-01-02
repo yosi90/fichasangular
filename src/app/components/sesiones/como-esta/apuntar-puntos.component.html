@@ -1,4 +1,4 @@
-<form class="apuntar" aria-label="Apuntar" (ngSubmit)="apuntar()">
+<form class="como-formulario" aria-label="Apuntar" (ngSubmit)="apuntar()">
     <div class="comercio-conmutador apuntar__que" role="group" aria-label="Qué se apunta">
         @for (c of cambios; track c.clave) {
             <button type="button" [attr.aria-pressed]="que === c.clave" (click)="elegir(c.clave)">{{c.nombre}}</button>
@@ -15,7 +15,7 @@
         <span>De qué (opcional)</span>
         <input type="text" autocomplete="off" name="concepto" [attr.maxlength]="maximoConcepto" [(ngModel)]="concepto">
     </label>
-    <div class="apuntar__botones">
+    <div class="como-botones">
         <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
         <button type="submit" class="como-boton como-boton--principal" [disabled]="cuantos < 1 || cuaderno.guardando">{{cuaderno.guardando ? 'Apuntando…' : 'Apuntar'}}</button>
     </div>

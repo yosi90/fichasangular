@@ -1,10 +1,11 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CambioDePuntos } from 'src/app/interfaces/como-esta';
 import { MAXIMO_CONCEPTO_EVENTO } from 'src/app/interfaces/sesiones';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { cifra, enCuantosQueda } from 'src/app/services/utils/como-esta';
+import { enteroEscrito } from 'src/app/services/utils/normalizacion';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
+import { FormularioDeApunte } from './formulario-de-apunte';
 
 /** Lo que se apunta de sus puntos de golpe, con el campo de `cambio` de la API. */
 export const CAMBIOS_DE_PUNTOS = [
@@ -18,10 +19,8 @@ export const CAMBIOS_DE_PUNTOS = [
     styleUrls: ['./apuntar-puntos.component.sass'],
     imports: [FormsModule, AvisoDeApunteComponent],
 })
-export class ApuntarPuntosComponent implements OnInit, AfterViewInit {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
+export class ApuntarPuntosComponent extends FormularioDeApunte implements OnInit, AfterViewInit {
     @Input() empiezaEn: keyof CambioDePuntos = 'dano';
-    @Output() readonly cerrado = new EventEmitter<void>();
     @ViewChild('cantidad') private campo?: ElementRef<HTMLInputElement>;
 
     readonly cambios = CAMBIOS_DE_PUNTOS;
@@ -46,7 +45,7 @@ export class ApuntarPuntosComponent implements OnInit, AfterViewInit {
 
     /** La cifra escrita; 0, sin una que valga. */
     get cuantos(): number {
-        return /^\d{1,5}$/.test(this.valor.trim()) ? Number(this.valor.trim()) : 0;
+        return enteroEscrito(this.valor);
     }
 
     get queda(): number | null {
@@ -62,17 +61,6 @@ export class ApuntarPuntosComponent implements OnInit, AfterViewInit {
         if (this.cuantos < 1 || this.cuaderno.guardando)
             return;
         const cambio = { [this.que]: this.cuantos };
-        if (await this.cuaderno.apuntar(() => ({ cambio }), this.concepto) === 'hecho')
-            this.cerrado.emit();
-    }
-
-    async reintentar(): Promise<void> {
-        if (await this.cuaderno.reintentar() === 'hecho')
-            this.cerrado.emit();
-    }
-
-    cancelar(): void {
-        this.cuaderno.limpiar();
-        this.cerrado.emit();
+        await this.mandar(() => ({ cambio }), this.concepto);
     }
 }

@@ -1,7 +1,6 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ComoEsta, ComoEstaDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CARACTERISTICAS_QUE_SE_PIERDEN } from 'src/app/services/utils/como-esta';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
@@ -9,6 +8,7 @@ import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { ContadorComponent } from './contador.component';
 import { CuantoDuraComponent } from './cuanto-dura.component';
+import { FormularioDeApunte } from './formulario-de-apunte';
 
 /** Los que se enseñan sin pedirlos todos. */
 const A_LA_VISTA = 12;
@@ -20,10 +20,7 @@ const A_LA_VISTA = 12;
     styleUrls: ['./apuntar-estados.component.sass'],
     imports: [FormsModule, AvisoDeApunteComponent, ContadorComponent, CuantoDuraComponent],
 })
-export class ApuntarEstadosComponent implements OnInit {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
-    @Output() readonly cerrado = new EventEmitter<void>();
-
+export class ApuntarEstadosComponent extends FormularioDeApunte implements OnInit {
     readonly caracteristicas = CARACTERISTICAS_QUE_SE_PIERDEN;
     estados: EstadoDelCatalogo[] | null = null;
     fallo = '';
@@ -38,7 +35,9 @@ export class ApuntarEstadosComponent implements OnInit {
     cuantoConsumida = 1;
     otra = '';
 
-    constructor(private sesiones: SesionesService) { }
+    constructor(private sesiones: SesionesService) {
+        super();
+    }
 
     ngOnInit(): void {
         this.cuaderno.limpiar();
@@ -56,8 +55,8 @@ export class ApuntarEstadosComponent implements OnInit {
     }
 
     get encontrados(): EstadoDelCatalogo[] {
-        const busca = normalizarTexto(this.busca);
-        return (this.estados ?? []).filter((e) => normalizarTexto(e.nombre).includes(busca));
+        const busca = normalizarTexto(this.busca, true);
+        return (this.estados ?? []).filter((e) => normalizarTexto(e.nombre, true).includes(busca));
     }
 
     get aLaVista(): EstadoDelCatalogo[] {
@@ -82,8 +81,7 @@ export class ApuntarEstadosComponent implements OnInit {
         if (!this.puede)
             return;
         const negativos = this.nivelesNegativos - this.cuaderno.como.nivelesNegativos;
-        if (await this.cuaderno.apuntar((como) => this.loQueAnade(como, negativos)) === 'hecho')
-            this.cerrado.emit();
+        await this.mandar((como) => this.loQueAnade(como, negativos));
     }
 
     private loQueAnade(como: ComoEsta, negativos: number): ComoEstaDto {
@@ -101,15 +99,5 @@ export class ApuntarEstadosComponent implements OnInit {
             ...(this.consumida ? { caracteristicasConsumidas: mas(como.caracteristicasConsumidas, this.consumida, this.cuantoConsumida) } : {}),
             ...(this.otra.trim() ? { otros: [...como.otros, { nombre: this.otra.trim(), quedanSegundos }] } : {}),
         };
-    }
-
-    async reintentar(): Promise<void> {
-        if (await this.cuaderno.reintentar() === 'hecho')
-            this.cerrado.emit();
-    }
-
-    cancelar(): void {
-        this.cuaderno.limpiar();
-        this.cerrado.emit();
     }
 }

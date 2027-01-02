@@ -1,24 +1,24 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ComoEsta, ComoEstaDto } from 'src/app/interfaces/como-esta';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { ChipDeEstado, chipsDeEstado, nombreDeCaracteristica } from 'src/app/services/utils/como-esta';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { ContadorComponent } from './contador.component';
 import { CuantoDuraComponent } from './cuanto-dura.component';
+import { FormularioDeApunte } from './formulario-de-apunte';
 
 /** Quitar algo de lo que lleva o cambiar cuánto le queda; de una característica o de los niveles negativos, cuántos. */
 @Component({
     selector: 'app-cambiar-estado',
     template: `
-        <form class="cambiar" [attr.aria-label]="'Quitar o cambiar: ' + chip.texto" (ngSubmit)="guardar()">
+        <form class="como-formulario" [attr.aria-label]="'Quitar o cambiar: ' + chip.texto" (ngSubmit)="guardar()">
             <b class="cambiar__nombre">{{nombre}}</b>
             @if (esDePuntos) {
                 <app-contador [de]="nombre" [minimo]="1" [(valor)]="cuantos"></app-contador>
             } @else {
                 <app-cuanto-dura etiqueta="Le queda" [(segundos)]="segundos"></app-cuanto-dura>
             }
-            <div class="cambiar__botones">
+            <div class="como-botones">
                 <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
                 <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="quitar()">Quitar</button>
                 <button type="submit" class="como-boton como-boton--principal" [disabled]="!puede">Cambiar</button>
@@ -28,10 +28,8 @@ import { CuantoDuraComponent } from './cuanto-dura.component';
     styleUrls: ['./cambiar-estado.component.sass'],
     imports: [FormsModule, AvisoDeApunteComponent, ContadorComponent, CuantoDuraComponent],
 })
-export class CambiarEstadoComponent implements OnInit {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
+export class CambiarEstadoComponent extends FormularioDeApunte implements OnInit {
     @Input({ required: true }) chip!: ChipDeEstado;
-    @Output() readonly cerrado = new EventEmitter<void>();
 
     segundos: number | null | undefined = null;
     cuantos = 0;
@@ -59,27 +57,13 @@ export class CambiarEstadoComponent implements OnInit {
         return !this.cuaderno.guardando && (this.esDePuntos ? this.cuantos !== this.chip.cuantos : this.segundos !== undefined && this.segundos !== this.chip.quedanSegundos);
     }
 
-    guardar(): Promise<void> {
-        return this.puede ? this.mandar((como) => this.cambiado(como, false)) : Promise.resolve();
+    async guardar(): Promise<void> {
+        if (this.puede)
+            await this.mandar((como) => this.cambiado(como, false));
     }
 
     quitar(): Promise<void> {
         return this.mandar((como) => this.cambiado(como, true));
-    }
-
-    async reintentar(): Promise<void> {
-        if (await this.cuaderno.reintentar() === 'hecho')
-            this.cerrado.emit();
-    }
-
-    cancelar(): void {
-        this.cuaderno.limpiar();
-        this.cerrado.emit();
-    }
-
-    private async mandar(comoEsta: (como: ComoEsta) => ComoEstaDto | null): Promise<void> {
-        if (await this.cuaderno.apuntar(comoEsta) === 'hecho')
-            this.cerrado.emit();
     }
 
     /** La lista entera con esto cambiado o sin esto; `null`, si ya no lo lleva. */

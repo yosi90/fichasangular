@@ -38,8 +38,8 @@ interface FilaDePieza {
                         </li>
                     }
                 </ul>
-                @if (puede && (tocado && (cuaderno.error || cuaderno.aviso) || !cuaderno.haySesion)) {
-                    <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
+                @if (puede) {
+                    <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocado" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
                 }
             </section>
         }`,

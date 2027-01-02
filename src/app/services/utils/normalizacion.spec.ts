@@ -1,4 +1,4 @@
-import { enteroEntre, idNombres, idsUnicosOrdenados, normalizarTexto, pick, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre, idNombreFicha } from './normalizacion';
+import { enteroEntre, enteroEscrito, idNombres, idsUnicosOrdenados, normalizarTexto, pick, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre, idNombreFicha } from './normalizacion';
 
 describe('toBoolean', () => {
     it('es sí con true, 1 y los textos de sí, sin distinguir mayúsculas ni espacios alrededor', () => {
@@ -29,6 +29,12 @@ describe('normalizarTexto', () => {
 
     it('con juntarEspacios, los espacios seguidos cuentan como uno (los buscadores)', () => {
         expect(normalizarTexto('  Élfico \t  Alto ', true)).toBe('elfico alto');
+    });
+});
+
+describe('enteroEscrito', () => {
+    it('solo cifras, con espacios a los lados; lo demás es 0', () => {
+        expect(['12', ' 7 ', '0', '', '1,5', '1.5', '-3', '1e3', 'x'].map(enteroEscrito)).toEqual([12, 7, 0, 0, 0, 0, 0, 0, 0]);
     });
 });
 

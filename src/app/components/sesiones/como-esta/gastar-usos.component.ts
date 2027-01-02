@@ -17,8 +17,8 @@ import { FilaDeUsoComponent } from './fila-de-uso.component';
                         <app-fila-de-uso [uso]="u" [puede]="puede" (gastar)="gastar(u, $event)"></app-fila-de-uso>
                     }
                 </div>
-                @if (puede && (tocado && (cuaderno.error || cuaderno.aviso) || !cuaderno.haySesion)) {
-                    <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
+                @if (puede) {
+                    <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocado" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
                 }
             </section>
         }`,

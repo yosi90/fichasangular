@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { UsoDelDia } from 'src/app/interfaces/como-esta';
+import { enteroEscrito } from 'src/app/services/utils/normalizacion';
 
 /** Hasta cuántos se pintan con sus casillas; con más, se dice cuántos se gastan. */
 const CON_CASILLAS = 10;
@@ -49,7 +50,7 @@ export class FilaDeUsoComponent {
     get cantidad(): number {
         if (this.deUnoEnUno || !this.esDeMuchos)
             return 1;
-        return /^\d+$/.test(this.cuantos.trim()) ? Number(this.cuantos.trim()) : 0;
+        return enteroEscrito(this.cuantos);
     }
 
     get recupera(): number {

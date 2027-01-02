@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { enSuUnidad, UNIDADES_DE_TIEMPO } from 'src/app/services/utils/como-esta';
+import { enteroEscrito } from 'src/app/services/utils/normalizacion';
 
 /** Cuánto dura algo que se apunta: hasta que se lo quiten (`null`) o unos asaltos, minutos, horas o días. */
 @Component({
@@ -42,7 +43,7 @@ export class CuantoDuraComponent implements OnInit {
 
     avisar(): void {
         const unidad = this.unidades.find((u) => u.clave === this.unidad);
-        const cuantas = /^\d+$/.test(this.cuantas.trim()) ? Number(this.cuantas.trim()) : 0;
+        const cuantas = enteroEscrito(this.cuantas);
         this.segundosChange.emit(!unidad ? null : cuantas > 0 ? cuantas * unidad.segundos : undefined);
     }
 }
