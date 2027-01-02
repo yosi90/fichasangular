@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { Personaje } from '../interfaces/personaje';
 import { ProfileApiError } from '../interfaces/user-account';
 import { PersonajeService } from './personaje.service';
@@ -607,6 +607,13 @@ describe('PersonajeService', () => {
         httpMock.patch.and.returnValue(throwError(() => new HttpErrorResponse({ status: 502, error: '<html>Bad gateway</html>' })));
         const archivado = await service.actualizarArchivadoPersonaje(15, true).catch((e) => e);
         expect(archivado.message).toBe('No se ha podido cambiar el archivado del personaje.');
+    });
+
+    it('los conjuros de la ficha llevan los niveles de sus clases, que la API da en Niveles_clase', async () => {
+        const con = [{ Id: 37, Nombre: 'Dormir', Niveles_clase: [{ Clase: 'mago', Id_clase: '9', Nivel: '1', Espontaneo: '0' }], Niveles_dominio: [] }];
+        const service = crearServicio({ get: () => of(crearDetalleApi({ i: 77, n: 'Aldric', con })) } as any);
+        const personaje = await firstValueFrom(await service.getDetallesPersonaje(77));
+        expect(personaje.Conjuros.map((c) => [c.Id, c.Nivel_clase])).toEqual([[37, [{ Id_clase: 9, Clase: 'mago', Nivel: 1, Espontaneo: false }]]]);
     });
 
     it('comprarEquipoPersonaje manda la compra con PUT /personajes/{id}/equipo y lee lo que queda', async () => {

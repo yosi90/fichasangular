@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { NoGastado } from 'src/app/interfaces/como-esta';
 import { PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
-import { formatoNumero, textoCargas } from 'src/app/services/utils/equipo-texto';
+import { formatoNumero, nombreConConjuro, textoCargas } from 'src/app/services/utils/equipo-texto';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { QueGasta } from './que-gasta';
 
@@ -56,7 +56,7 @@ export class GastarEquipoComponent extends QueGasta {
         const suyas = this.equipo.filter((p) => p.consumo && p.consumo.como !== 'efecto' && !p.encargo).map((p): FilaDePieza => {
             const cargas = p.consumo!.como === 'cargas' ? p.consumo!.cargas ?? 0 : null;
             return {
-                id: p.id, nombre: p.nombre, queda: cargas === null ? formatoNumero(p.cantidad) : textoCargas(cargas),
+                id: p.id, nombre: nombreConConjuro(p), queda: cargas === null ? formatoNumero(p.cantidad) : textoCargas(cargas),
                 boton: cargas !== null || p.tipo === 'municion' ? 'Gastar' : 'Usar', motivo: this.motivo(noGastados.find((n) => n.idPersonajeEquipo === p.id)),
                 sePuede: (cargas ?? p.cantidad) > 0,
             };

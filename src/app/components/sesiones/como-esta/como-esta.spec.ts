@@ -322,18 +322,18 @@ describe('cómo está, en la ficha', () => {
         expect(elemento().querySelector('[role="alert"]')).toBeNull();
     });
 
-    it('el equipo que se gasta: la que ya no tiene sale a 0', async () => {
+    it('el equipo que se gasta: con su conjuro; la que ya no tiene sale a 0', async () => {
         const equipo = [
-            { id: 1, nombre: 'Varita', cantidad: 1, tipo: 'objeto', consumo: { como: 'cargas', cargas: 11, condicion: null }, encargo: null },
+            { id: 1, nombre: 'Varita', cantidad: 1, tipo: 'objeto', conjuro: { id: 60, nombre: 'Proyectil mágico' }, consumo: { como: 'cargas', cargas: 11, condicion: null }, encargo: null },
             { id: 2, nombre: 'Tomo', cantidad: 1, tipo: 'objeto', consumo: { como: 'efecto', cargas: null, condicion: null }, encargo: null },
             { id: 3, nombre: 'Espada', cantidad: 1, tipo: 'arma', consumo: null, encargo: null },
         ];
         crear(GastarEquipoComponent, crearComoEstaApi(), { equipo });
-        expect(textos('.equipo__nombre')).toEqual(['Varita']);
+        expect(textos('.equipo__nombre')).toEqual(['Varita (Proyectil mágico)']);
         expect(textos('.equipo__queda')).toEqual(['11 cargas']);
         sesiones.respuesta = { noGastados: [{ idPersonajeEquipo: 1, nombre: 'Varita', cantidad: 1, motivo: 'ya_no_esta' }] };
-        await pulsar('Gastar: Varita');
-        expect(sesiones.apuntados[0]).toEqual(jasmine.objectContaining({ comoEsta: { objetos: [{ idPersonajeEquipo: 1, nombre: 'Varita', cantidad: 1 }] } }));
+        await pulsar('Gastar: Varita (Proyectil mágico)');
+        expect(sesiones.apuntados[0]).toEqual(jasmine.objectContaining({ comoEsta: { objetos: [{ idPersonajeEquipo: 1, nombre: 'Varita (Proyectil mágico)', cantidad: 1 }] } }));
         fixture.componentRef.setInput('equipo', []);
         fixture.detectChanges();
         expect(textos('.equipo__nombre')).toEqual(['Varita Ya no le queda ninguna']);

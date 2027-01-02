@@ -77,6 +77,7 @@ import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato';
 import { modificadoresDePartes, normalizarTotal, totalVacio } from './utils/personaje-totales';
+import { normalizeConjuroApi } from 'src/app/services/utils/conjuro-mapper';
 import { leerConjurosEpicosDeLaFicha } from 'src/app/services/utils/conjuro-epico';
 import { normalizarResistenciaConjurosTotal } from 'src/app/services/utils/resistencia-conjuros';
 import { normalizarReservaPsionica } from './utils/reserva-psionica';
@@ -1405,7 +1406,8 @@ export class PersonajeService {
             // La montura y las penalizaciones por mascota (desde la API 1.55.0).
             Montura: leerMonturaDeLaFicha(element?.montura),
             Penalizaciones_mascota: leerPenalizacionesPorMascota(element?.penalizacionesPorMascota),
-            Conjuros: toArray(element?.con),
+            // Con la forma del catálogo de la API: sus niveles de clase (`Niveles_clase`), leídos como los del catálogo.
+            Conjuros: toArray(element?.con).map(normalizeConjuroApi),
             // Sus armas naturales, ya resueltas por la API (desde el 2026-11-07).
             Armas_naturales: leerArmasNaturalesPersonaje(element?.armasNaturales),
             // Lo que sus rasgos suman solo en un caso, aparte (desde el 2026-11-12).
