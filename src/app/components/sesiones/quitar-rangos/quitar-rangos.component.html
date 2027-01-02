@@ -1,0 +1,17 @@
+<table class="subida__tabla">
+    <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Cuesta</th><th scope="col">Quita</th></tr></thead>
+    <tbody>
+        @for (r of filas; track $index) {
+            <tr>
+                <th scope="row">{{r.nombre}}</th>
+                <td>{{r.rangos - r.quitados}}</td>
+                <td>{{r.coste}}</td>
+                <td class="subida__botones">
+                    <button mat-icon-button type="button" [disabled]="bloqueado || r.quitados < 1" (click)="quitar(r, -1)" [attr.aria-label]="'Devolver un rango a ' + r.nombre"><mat-icon>remove</mat-icon></button>
+                    {{r.quitados}}
+                    <button mat-icon-button type="button" [disabled]="bloqueado || r.quitados >= r.rangos || porPagar < 1" (click)="quitar(r, 1)" [attr.aria-label]="'Quitar un rango de ' + r.nombre"><mat-icon>add</mat-icon></button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

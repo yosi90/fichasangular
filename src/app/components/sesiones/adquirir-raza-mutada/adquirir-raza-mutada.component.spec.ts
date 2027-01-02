@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Auth } from '@angular/fire/auth';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { NavegacionRolService } from 'src/app/services/navegacion-rol.service';
 import { ManualService } from 'src/app/services/manual.service';
@@ -105,6 +106,39 @@ describe('AdquirirRazaMutadaComponent (adquirir una raza mutada, fase 7)', () =>
         });
         expect(componente.error).toContain('Ya tiene una raza mutada');
         expect(razas.getRazas).not.toHaveBeenCalled();
+    });
+
+    it('sobre un cuerpo que no es el suyo: sin ficha, con lo que pide la API, y dice lo que ha cambiado', async () => {
+        const componente: any = await crear({ experiencia: experiencia({ sesionAbierta: null }) });
+        componente.error = '';
+        componente.experiencia = experiencia();
+        componente.sesion = { numero: 3, version: 'v' };
+        componente.pj = { Id: 5, Nombre: 'Ana', Oficial: true, Raza: { Id: 5, Nombre: 'Mediano' }, Cuerpo: { Id: 8, Nombre: 'Orco' }, Dinero: { po: 0 } };
+        componente.entrada = { personaje: {}, colecciones: { clases: [] } };
+        componente.anterior = MEDIANO;
+        expect(componente.textoRazaDeAhora).toBe('Orco');
+        expect((await componente.evaluar({ ...PROLE, Clase_de_monstruo: { Id: 1, Nombre: 'X' } }, MEDIANO, false)).estado).toBe('bloqueada');
+        const opcion = await componente.evaluar(PROLE, MEDIANO, false);
+        expect(opcion.estado).toBe('elegible');
+        expect(razas.getRazaSobreBase).not.toHaveBeenCalled();
+        await componente.elegir(opcion);
+        expect(componente.paso).toBe('resumen');
+        sesiones.adquirirRazaMutada.and.rejectWith(new ProfileApiError('Falta algo.', 'cuerpo_sin_calcular', 409, undefined, undefined,
+            [{ que: 'rasgos', texto: 'Elige un aspecto', rasgos: [{ id: 41, nombre: 'Alas', grupo: 1 }, { id: 42, nombre: 'Cola', grupo: 1 }] }]));
+        await componente.guardar();
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(sesiones.adquirirRazaMutada.calls.mostRecent().args[1]).toEqual({ idRaza: 21, cuerpo: {}, version: 'v' });
+        expect(componente.error).toBe('');
+        expect(componente.puedeGuardar).toBeFalse();
+        fixture.nativeElement.querySelectorAll('app-preguntas-del-cuerpo input[type=radio]')[1].click();
+        expect(componente.puedeGuardar).toBeTrue();
+        sesiones.adquirirRazaMutada.and.resolveTo({ razaMutada: { raza: { id: 21, nombre: 'Prole' }, nepAntes: 5, nepDespues: 5, coste: null, dotesSinPrerrequisitos: ['Hendedura'] } } as any);
+        await componente.guardar();
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(sesiones.adquirirRazaMutada.calls.mostRecent().args[1]).toEqual({ idRaza: 21, cuerpo: { rasgos: [42] }, version: 'v' });
+        expect(fixture.nativeElement.querySelector('app-cuerpo-cambiado').textContent).toMatch(/Orco → Prole[^]*Ya no cumple los prerrequisitos de Hendedura/);
     });
 
     it('la cabecera dice qué hace y sus PX con su NEP', async () => {

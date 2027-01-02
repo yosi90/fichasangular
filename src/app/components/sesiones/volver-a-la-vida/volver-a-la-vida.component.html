@@ -1,26 +1,5 @@
 @if (hecho) {
-    <section class="historial__formulario vuelta" aria-label="Lo que ha cambiado">
-        <div role="status" class="vuelta__hecho">
-            <span class="historial__titulo">{{hecho.era.nombre}} → {{hecho.raza.nombre}}</span>
-            <ul class="historial__eventos">
-                @if (hecho.nepAntes !== hecho.nepDespues) {
-                    <li>NEP {{hecho.nepAntes}} → {{hecho.nepDespues}}</li>
-                }
-                @if (hecho.plantillasPerdidas.length > 0) {
-                    <li>Pierde {{hecho.plantillasPerdidas.join(', ')}}</li>
-                }
-                @if (hecho.dotesSinPrerrequisitos.length > 0) {
-                    <li>Ya no cumple los prerrequisitos de {{hecho.dotesSinPrerrequisitos.join(', ')}}</li>
-                }
-                @for (aviso of hecho.avisos; track $index) {
-                    <li>{{aviso}}</li>
-                }
-            </ul>
-        </div>
-        <div class="historial__acciones">
-            <button type="button" mat-raised-button color="primary" (click)="alTerminar()">Entendido</button>
-        </div>
-    </section>
+    <app-cuerpo-cambiado [cambio]="hecho" (entendido)="alTerminar()"></app-cuerpo-cambiado>
 } @else {
     <form class="historial__formulario vuelta" (ngSubmit)="guardar()" aria-label="Volver a la vida">
         @if (cargando) {

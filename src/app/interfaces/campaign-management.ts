@@ -117,6 +117,11 @@ export interface CampaignCreationPolicy {
      */
     permitirLineasDeSangre?: boolean;
     /**
+     * Si un personaje puede cambiar de especie (*Especies salvajes*, pág. 145; API 1.127.0). Al revés que las demás, sin dato,
+     * no: `cambio_de_especie_no_permitido`, salvo a un PNJ o al máster.
+     */
+    permitirCambioDeEspecie?: boolean;
+    /**
      * Si en las sesiones se compra en el catálogo entero además de en las poblaciones de la campaña (API 1.104.0); sin
      * dato, sí. Con `false`, un jugador solo compra y vende donde está el grupo (`solo_en_poblaciones`).
      */
@@ -143,7 +148,7 @@ export type CampaignPurchasePolicy = Required<Pick<CampaignCreationPolicy,
     'permitirHomebrewGeneral' | 'maxFuentesHomebrewGeneralesPorPersonaje' | 'permitirObjetosMagicos' | 'permitirObjetosAMedida'
     | 'precioMaximoPorObjeto' | 'permitirCopiarConjuros'>>
     & Partial<Pick<CampaignCreationPolicy, 'permitirIgnorarRestriccionesAlineamiento' | 'permitirReciclaje' | 'permitirNivelesSustitucion'
-        | 'permitirNivelesEpicos' | 'permitirTiendaGeneral' | 'manualesAdmitidos'>>
+        | 'permitirNivelesEpicos' | 'permitirCambioDeEspecie' | 'permitirTiendaGeneral' | 'manualesAdmitidos'>>
     & {
         /** Los que ya usa el personaje: lo suyo le vale aunque su campaña no los admita; `null` si admite cualquiera. */
         manualesQueUsa?: number[] | null;

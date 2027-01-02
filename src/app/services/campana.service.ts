@@ -1135,6 +1135,7 @@ export class CampanaService {
             permitirPuntuacionesFijas: toBoolean(raw?.permitirPuntuacionesFijas, true),
             permitirNivelesEpicos: toBoolean(raw?.permitirNivelesEpicos, true),
             permitirLineasDeSangre: toBoolean(raw?.permitirLineasDeSangre, true),
+            permitirCambioDeEspecie: toBoolean(raw?.permitirCambioDeEspecie, false),
             permitirTiendaGeneral: toBoolean(raw?.permitirTiendaGeneral, true),
             manualesAdmitidos: normalizarManualesAdmitidos(raw?.manualesAdmitidos),
             nepInicialPersonajeNuevo: this.normalizeNullableEntero(raw?.nepInicialPersonajeNuevo),
@@ -1278,6 +1279,8 @@ export class CampanaService {
             payload.permitirNivelesEpicos = toBoolean(raw.permitirNivelesEpicos, true);
         if ('permitirLineasDeSangre' in raw)
             payload.permitirLineasDeSangre = toBoolean(raw.permitirLineasDeSangre, true);
+        if ('permitirCambioDeEspecie' in raw)
+            payload.permitirCambioDeEspecie = toBoolean(raw.permitirCambioDeEspecie, false);
         if ('permitirTiendaGeneral' in raw)
             payload.permitirTiendaGeneral = toBoolean(raw.permitirTiendaGeneral, true);
         if ('manualesAdmitidos' in raw)

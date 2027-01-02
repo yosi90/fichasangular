@@ -392,7 +392,7 @@ export interface CosteCobrado {
 
 /** Lo que puede pedir un cambio pendiente, lo que esta web conoce; uno de otro tipo llega igual y solo se puede descartar. */
 export type QueCambiaLaFicha = 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse' | 'sube_caracteristica' | 'vuelve_a_la_vida' | 'recupera_nivel' | 'recibe_objeto'
-    | 'recupera_cuerpo';
+    | 'recupera_cuerpo' | 'cambia_de_especie';
 
 /** El cuerpo con el que ha vuelto a la vida en la partida: `raza` nula, falta que la elija quien decide la ficha; `tirada`, el d100, si se tiró. */
 export interface CuerpoDeLaPartida {
@@ -412,6 +412,8 @@ export interface CambioPendiente {
     valor: number | null;
     /** Con un conjuro que da otro cuerpo, el que le tocó (API 1.125.0); `null` en lo demás y si la API no lo dice. */
     cuerpo: CuerpoDeLaPartida | null;
+    /** Cómo cambia de especie (API 1.127.0): solo en `cambia_de_especie`. */
+    via?: ViaDelCambio;
     /** El objeto que recibe puede ser mágico: lo ha dicho quien dirige (API 1.121.0). */
     conMagia: boolean;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
@@ -422,6 +424,47 @@ export interface CambioPendiente {
     causa: string | null;
     /** Cómo se evita, cada forma con su frase. */
     seEvita: string[];
+}
+
+export interface ViaDelCambio {
+    clave: string;
+    nombre: string;
+}
+
+/** Una forma de cambiar de especie (`cambiosDeEspecie` de `GET /conjuros/vuelta-a-la-vida`, API 1.127.0). */
+export interface ViaDeEspecie extends ViaDelCambio {
+    /** La única raza a la que lleva; `null`, la que se elija. */
+    raza: { id: number; nombre: string } | null;
+    traeDoteYPuntosDeLaRaza: boolean;
+    conservaPredilectas: boolean;
+    /** Fuerza, Destreza y Constitución pasan a ser las medias de la especie. */
+    caracteristicasMedias: boolean;
+    cuesta: {
+        po: number;
+        /** Las po por cada nivel de lanzador y cada punto de NEP de la raza. */
+        poPorNep: number;
+        nivelDeLanzadorMinimo: number;
+        /** `px`, `niveles`, `igualar` (los niveles de más) o, si no cuesta nada de eso, vacío. */
+        paga: string;
+        pxMinimos: number;
+    };
+    manual: string;
+    pagina: string;
+}
+
+/** Lo que dice quien cambia el cuerpo de un personaje cuando la API lo pide (`409 cuerpo_sin_calcular`). */
+export interface RespuestasDelCuerpo {
+    rasgos?: number[];
+    pg?: { tiradas?: number[]; deSusDados?: number[]; };
+    deja?: { dotes?: { idDote: number; idExtra?: number; }[]; rangos?: { idHabilidad: number; idExtra?: number; rangos: number; }[]; };
+}
+
+/** El cuerpo de `POST /personajes/{id}/cuerpo`. */
+export interface CambiarDeEspecieDto extends Omit<RespuestasDelCuerpo, 'rasgos'> {
+    version: string;
+    cuerpo: { via: string; raza?: number; rasgos?: number[]; sinAjusteDeNivel?: boolean; };
+    poPagadasPorOtro?: boolean;
+    concepto?: string;
 }
 
 /** Un conjuro que devuelve la vida (`GET /conjuros/vuelta-a-la-vida`). */
@@ -457,6 +500,15 @@ export interface CambioDeCuerpo {
     plantillasPerdidas: string[];
     dotesSinPrerrequisitos: string[];
     avisos: string[];
+}
+
+/** Lo que cambió al cambiar de especie (`cambio`). */
+export interface CambioDeEspecie extends Omit<CambioDeCuerpo, 'tirada' | 'plantillasPerdidas'> {
+    coste: CosteDePlantillaCobrado | null;
+    pxAntes: number;
+    pxDespues: number;
+    /** Lo que gana y aún tiene que elegir en su ficha. */
+    porElegir: { dotes: number; puntosDeHabilidad: number; };
 }
 
 /** El cuerpo de `POST /personajes/{id}/plantillas/perdida`. */
@@ -524,11 +576,14 @@ export const MAXIMO_CONCEPTO_RAZA_MUTADA = 150;
 
 /**
  * El cuerpo de `POST /personajes/{id}/raza-mutada` (fase 7): la ficha completa con la mutación aplicada (la raza mutada en
- * `personaje.idRaza` y la de antes en `personaje.idRazaBase`).
+ * `personaje.idRaza` y la de antes en `personaje.idRazaBase`). Con un cuerpo que no es el suyo la calcula la API (1.127.0): en
+ * lugar de `ficha`, `cuerpo` y `deja`.
  */
 export interface AdquirirRazaMutadaDto {
     idRaza: number;
-    ficha: PersonajeCreateRequestDto;
+    ficha?: PersonajeCreateRequestDto;
+    cuerpo?: { rasgos?: number[]; };
+    deja?: RespuestasDelCuerpo['deja'];
     version: string;
     /** Las po que cuesta las paga otro (o ya se apuntaron): no salen de su saldo. */
     poPagadasPorOtro?: boolean;
@@ -538,7 +593,7 @@ export interface AdquirirRazaMutadaDto {
      * Convertirse en muerto viviente (una raza con `Clase_de_monstruo`): la tirada del DG de la clase de monstruo, como en la
      * subida; sin ella si el nivel nuevo es su primer DG (va al máximo).
      */
-    pg?: { tirada: number; tiradas?: number[]; };
+    pg?: { tirada: number; tiradas?: number[]; } | RespuestasDelCuerpo['pg'];
     /** En la conversión, con el orden de sus niveles por conocer: la clase que pierde el nivel. */
     idClase?: number;
 }
@@ -564,11 +619,13 @@ export interface RespuestaRazaMutada extends RespuestaSesion {
         coste: CosteCobrado | null;
         /** Si la raza lleva una clase de monstruo (la conversión en muerto viviente); si no, `null`. */
         conversion: ConversionMuertoViviente | null;
+        /** Las que ya no puede usar, sobre un cuerpo que no es el suyo. */
+        dotesSinPrerrequisitos: string[];
     };
 }
 
 /** Las causas de `POST /personajes/{id}/niveles/perdida` (fase 7, segunda tanda), las que valida la API. */
-export const CAUSAS_DE_PERDIDA = ['revivir', 'nivel_negativo', 'plantilla', 'experiencia', 'otro'] as const;
+export const CAUSAS_DE_PERDIDA = ['revivir', 'nivel_negativo', 'plantilla', 'experiencia', 'especie', 'otro'] as const;
 
 /** El cuerpo de `POST /personajes/{id}/niveles/perdida`: la ficha sin lo del nivel que pierde (fase 7, segunda tanda). */
 export type CausaPerdidaDto = typeof CAUSAS_DE_PERDIDA[number];

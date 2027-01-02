@@ -58,6 +58,7 @@ describe('politica-campana', () => {
                 permitirObjetosAMedida: true, precioMaximoPorObjeto: 500, permitirCopiarConjuros: false,
                 permitirIgnorarRestriccionesAlineamiento: true, permitirReciclaje: false, permitirNivelesSustitucion: true,
                 permitirNivelesEpicos: false, permitirTiendaGeneral: false, manualesAdmitidos: [54, 47], manualesQueUsa: [39],
+                permitirCambioDeEspecie: false,
             });
             expect(politicaTienda(politica)).toEqual({ objetosMagicos: false, aMedida: true, precioMaximo: 500, copiarConjuros: false });
             expect(modoHomebrewDeCampana(politica)).toBe('forbidden');
@@ -69,7 +70,10 @@ describe('politica-campana', () => {
                 permitirObjetosAMedida: true, precioMaximoPorObjeto: null, permitirCopiarConjuros: true,
                 permitirIgnorarRestriccionesAlineamiento: false, permitirReciclaje: true, permitirNivelesSustitucion: true,
                 permitirNivelesEpicos: true, permitirTiendaGeneral: true, manualesAdmitidos: null, manualesQueUsa: null,
+                // Apagada mientras la campaña no la encienda, también con una API que no la manda.
+                permitirCambioDeEspecie: false,
             });
+            expect(leerPoliticaCompra({ permitirCambioDeEspecie: true })?.permitirCambioDeEspecie).toBeTrue();
         });
     });
 

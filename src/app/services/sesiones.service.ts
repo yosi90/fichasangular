@@ -48,7 +48,10 @@ import {
     TIPOS_DE_MASCOTA,
     TipoDeMascota,
     SustitucionQueNoCumplia,
+    CambiarDeEspecieDto,
     CambioDeCuerpo,
+    CambioDeEspecie,
+    ViaDeEspecie,
     ConjuroVueltaALaVida,
     VolverALaVidaDto,
 } from 'src/app/interfaces/sesiones';
@@ -232,7 +235,8 @@ export function leerCambiosPendientes(valor: any): CambioPendiente[] {
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
             en: c.plantilla || c.raza || c.caracteristica || c.conjuro ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica ?? c.conjuro) : null,
             criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor),
-            cuerpo: c.cuerpo ? { raza: c.cuerpo.raza ? idNombreFicha(c.cuerpo.raza) : null, tirada: toIntOrNull(c.cuerpo.tirada) } : null, conMagia: c.conMagia === true,
+            cuerpo: c.cuerpo ? { raza: c.cuerpo.raza ? idNombreFicha(c.cuerpo.raza) : null, tirada: toIntOrNull(c.cuerpo.tirada) } : null,
+            ...(c.via?.clave ? { via: { clave: toText(c.via.clave), nombre: toText(c.via.nombre) } } : {}), conMagia: c.conMagia === true,
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));
@@ -247,6 +251,29 @@ export function leerConjurosVueltaALaVida(valor: any): ConjuroVueltaALaVida[] {
             tabla: toArray<any>(c.cuerpo.tabla).map((t) => ({ desde: toInt(t?.desde), hasta: toInt(t?.hasta), raza: t?.raza ? idNombreFicha(t.raza) : null })),
         } : null,
     }));
+}
+
+/** `cambiosDeEspecie` de `GET /conjuros/vuelta-a-la-vida`; una API anterior no los da. */
+export function leerViasDeEspecie(valor: any): ViaDeEspecie[] {
+    return toArray<any>(valor?.cambiosDeEspecie).filter((v) => !!v?.clave).map((v) => ({
+        clave: toText(v.clave), nombre: toText(v.nombre), raza: v.raza ? idNombreFicha(v.raza) : null,
+        traeDoteYPuntosDeLaRaza: v.traeDoteYPuntosDeLaRaza === true, conservaPredilectas: v.conservaPredilectas === true, caracteristicasMedias: v.caracteristicasMedias === true,
+        cuesta: {
+            po: Number(v.cuesta?.po) || 0, poPorNep: Number(v.cuesta?.poPorNep) || 0, nivelDeLanzadorMinimo: toInt(v.cuesta?.nivelDeLanzadorMinimo),
+            paga: toText(v.cuesta?.paga), pxMinimos: toInt(v.cuesta?.pxMinimos),
+        },
+        manual: toText(v.manual).trim(), pagina: toText(v.pagina).trim(),
+    }));
+}
+
+/** `cambio` de `POST /personajes/{id}/cuerpo`. */
+export function leerCambioDeEspecie(valor: any): CambioDeEspecie {
+    return {
+        raza: idNombreFicha(valor?.raza), era: idNombreFicha(valor?.era), nepAntes: toIntOrNull(valor?.nepAntes), nepDespues: toIntOrNull(valor?.nepDespues),
+        coste: leerCosteDePlantilla(valor?.coste), pxAntes: toInt(valor?.pxAntes), pxDespues: toInt(valor?.pxDespues),
+        porElegir: { dotes: toInt(valor?.porElegir?.dotes), puntosDeHabilidad: toInt(valor?.porElegir?.puntosDeHabilidad) },
+        dotesSinPrerrequisitos: textosNoVacios(valor?.dotesSinPrerrequisitos), avisos: textosNoVacios(valor?.avisos),
+    };
 }
 
 /** El `concepto` de volver a la vida: lo que lo causó, hasta donde cabe, si no es el propio conjuro, que la API ya dice. */
@@ -487,6 +514,19 @@ export class SesionesService {
         return { cuerpo: leerCambioDeCuerpo(respuesta?.vuelta?.cuerpo), texto: sesion.eventos.find((evento) => evento.id === idEvento)?.texto ?? '' };
     }
 
+    /** Las formas de cambiar de especie (API 1.127.0). */
+    async viasDeEspecie(): Promise<ViaDeEspecie[]> {
+        return leerViasDeEspecie(await this.pedir<any>('GET', `${environment.apiUrl}conjuros/vuelta-a-la-vida`, undefined,
+            'No se han podido cargar las formas de cambiar de especie.'));
+    }
+
+    /** Cambiar de especie: la ficha la hace la API. Si le falta algo, `409 cuerpo_sin_calcular` con lo que hay que decirle. */
+    async cambiarDeEspecie(idPersonaje: number, cuerpo: CambiarDeEspecieDto): Promise<CambioDeEspecie> {
+        const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cuerpo`, cuerpo, 'No se ha podido cambiar de especie.');
+        this.conAviso(leerRespuestaSesion(respuesta));
+        return leerCambioDeEspecie(respuesta?.cambio);
+    }
+
     /** Recuperar el cuerpo de su raza: ni el nivel ni las plantillas vuelven. */
     async recuperarSuCuerpo(idPersonaje: number, cuerpo: { version: string; concepto?: string; }): Promise<void> {
         this.conAviso(leerRespuestaSesion(await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/cuerpo-de-origen`, cuerpo,
@@ -515,7 +555,7 @@ export class SesionesService {
             razaMutada: {
                 idEvento: toInt(r?.idEvento), numeroSesion: toInt(r?.numeroSesion), raza: idNombreFicha(r?.raza), razaBase: idNombreFicha(r?.razaBase),
                 nepAntes: toIntOrNull(r?.nepAntes), nepDespues: toIntOrNull(r?.nepDespues), coste: leerCosteCobrado(r?.coste),
-                conversion: leerConversion(r?.conversion),
+                conversion: leerConversion(r?.conversion), dotesSinPrerrequisitos: textosNoVacios(r?.dotesSinPrerrequisitos),
             },
         };
     }

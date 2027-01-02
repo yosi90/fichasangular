@@ -66,7 +66,7 @@ import { normalizarConjurosAdicionales } from './utils/conjuros-adicionales';
 import { normalizarPersonajeIncarnum, normalizarProgresionMoldeador } from './utils/incarnum-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { extraComparable, idNombre, idNombreFicha, normalizarTexto, textosNoVacios, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
+import { extraComparable, idNombre, idNombreFicha, normalizarTexto, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumber, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 import { leerMetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
 import { esPnj, leerTipoYNivelPersonaje } from './utils/tipo-personaje';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
@@ -1438,6 +1438,7 @@ export class PersonajeService {
                 Rangos_gratuitos: toNumber(habilidad?.rangosGratuitos),
                 Rangos_varios: toNumber(habilidad?.rangosVarios),
                 Extra: toText(habilidad?.extra),
+                Id_extra_guardado: toIntOrNull(habilidad?.idExtra),
                 Varios: toText(habilidad?.varios),
                 Custom: toBoolean(habilidad?.custom),
                 Total: toNumber(habilidad?.total),

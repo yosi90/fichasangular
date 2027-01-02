@@ -12,6 +12,8 @@ import { DoteService } from 'src/app/services/dote.service';
 import { TrucoService } from 'src/app/services/truco.service';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ManualService } from 'src/app/services/manual.service';
+import { CampanaService } from 'src/app/services/campana.service';
+import { RazaService } from 'src/app/services/raza.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -51,12 +53,14 @@ describe('HistorialSesionesComponent', () => {
     }
 
     beforeEach(async () => {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'abrir', 'reabrir', 'apuntar', 'recuperarSuCuerpo']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'abrir', 'reabrir', 'apuntar', 'recuperarSuCuerpo', 'viasDeEspecie']);
         await TestBed.configureTestingModule({
             imports: [HistorialSesionesComponent],
             providers: [
                 { provide: SesionesService, useValue: sesiones },
                 { provide: ComercioService, useValue: {} },
+                { provide: RazaService, useValue: { getRazas: () => of([]) } },
+                { provide: CampanaService, useValue: {} },
                 { provide: ManualService, useValue: {} },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
@@ -154,14 +158,14 @@ describe('HistorialSesionesComponent', () => {
         expect(hechas).toEqual([129]);
     });
 
-    it('«Recuperar su cuerpo» solo si tiene otro; entonces no adquiere una raza mutada', async () => {
+    it('«Recuperar su cuerpo» solo si tiene otro; también así adquiere una raza mutada', async () => {
         await crear('historial_con_abierta');
         expect(boton('Recuperar su cuerpo')).toBeUndefined();
         expect(boton('Adquirir una raza mutada')).toBeTruthy();
 
         fixture.componentRef.setInput('pj', { ...component.pj, Cuerpo: { Id: 77, Nombre: 'Orco' } });
         fixture.detectChanges();
-        expect(boton('Adquirir una raza mutada')).toBeUndefined();
+        expect(boton('Adquirir una raza mutada')).toBeTruthy();
         spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: 'Un deseo' } as any);
         sesiones.recuperarSuCuerpo.and.resolveTo();
         const hechas: number[] = [];
@@ -175,6 +179,44 @@ describe('HistorialSesionesComponent', () => {
         await component.recuperarSuCuerpo('Deseo');
         expect(((Swal.fire as unknown as jasmine.Spy).calls.mostRecent().args[0] as any).inputValue).toBe('Deseo');
         expect(hechas).toEqual([129, 129]);
+    });
+
+    it('el cuerpo de quien cambió de especie ya es el suyo: no lo recupera; el de quien después se reencarnó, sí', async () => {
+        await crear('historial_con_abierta');
+        sesiones.viasDeEspecie.and.resolveTo([{ clave: 'via_a' }] as any);
+        for (const [clave, sale] of [['via_a', false], ['reencarnar', true]] as const) {
+            fixture.componentRef.setInput('pj', { ...component.pj, Cuerpo: { Id: 77, Nombre: 'Orco', Via: { Clave: clave, Nombre: 'Así' } } });
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(!!boton('Recuperar su cuerpo')).withContext(clave).toBe(sale);
+        }
+        expect(sesiones.viasDeEspecie).toHaveBeenCalledTimes(1);
+    });
+
+    it('«Cambiar de especie»: solo quien decide la ficha y si su campaña lo permite; el máster se la salta', async () => {
+        await crear('historial_con_abierta');
+        sesiones.viasDeEspecie.and.resolveTo([]);
+        const sale = (decideLaFicha: boolean, rolActor: string, permitir: boolean | null): boolean => {
+            component.datos = { ...component.datos!, decideLaFicha, rolActor } as any;
+            fixture.componentRef.setInput('pj', { ...component.pj, PoliticaCompra: permitir === null ? null : { permitirCambioDeEspecie: permitir } });
+            fixture.detectChanges();
+            return !!boton('Cambiar de especie');
+        };
+        expect(sale(false, 'jugador', null)).toBeFalse();
+        expect(sale(true, 'jugador', null)).toBeTrue();
+        expect(sale(true, 'jugador', false)).toBeFalse();
+        expect(sale(true, 'jugador', true)).toBeTrue();
+        expect(sale(true, 'master', false)).toBeTrue();
+        boton('Cambiar de especie')!.click();
+        fixture.detectChanges();
+        expect(elemento().querySelector('app-cambiar-de-especie')).not.toBeNull();
+        expect(boton('Adquirir una raza mutada')).toBeUndefined();
+        component.alTerminarEspecie();
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(elemento().querySelector('app-cambiar-de-especie')).toBeNull();
     });
 
     it('sin sesión de juego abierta: «Nueva sesión» y «Reabrir» solo en la última', async () => {

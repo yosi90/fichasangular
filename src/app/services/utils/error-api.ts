@@ -91,7 +91,9 @@ export function errorDePerfil(error: unknown, porDefecto: string): ProfileApiErr
         return error;
     if (error instanceof HttpErrorResponse) {
         const leido = leerErrorDeApi(error, porDefecto);
-        return new ProfileApiError(textoParaMostrar(leido), leido.codigo, leido.estado, leido.campo, frasesDeFaltan(comoObjeto(error.error)['faltan']));
+        const faltan = comoObjeto(error.error)['faltan'];
+        return new ProfileApiError(textoParaMostrar(leido), leido.codigo, leido.estado, leido.campo, frasesDeFaltan(faltan),
+            Array.isArray(faltan) ? faltan.map(comoObjeto) : []);
     }
     return new ProfileApiError(mensajeDeError(error, porDefecto), '', 0);
 }

@@ -2,6 +2,7 @@ import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { firstValueFrom, take } from 'rxjs';
+import { CuerpoCambiadoComponent } from 'src/app/components/sesiones/cuerpo-cambiado/cuerpo-cambiado.component';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
 import { CambioDeCuerpo, ConjuroVueltaALaVida, CuerpoDeLaPartida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
@@ -13,10 +14,8 @@ import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.s
 import { tirarDado } from 'src/app/services/utils/dados';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
-import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
-import { categoriasEdadOrdenadas, razaPorEdades } from 'src/app/services/utils/razas-por-edades';
+import { conLaRaza, razasDeCuerpo } from 'src/app/services/utils/razas-de-cuerpo';
 import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
-import { motivoRazaSoloPnj } from 'src/app/services/utils/tipo-personaje';
 
 const CARAS = 100;
 
@@ -29,7 +28,7 @@ const CARAS = 100;
     selector: 'app-volver-a-la-vida',
     templateUrl: './volver-a-la-vida.component.html',
     styleUrls: ['../historial-sesiones/historial-sesiones.component.sass', './volver-a-la-vida.component.sass'],
-    imports: [FormsModule, MatButtonModule],
+    imports: [FormsModule, MatButtonModule, CuerpoCambiadoComponent],
 })
 export class VolverALaVidaComponent implements OnChanges {
     @Input({ required: true }) pj!: Personaje;
@@ -143,9 +142,7 @@ export class VolverALaVidaComponent implements OnChanges {
                 this.decideLaFicha ? firstValueFrom(this.razaSvc.getRazas().pipe(take(1))) : Promise.resolve([] as Raza[]),
             ]);
             this.conjuros = conjuros;
-            // Un cuerpo no es de una raza mutada ni de una que cambia con la edad; lo demás lo comprueba la API.
-            this.razas = razas.filter((raza) => !esRazaMutada(raza) && !razaPorEdades(raza) && categoriasEdadOrdenadas(raza).length < 1
-                && motivoRazaSoloPnj(raza, this.pj?.tipo) === null).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));
+            this.razas = razasDeCuerpo(razas, this.pj);
             this.ponerElDeLaPartida();
         } catch (error: any) {
             this.error = mensajeDeError(error, 'No se han podido cargar los conjuros que devuelven la vida.');
@@ -160,8 +157,7 @@ export class VolverALaVidaComponent implements OnChanges {
         this.idRaza = 0;
         if (raza && this.razaDeLaTirada?.id !== raza.id) {
             this.idRaza = raza.id;
-            if (!this.razas.some((r) => r.Id === raza.id))
-                this.razas = [{ Id: raza.id, Nombre: raza.nombre } as Raza, ...this.razas];
+            this.razas = conLaRaza(this.razas, raza);
         }
         this.puesto = { tirada: this.tirada, idRaza: this.idRaza };
     }

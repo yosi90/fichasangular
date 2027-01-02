@@ -38,6 +38,7 @@ const TEXTO_CAUSA: Readonly<Record<CausaPerdida, string>> = {
     nivel_negativo: 'Un nivel negativo que se hace permanente',
     plantilla: 'El coste de una plantilla (el necropolita)',
     experiencia: 'Pierde PX que le bajan de nivel (la muerte de su familiar)',
+    especie: 'Lo que cuesta cambiar de especie',
     otro: 'Otra causa',
 };
 

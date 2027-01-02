@@ -16,7 +16,7 @@
             }
 
             @if (datos.decideLaFicha) {
-                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)" (suCuerpo)="recuperarSuCuerpo($event)"></app-cambios-pendientes>
+                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)" (suCuerpo)="recuperarSuCuerpo($event)" (especie)="cambiarDeEspecie($event)"></app-cambios-pendientes>
             }
 
             @if (puedeApuntar) {
@@ -25,6 +25,8 @@
                     @if (vuelta && puedeAdquirirPlantilla) {
                         <app-volver-a-la-vida [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [decideLaFicha]="!!datos.decideLaFicha"
                             [idConjuro]="vuelta.idConjuro" [causa]="vuelta.causa" [cuerpo]="vuelta.cuerpo ?? null" [alTerminar]="alTerminarVuelta"></app-volver-a-la-vida>
+                    } @else if (especie && puedeAdquirirPlantilla) {
+                        <app-cambiar-de-especie [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [pedida]="especie" [alTerminar]="alTerminarEspecie"></app-cambiar-de-especie>
                     } @else if (!datosAbiertos) {
                         <button type="button" mat-stroked-button class="historial__boton" (click)="datosAbiertos = true">
                             <mat-icon aria-hidden="true">edit</mat-icon>
@@ -50,6 +52,13 @@
                                     matTooltip="La prole de Bahamut, el nacido del Infierno…: su raza de ahora pasa a ser la base; queda en la sesión abierta">
                                     <mat-icon aria-hidden="true">{{iconoRazaMutada}}</mat-icon>
                                     Adquirir una raza mutada
+                                </button>
+                            }
+                            @if (puedeCambiarDeEspecie) {
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="cambiarDeEspecie()"
+                                    matTooltip="Pasa a tener el cuerpo de otra raza: queda en la sesión abierta">
+                                    <mat-icon aria-hidden="true">cruelty_free</mat-icon>
+                                    Cambiar de especie
                                 </button>
                             }
                             @if (avanceDgDisponible) {

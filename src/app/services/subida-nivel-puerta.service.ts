@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { TipoDeMascota } from 'src/app/interfaces/sesiones';
+import { CausaPerdidaDto, TipoDeMascota } from 'src/app/interfaces/sesiones';
 import { toInt } from './utils/normalizacion';
 
 /** Lo que se hace con la mascota fuera del reciclaje: perderla u obtener otra (contrato: personajes.md, «La mascota fuera del reciclaje»). */
@@ -14,9 +14,9 @@ export type VistaDeSesion = Exclude<ModoPestanaSesion, 'mascota'>;
 
 /**
  * Dónde abre una vía: «Corregir la ficha» en «Dominios de su raza», con su selector abierto (tanda 8p), o «Adquirir una
- * plantilla» o «una raza mutada» con una la primera (la de un cambio pendiente).
+ * plantilla» o «una raza mutada» con una la primera (la de un cambio pendiente), o «Perder un nivel» con su causa puesta.
  */
-export type DestinoDeSesion = 'dominiosRaciales' | { plantilla: number } | { raza: number };
+export type DestinoDeSesion = 'dominiosRaciales' | { plantilla: number } | { raza: number } | { causa: CausaPerdidaDto };
 
 /**
  * El destino que recibe el componente de la vía (`destino`): dónde y una cuenta que cambia cada vez que se pide, para que

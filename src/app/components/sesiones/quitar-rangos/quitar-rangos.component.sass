@@ -1,0 +1,23 @@
+// La tabla, la de la subida; estrecha, según el sitio que tiene y no la pantalla: también va dentro de una tarjeta.
+:host
+    display: block
+    container-type: inline-size
+
+@container (max-width: 480px)
+    .subida__tabla
+        font-size: 14px
+
+        th, td
+            padding: 6px 3px
+
+            &:first-child
+                padding-left: 0
+
+            &:last-child
+                padding-right: 0
+
+        thead th
+            letter-spacing: 0
+
+        tbody th
+            overflow-wrap: anywhere

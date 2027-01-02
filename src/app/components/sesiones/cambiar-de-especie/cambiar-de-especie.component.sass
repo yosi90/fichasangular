@@ -1,0 +1,30 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+
+// Los campos, los botones y la tarjeta, los del historial; las casillas, las de volver a la vida.
+.especie__campo
+    min-width: 0
+
+    select
+        max-width: 100%
+
+.especie__unica
+    display: flex
+    align-items: center
+    min-height: 44px
+    margin: 0
+    font-size: 15px
+    color: $ficha-blanco
+
+.especie__entero
+    display: flex
+    flex-direction: column
+    gap: 4px
+    flex: 1 1 100%
+    min-width: 0
+
+.especie__etiqueta
+    @include ficha-versalitas
+
+.especie__acciones
+    flex-wrap: wrap
+    align-items: center

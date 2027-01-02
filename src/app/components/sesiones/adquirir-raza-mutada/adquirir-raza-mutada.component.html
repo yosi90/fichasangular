@@ -5,7 +5,7 @@
             <span class="subida__antetitulo">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir una raza mutada'}}<ng-container *ngIf="sesion"> · Sesión {{sesion.numero}}</ng-container></span>
             <h1 class="subida__titulo" [class.subida__titulo--espera]="!pj?.Nombre">{{pj?.Nombre}}<ng-container *ngIf="elegida"> {{conversion ? 'se convierte en' : 'pasa a'}} {{elegida.raza.Nombre}}</ng-container></h1>
         </div>
-        <span *ngIf="experiencia" class="subida__px">{{px(experiencia.px)}} PX · NEP {{experiencia.nivel}}<ng-container *ngIf="elegida"> → {{nepDespues}}</ng-container></span>
+        <span *ngIf="experiencia" class="subida__px">{{px(experiencia.px)}} PX · NEP {{experiencia.nivel}}<ng-container *ngIf="elegida && !conOtroCuerpo"> → {{nepDespues}}</ng-container></span>
     </header>
 
     <p *ngIf="cargando" class="subida__estado">Preparando las razas mutadas…</p>
@@ -14,7 +14,9 @@
         <span>{{error}}</span>
     </div>
 
-    <ng-container *ngIf="!cargando && pj && entrada && anterior">
+    <app-cuerpo-cambiado *ngIf="hecho" [cambio]="hecho" (entendido)="alTerminar?.()"></app-cuerpo-cambiado>
+
+    <ng-container *ngIf="!hecho && !cargando && pj && entrada && anterior">
         <app-pasos-sesion [pasos]="pasos" [actual]="paso" [etiqueta]="etiquetaPaso" nombre="Pasos de la raza mutada"></app-pasos-sesion>
 
         <div *ngIf="error && elegida" class="subida__aviso subida__aviso--error" role="alert">
@@ -27,7 +29,7 @@
             <ng-container *ngSwitchCase="'raza'">
                 <h2 class="subida__seccion">Elige la raza mutada que adquiere</h2>
                 <p class="subida__nota">Se aplica sobre su raza de ahora, {{textoRazaDeAhora}}, que pasa a ser su raza base<ng-container *ngIf="razaDeAhoraAvanzada"> con esos DG</ng-container>: la prole de Bahamut con el Rito del Renacimiento, el nacido del Infierno con la Flagelación. Las de nacimiento (las variantes elementales) se eligen al crear el personaje. Sus PX no cambian.</p>
-                <p class="subida__nota">Las que llevan una clase de monstruo son la conversión en muerto viviente (Libris Mortis, pág. 34): pierde su último nivel de clase, como si hubiese muerto y le hubieran revivido, gana el 1.er nivel de esa clase y sus PX quedan en la mitad de su nivel.</p>
+                <p class="subida__nota" *ngIf="!conOtroCuerpo">Las que llevan una clase de monstruo son la conversión en muerto viviente (Libris Mortis, pág. 34): pierde su último nivel de clase, como si hubiese muerto y le hubieran revivido, gana el 1.er nivel de esa clase y sus PX quedan en la mitad de su nivel.</p>
                 <p *ngIf="evaluando" class="subida__estado">Comprobando lo que pide cada una…</p>
                 <p *ngIf="!evaluando && opciones.length < 1" class="subida__nota">No hay razas mutadas que pueda adquirir.</p>
                 <ul class="subida__lista">
@@ -90,21 +92,7 @@
             <ng-container *ngSwitchCase="'habilidades'">
                 <h2 class="subida__seccion">Los puntos de habilidad que pierde: {{pierde.puntos}}</h2>
                 <p class="subida__nota">Pierde los puntos de habilidad extra de {{anterior.Nombre | lowercase}}: quita los rangos que elijas, cada uno por lo que costó (1 punto si es de clase, 2 si no). Quedan {{puntosPorPagar}}.</p>
-                <table class="subida__tabla">
-                    <thead><tr><th scope="col">Habilidad</th><th scope="col">Rangos</th><th scope="col">Cuesta</th><th scope="col">Quita</th></tr></thead>
-                    <tbody>
-                        <tr *ngFor="let r of rangos">
-                            <th scope="row">{{r.nombre}}</th>
-                            <td>{{r.rangos - r.quitados}}</td>
-                            <td>{{r.coste}}</td>
-                            <td class="subida__botones">
-                                <button mat-icon-button type="button" [disabled]="r.quitados < 1 || rangosAplicados" (click)="quitarRango(r, -1)" [attr.aria-label]="'Devolver un rango a ' + r.nombre"><mat-icon>remove</mat-icon></button>
-                                {{r.quitados}}
-                                <button mat-icon-button type="button" [disabled]="r.quitados >= r.rangos || puntosPorPagar < 1 || rangosAplicados" (click)="quitarRango(r, 1)" [attr.aria-label]="'Quitar un rango de ' + r.nombre"><mat-icon>add</mat-icon></button>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <app-quitar-rangos [filas]="rangos" [puntos]="pierde.puntos" [bloqueado]="rangosAplicados"></app-quitar-rangos>
             </ng-container>
 
             <!-- Las dotes que dejan de cumplir sus prerrequisitos: otra en su hueco, con el selector de la creación -->
@@ -158,8 +146,8 @@
 
             <!-- Resumen -->
             <ng-container *ngSwitchCase="'resumen'">
-                <h2 class="subida__seccion">Lo que cambia</h2>
-                <table class="subida__tabla subida__tabla--resumen">
+                <h2 class="subida__seccion">{{conOtroCuerpo ? 'Lo que cuesta' : 'Lo que cambia'}}</h2>
+                <table *ngIf="!conOtroCuerpo" class="subida__tabla subida__tabla--resumen">
                     <thead><tr><th scope="col">Qué</th><th scope="col">Antes</th><th scope="col">Ahora</th><th scope="col">Por qué</th></tr></thead>
                     <tbody>
                         <tr *ngFor="let c of cambios" [class.subida__fila--bloqueada]="c.aviso"><th scope="row">{{c.que}}</th><td>{{c.antes}}</td><td class="subida__ahora">{{c.ahora}}</td><td>{{c.porque}}</td></tr>
@@ -171,6 +159,7 @@
                     <input type="text" [attr.maxlength]="maximoConcepto" [value]="concepto" (input)="concepto = $any($event.target).value"
                         placeholder="El Rito del Renacimiento en el templo de Bahamut">
                 </label>
+                <app-preguntas-del-cuerpo *ngIf="conOtroCuerpo" [preguntas]="preguntas" [idPersonaje]="idPersonaje" [tiradasPermitidas]="tiradasPermitidas" [bloqueado]="guardando"></app-preguntas-del-cuerpo>
                 <p class="subida__nota">{{conversion ? 'La conversión' : 'La raza mutada'}} queda en la sesión {{sesion?.numero}} y se puede deshacer mientras la sesión siga abierta (también lo que costó{{conversion ? ', el nivel y los PX' : ''}}).</p>
             </ng-container>
         </section>
@@ -179,7 +168,7 @@
             <button mat-button type="button" (click)="elegida ? descartar() : cancelar()">{{elegida ? 'Empezar de nuevo' : 'Cancelar'}}</button>
             <span class="subida__hueco"></span>
             <!-- Desde el paso de un error de la API, de vuelta al resumen (ya hecho) -->
-            <button *ngIf="elegida && error && paso !== 'resumen' && cambios.length > 0" mat-stroked-button type="button" (click)="volverAlResumen()">Volver al resumen</button>
+            <button *ngIf="elegida && error && paso !== 'resumen' && (conOtroCuerpo || cambios.length > 0)" mat-stroked-button type="button" (click)="volverAlResumen()">Volver al resumen</button>
             <ng-container [ngSwitch]="paso">
                 <button *ngSwitchCase="'nivel'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirNivel || nivelMonstruoAplicado" (click)="aplicarConversion()">Continuar</button>
                 <button *ngSwitchCase="'pg'" mat-flat-button color="primary" type="button" [disabled]="!puedeSeguirPg" (click)="siguiente()">Continuar</button>
@@ -194,7 +183,7 @@
                 <button *ngSwitchCase="'dotes'" mat-flat-button color="primary" type="button" [disabled]="!dotesResueltas" (click)="siguiente()">Continuar</button>
                 <ng-container *ngSwitchCase="'resumen'">
                     <span *ngIf="leFaltanPo" class="subida__nota">{{leFaltanPo}}</span>
-                    <button mat-flat-button color="primary" type="button" [disabled]="guardando || faltanPo" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
+                    <button mat-flat-button color="primary" type="button" [disabled]="!puedeGuardar" (click)="guardar()">{{conversion ? 'Convertirse en muerto viviente' : 'Adquirir la raza mutada'}}</button>
                 </ng-container>
             </ng-container>
         </footer>

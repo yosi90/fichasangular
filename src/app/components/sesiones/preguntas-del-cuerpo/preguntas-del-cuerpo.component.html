@@ -1,0 +1,62 @@
+@for (falta of preguntas.faltan; track falta.que) {
+    <fieldset class="pregunta" [disabled]="bloqueado">
+        <legend>{{titulo(falta)}}</legend>
+        @switch (falta.que) {
+            @case ('niveles') {
+                @if (falta.lleva > 0) {
+                    <p class="historial__nota">Ya ha perdido {{falta.lleva}}.</p>
+                }
+                <button type="button" mat-stroked-button class="historial__boton" (click)="perderNivel()">
+                    <mat-icon aria-hidden="true">trending_down</mat-icon>
+                    Perder un nivel
+                </button>
+            }
+            @case ('tiradas') {
+                <app-tirada-de-dgs [dgs]="falta.dados" [caras]="falta.caras" [permitidas]="tiradasPermitidas" [(estado)]="preguntas.dados"></app-tirada-de-dgs>
+            }
+            @case ('pg') {
+                <div class="pregunta__fila">
+                    @for (tirada of preguntas.deSusDados; track $index) {
+                        <label class="historial__campo pregunta__dado">
+                            <span>d{{falta.caras}}</span>
+                            <input type="number" min="1" [max]="falta.caras" step="1" inputmode="numeric" [name]="'pg' + $index" [attr.aria-label]="'Dado ' + ($index + 1) + ', d' + falta.caras"
+                                [ngModel]="tirada" (ngModelChange)="preguntas.deSusDados[$index] = $event">
+                        </label>
+                    }
+                </div>
+            }
+            @case ('dotes') {
+                <p class="historial__nota" aria-live="polite">{{preguntas.dejadas}} de {{falta.cuantas}}</p>
+                <div class="pregunta__fila">
+                    @for (dote of preguntas.dotes; track $index) {
+                        <label class="pregunta__casilla">
+                            <input type="checkbox" [checked]="dote.deja" [disabled]="!dote.deja && preguntas.dejadas >= falta.cuantas" (change)="dote.deja = $any($event.target).checked">
+                            {{dote.nombre}}
+                        </label>
+                    }
+                </div>
+            }
+            @case ('rangos') {
+                <p class="historial__nota" aria-live="polite">{{puntosQueQuedan(falta) === 1 ? 'Queda 1 punto' : 'Quedan ' + puntosQueQuedan(falta) + ' puntos'}}</p>
+                <app-quitar-rangos [filas]="preguntas.rangos" [puntos]="falta.puntos" [bloqueado]="bloqueado"></app-quitar-rangos>
+            }
+            @case ('rasgos') {
+                @for (grupo of preguntas.grupos; track grupo.grupo; let i = $index) {
+                    @if (grupo.elecciones > 1) {
+                        <p class="historial__nota" aria-live="polite">{{preguntas.elegidosDe(grupo)}} de {{grupo.elecciones}}</p>
+                    }
+                    <div class="pregunta__fila" role="group" [attr.aria-label]="falta.texto">
+                        @for (rasgo of grupo.opciones; track rasgo.id) {
+                            <label class="pregunta__casilla">
+                                <input [type]="grupo.elecciones === 1 ? 'radio' : 'checkbox'" [name]="'rasgos' + i" [checked]="preguntas.rasgos.has(rasgo.id)"
+                                    [disabled]="grupo.elecciones > 1 && !preguntas.rasgos.has(rasgo.id) && preguntas.elegidosDe(grupo) >= grupo.elecciones"
+                                    (change)="preguntas.elegirRasgo(grupo, rasgo.id, $any($event.target).checked)">
+                                {{rasgo.nombre}}
+                            </label>
+                        }
+                    </div>
+                }
+            }
+        }
+    </fieldset>
+}

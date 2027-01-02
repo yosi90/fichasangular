@@ -1,0 +1,77 @@
+@if (hecho) {
+    <app-cuerpo-cambiado [cambio]="hecho" (entendido)="alTerminar()"></app-cuerpo-cambiado>
+} @else {
+    <form class="historial__formulario" (ngSubmit)="guardar()" aria-label="Cambiar de especie">
+        @if (cargando) {
+            <p class="historial__nota">Cargando…</p>
+        } @else if (vias.length > 0) {
+            <label class="historial__campo especie__campo">
+                <span>Cómo</span>
+                <select name="via" [(ngModel)]="clave" (ngModelChange)="alElegir()" [disabled]="guardando || !!pedida?.via">
+                    <option ngValue="" disabled>Elige cómo</option>
+                    @for (v of vias; track v.clave) {
+                        <option [ngValue]="v.clave">{{v.nombre}}</option>
+                    }
+                </select>
+            </label>
+            @if (via?.raza; as unica) {
+                <p class="especie__unica">{{unica.nombre}}</p>
+            } @else {
+                <label class="historial__campo especie__campo">
+                    <span>Raza</span>
+                    <select name="raza" [(ngModel)]="idRaza" (ngModelChange)="alElegir()" [disabled]="guardando || !!pedida?.raza">
+                        <option [ngValue]="0" disabled>Elige la raza</option>
+                        @for (r of razas; track r.Id) {
+                            <option [ngValue]="r.Id">{{r.Nombre}}</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (via) {
+                <p class="historial__nota vuelta__nota">{{detalle}}</p>
+                @if (coste) {
+                    <div class="especie__entero">
+                        <app-coste-al-adquirir [coste]="coste" [personaje]="pj" [(poPagadasPorOtro)]="poPagadasPorOtro"></app-coste-al-adquirir>
+                    </div>
+                }
+                @if (costeSinCuenta.length > 0) {
+                    <div class="especie__entero">
+                        <span class="especie__etiqueta">Lo que cuesta</span>
+                        <ul class="historial__eventos">
+                            @for (linea of costeSinCuenta; track $index) {
+                                <li>{{linea}}</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                <div class="vuelta__casillas">
+                    @if (pagaPoSinCuenta) {
+                        <label class="vuelta__casilla">
+                            <input type="checkbox" [checked]="poPagadasPorOtro" [disabled]="guardando" (change)="poPagadasPorOtro = $any($event.target).checked">
+                            Las po las paga otro
+                        </label>
+                    }
+                    <label class="vuelta__casilla">
+                        <input type="checkbox" [checked]="sinAjusteDeNivel" [disabled]="guardando" (change)="sinAjusteDeNivel = $any($event.target).checked; alElegir()">
+                        Sin ajuste de nivel
+                    </label>
+                </div>
+                <label class="historial__campo historial__campo--ancho">
+                    <span>Concepto (opcional)</span>
+                    <input type="text" name="concepto" [(ngModel)]="concepto" [maxlength]="maximoConcepto" [disabled]="guardando">
+                </label>
+                <app-preguntas-del-cuerpo [preguntas]="preguntas" [idPersonaje]="pj.Id" [tiradasPermitidas]="tiradasPermitidas" [bloqueado]="guardando"></app-preguntas-del-cuerpo>
+            }
+        }
+        @if (error) {
+            <p class="bloque-error historial__error especie__entero" role="alert">{{error}}</p>
+        }
+        <div class="historial__acciones especie__acciones">
+            @if (leFaltanPo) {
+                <span class="historial__nota">{{leFaltanPo}}</span>
+            }
+            <button type="button" mat-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            <button type="submit" mat-raised-button color="primary" [disabled]="!puedeGuardar">{{guardando ? 'Guardando…' : 'Cambiar de especie'}}</button>
+        </div>
+    </form>
+}

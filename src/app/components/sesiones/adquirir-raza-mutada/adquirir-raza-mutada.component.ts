@@ -11,7 +11,11 @@ import { NivelQuePierdeComponent } from 'src/app/components/sesiones/nivel-que-p
 import {
     catalogosDelNivel, confirmarEmpezarDeNuevo, politicaDeCreacionDe, resolverDotesPendientes, resolverIncrementoPendiente, tiradasDeLaPolitica, tomarNivelDeClase,
 } from 'src/app/components/sesiones/pasos-con-selectores';
+import { CuerpoCambiado, CuerpoCambiadoComponent } from 'src/app/components/sesiones/cuerpo-cambiado/cuerpo-cambiado.component';
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
+import { faltasDelCuerpo, PreguntasDelCuerpo } from 'src/app/components/sesiones/preguntas-del-cuerpo/preguntas-del-cuerpo';
+import { PreguntasDelCuerpoComponent } from 'src/app/components/sesiones/preguntas-del-cuerpo/preguntas-del-cuerpo.component';
+import { FilaRangos, puntosPorPagar, QuitarRangosComponent } from 'src/app/components/sesiones/quitar-rangos/quitar-rangos.component';
 import type { FaltaPaso } from 'src/app/components/nuevo-personaje/marco/creacion-falta.component';
 import { PiezasComunesModule } from 'src/app/components/piezas-comunes.module';
 import { textoPuntosPendientes } from 'src/app/services/utils/falta-habilidades';
@@ -22,7 +26,7 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto } from 'src/app/interfaces/personajes-api';
 import { Raza } from 'src/app/interfaces/raza';
 import { TipoPrerrequisitoMutacion } from 'src/app/interfaces/razas-api';
-import { ExperienciaPersonaje, MAXIMO_CONCEPTO_RAZA_MUTADA, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { AdquirirRazaMutadaDto, ExperienciaPersonaje, MAXIMO_CONCEPTO_RAZA_MUTADA, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { CampanaService } from 'src/app/services/campana.service';
 import { DisciplinaConjurosService } from 'src/app/services/disciplina-conjuros.service';
 import { EnemigoPredilectoService } from 'src/app/services/enemigo-predilecto.service';
@@ -38,7 +42,7 @@ import { conLaPedidaPrimera, pedidaEn } from 'src/app/services/utils/la-pedida';
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import {
     cambiosDeLaMutacion, condicionesDelMaster, edadNoAdulta, esRazaMutadaAdquirible, fichaDeLaMutacion, loQuePierdeEnSuHueco, MOMENTO_DESPUES, nepTrasLaMutacion,
-    pagaLosPuntos, puntosDevueltos, quitaDgRaciales, sobreSuRazaDeAhora, tipoQueNoCumpleLaMutacion,
+    pagaLosPuntos, quitaDgRaciales, sobreSuRazaDeAhora, tipoQueNoCumpleLaMutacion,
 } from 'src/app/services/utils/adquirir-raza-mutada';
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { dgsAvanzados } from 'src/app/services/utils/avance-dg';
@@ -50,6 +54,7 @@ import {
     esConversion, fichaDeLaConversion, MOTIVO_SIN_CONSTITUCION, nepTrasLaConversion, pgDeLaConversion, pxTrasLaConversion, tieneConstitucion,
 } from 'src/app/services/utils/conversion-muerto-viviente';
 import { claveDeLaDoteContextual, claveDoteDeLaFicha } from 'src/app/services/utils/correccion-ficha';
+import { razaDelCuerpo } from 'src/app/services/utils/cuerpo';
 import { tirarDado } from 'src/app/services/utils/dados';
 import { nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
@@ -97,17 +102,6 @@ export interface OpcionMutacion {
     avisos: string[];
 }
 
-/** Una habilidad con rangos, de la que se pueden quitar para pagar los puntos que pierde. */
-export interface FilaRangos {
-    id: number;
-    custom: boolean;
-    nombre: string;
-    rangos: number;
-    /** Lo que costó cada rango: 1 de clase, 2 transclásea. */
-    coste: number;
-    quitados: number;
-}
-
 /**
  * Adquirir una raza mutada con el personaje ya creado (roadmap de sesiones, fase 7; contrato en `personajes.md`, «Adquirir
  * una raza mutada»): la prole de Bahamut con el Rito del Renacimiento o el nacido del Infierno con la Flagelación. La
@@ -125,11 +119,14 @@ export interface FilaRangos {
  * «Perder un nivel» (`fichaSinElNivel`, `perderNivelEnElMotor`), y gana el 1.er nivel de su clase de monstruo con los pasos
  * de la subida (`tomarNivelDeClase`, el incremento, los PG del d12 con las tiradas de la campaña o al máximo si es su
  * primer DG, el reparto de rangos y las dotes). Las dotes que dejan de cumplirse se conservan sin poder usarse.
+ *
+ * Con un cuerpo que no es el de su raza (desde la API 1.127.0), la ficha la calcula la API, que pide lo que le falte
+ * (`PreguntasDelCuerpo`): se elige la raza y se pasa al resumen, sin tocar el motor.
  */
 @Component({
     selector: 'app-adquirir-raza-mutada',
     standalone: true,
-    imports: [CommonModule, CosteAlAdquirirComponent, MatButtonModule, MatIconModule, NivelQuePierdeComponent, PasosSesionComponent, PiezasComunesModule, FaltaRepartoComponent, RepartoRangosComponent],
+    imports: [CommonModule, CosteAlAdquirirComponent, CuerpoCambiadoComponent, PreguntasDelCuerpoComponent, QuitarRangosComponent, MatButtonModule, MatIconModule, NivelQuePierdeComponent, PasosSesionComponent, PiezasComunesModule, FaltaRepartoComponent, RepartoRangosComponent],
     templateUrl: './adquirir-raza-mutada.component.html',
     styleUrls: ['../subir-nivel/subir-nivel.component.sass'],
     providers: [NuevoPersonajeService],
@@ -260,6 +257,18 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         this.selectores.cerrar();
     }
 
+    /** Con un cuerpo que no es el de su raza, lo que pide la API y lo que se le contesta, y lo que ha cambiado. */
+    readonly preguntas = new PreguntasDelCuerpo();
+    hecho: CuerpoCambiado | null = null;
+
+    get conOtroCuerpo(): boolean {
+        return !!this.pj?.Cuerpo;
+    }
+
+    get puedeGuardar(): boolean {
+        return !this.guardando && !this.faltanPo && (!this.conOtroCuerpo || this.preguntas.contestadas);
+    }
+
     get combinada(): Raza | null {
         return this.elegida?.combinada ?? null;
     }
@@ -354,7 +363,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     }
 
     get puntosPorPagar(): number {
-        return Math.max(0, this.pierde.puntos - puntosDevueltos(this.rangos.map((r) => ({ rangos: r.quitados, coste: r.coste }))));
+        return puntosPorPagar(this.rangos, this.pierde.puntos);
     }
 
     get puedeCerrarHabilidades(): boolean {
@@ -411,8 +420,6 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             this.pj = cargada.pj;
             if (toInt(this.entrada.personaje?.idRazaBase) > 0 || this.pj?.RazaBase)
                 throw new Error('Ya tiene una raza mutada: no se pone una mutación sobre otra.');
-            if (this.pj?.Cuerpo)
-                throw new Error('Tiene un cuerpo que no es el de su raza: antes ha de recuperar el suyo.');
             await this.hidratar();
             const [catalogo, modelo] = await Promise.all([
                 this.motor.primero(this.razaSvc.getRazas()),
@@ -448,6 +455,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      * DG raciales en una sesión», D).
      */
     get textoRazaDeAhora(): string {
+        if (this.conOtroCuerpo)
+            return `${razaDelCuerpo(this.pj)?.Nombre ?? ''}`.trim();
         const nombre = `${this.anterior?.Nombre ?? ''}`.trim();
         const dgs = dgsAvanzados(this.anterior?.Avance);
         if (dgs < 1)
@@ -458,7 +467,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
 
     /** Si su raza de ahora ha avanzado por DG: la base los conserva. */
     get razaDeAhoraAvanzada(): boolean {
-        return dgsAvanzados(this.anterior?.Avance) > 0;
+        return !this.conOtroCuerpo && dgsAvanzados(this.anterior?.Avance) > 0;
     }
 
     // --- Las razas mutadas -------------------------------------------------------------------------------------------
@@ -513,6 +522,8 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const opcion: OpcionMutacion = { raza, combinada: null, estado: 'bloqueada', motivo: '', avisos: [] };
         if (sinHomebrew && raza.Oficial === false)
             return { ...opcion, motivo: 'La campaña no admite contenido homebrew.' };
+        if (this.conOtroCuerpo)
+            return this.sobreSuCuerpo(opcion);
         const motivos = tipoQueNoCumpleLaMutacion(raza, this.tiposPrerrequisito, toInt(this.svc.PersonajeCreacion.Tipo_criatura?.Id))
             .map((frase) => `Su tipo, con sus plantillas: ${frase}`);
         // La conversión en muerto viviente: solo un personaje vivo, y si su campaña permite las clases de monstruo.
@@ -533,11 +544,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         const categoria = opcion.combinada ? edadNoAdulta(edad, anterior, opcion.combinada) : null;
         if (categoria)
             motivos.push(`Con las edades de ${raza.Nombre}, a sus ${edad} años no es adulto (${categoria.toLowerCase()}), y renace adulto.`);
-        opcion.avisos = condicionesDelMaster(raza).map((frase) => `${frase} (lo confirma el máster)`);
-        // El saldo, antes de hacer nada (dictamen de la fase 1, B13 (6)): al guardar, solo si las paga otro.
-        const po = toNumber(raza.Coste_al_adquirir?.Po);
-        if (faltanPo({ po }, saldoEnPo(this.pj), false))
-            opcion.avisos.push(`Cuesta ${formatoPx(po)} po y tiene ${formatoPx(saldoEnPo(this.pj))}: solo si las paga otro.`);
+        opcion.avisos = this.avisosDe(raza);
         try {
             const consulta = this.personajeSvc.consultaRequisitosMutacion(this.svc.PersonajeCreacion, anterior.Id,
                 toInt(this.entrada?.personaje?.idAlineamiento) || null, this.svc.getProgresionLanzadorPersistible());
@@ -549,6 +556,21 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         return motivos.length > 0 ? { ...opcion, motivo: motivos.join(' · ') } : { ...opcion, estado: 'elegible' };
     }
 
+    /** Sobre un cuerpo que no es el suyo, lo que pide la raza lo comprueba la API al guardar; en muerto viviente no se puede convertir. */
+    private sobreSuCuerpo(opcion: OpcionMutacion): OpcionMutacion {
+        return esConversion(opcion.raza) ? { ...opcion, motivo: 'Con un cuerpo que no es el de su raza no puede convertirse en muerto viviente.' }
+            : { ...opcion, estado: 'elegible', avisos: this.avisosDe(opcion.raza) };
+    }
+
+    /** Lo que confirma el máster y, antes de hacer nada, si no le llega el saldo (dictamen de la fase 1, B13 (6)): solo si las paga otro. */
+    private avisosDe(raza: Raza): string[] {
+        const po = toNumber(raza.Coste_al_adquirir?.Po);
+        return [
+            ...condicionesDelMaster(raza).map((frase) => `${frase} (lo confirma el máster)`),
+            ...(faltanPo({ po }, saldoEnPo(this.pj), false) ? [`Cuesta ${formatoPx(po)} po y tiene ${formatoPx(saldoEnPo(this.pj))}: solo si las paga otro.`] : []),
+        ];
+    }
+
     verDetalles(raza: Raza): void {
         this.navegacion.abrir({ clase: 'detalle', lista: 'razas', item: raza });
     }
@@ -558,10 +580,18 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
      * crear) y la aplica en el motor; después, lo que pierde en su hueco.
      */
     async elegir(opcion: OpcionMutacion): Promise<void> {
-        if (this.elegida || this.guardando || opcion.estado === 'bloqueada' || !opcion.combinada || !this.anterior)
+        if (this.elegida || this.guardando || opcion.estado === 'bloqueada' || !this.anterior)
             return;
         const motivos = motivosQueConfirmar([motivoHomebrew('raza', opcion.raza)], this.pj?.Oficial === false);
         if (motivos.length > 0 && !await confirmarEleccionHomebrew(`Adquirir ${opcion.raza.Nombre}`, motivos))
+            return;
+        if (this.conOtroCuerpo) {
+            this.elegida = opcion;
+            this.error = '';
+            this.paso = 'resumen';
+            return;
+        }
+        if (!opcion.combinada)
             return;
         const seleccion = await this.eleccionesDeLaMutacion(opcion.combinada);
         if (seleccion === null)
@@ -856,15 +886,6 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     }
 
-    quitarRango(fila: FilaRangos, delta: number): void {
-        if (this.rangosAplicados)
-            return;
-        const nuevo = fila.quitados + delta;
-        if (nuevo < 0 || nuevo > fila.rangos || (delta > 0 && this.puntosPorPagar < 1))
-            return;
-        fila.quitados = nuevo;
-    }
-
     /** «Continuar»: quita los rangos elegidos en el motor. */
     async cerrarHabilidades(): Promise<void> {
         if (!this.puedeCerrarHabilidades || this.rangosAplicados)
@@ -1001,16 +1022,16 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     }
 
     async guardar(): Promise<void> {
-        if (this.guardando || this.faltanPo || !this.elegida || !this.sesion || this.paso !== 'resumen')
+        if (!this.puedeGuardar || !this.elegida || !this.sesion || this.paso !== 'resumen')
             return;
         this.guardando = true;
         this.error = '';
         try {
             const concepto = this.concepto.trim().slice(0, MAXIMO_CONCEPTO_RAZA_MUTADA);
             const nivelPerdido = this.indicePerdido !== null ? this.entrada?.niveles?.[this.indicePerdido] : null;
-            await this.sesionesSvc.adquirirRazaMutada(this.idPersonaje, {
+            const { razaMutada } = await this.sesionesSvc.adquirirRazaMutada(this.idPersonaje, {
                 idRaza: toInt(this.elegida.raza.Id),
-                ficha: this.fichaParaGuardar(),
+                ...(this.conOtroCuerpo ? this.loDeSuCuerpo() : { ficha: this.fichaParaGuardar() }),
                 version: this.sesion.version,
                 ...(this.coste && this.coste.po > 0 && this.poPagadasPorOtro ? { poPagadasPorOtro: true } : {}),
                 ...(concepto ? { concepto } : {}),
@@ -1023,15 +1044,31 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
             if (!this.cuenta.sigue())
                 return;
             this.puerta.subidaHecha(this.idPersonaje);
+            if (this.conOtroCuerpo) {
+                const era = razaDelCuerpo(this.pj);
+                this.hecho = { ...razaMutada, era: { id: toInt(era?.Id), nombre: `${era?.Nombre ?? ''}` } };
+                return;
+            }
             this.alTerminar?.();
         } catch (error: any) {
             if (!this.cuenta.sigue())
                 return;
+            const faltan = faltasDelCuerpo(error);
+            if (faltan.length > 0) {
+                this.preguntas.preguntar(faltan, this.pj!, this.elegida.raza.Grupos_raciales);
+                return;
+            }
             this.error = mensajeDeError(error, 'No se ha podido adquirir la raza mutada.');
             this.paso = this.pasoDelError(`${error?.field ?? ''}`, `${error?.code ?? ''}`);
         } finally {
             this.guardando = false;
         }
+    }
+
+    /** Lo que va en lugar de la ficha: los rasgos que elige, lo que deja y, si la API los pide, sus dados. */
+    private loDeSuCuerpo(): Pick<AdquirirRazaMutadaDto, 'cuerpo' | 'deja' | 'pg'> {
+        const { rasgos, ...demas } = this.preguntas.respuestas;
+        return { cuerpo: rasgos ? { rasgos } : {}, ...demas };
     }
 
     /**
@@ -1067,6 +1104,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
         this.elegida = null;
         this.pasos = ['raza', 'resumen'];
         this.paso = 'raza';
+        this.preguntas.olvidar();
         this.pierde = { dotes: 0, puntos: 0 };
         this.dotesQuePuedePerder = [];
         this.dotesPerdidas = [];

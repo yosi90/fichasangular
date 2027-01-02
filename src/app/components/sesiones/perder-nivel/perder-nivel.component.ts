@@ -12,7 +12,7 @@ import { ExperienciaPersonaje, SesionPersonaje } from 'src/app/interfaces/sesion
 import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { SesionesService } from 'src/app/services/sesiones.service';
-import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { DestinoEnSesion, SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import {
     CAUSAS_PERDIDA, CausaPerdida, caracteristicaMasAlta, caracteristicasDelIncrementoPerdido, clasesQuePuedenPerder, doteDeLaClave,
@@ -48,6 +48,12 @@ export class PerderNivelComponent implements OnInit, OnDestroy {
     @Input() idPersonaje = 0;
     /** Lo que hace la pestaña al terminar o cancelar (la cierra). */
     @Input() alTerminar: (() => void) | null = null;
+
+    /** Con la causa ya puesta: los niveles que cuesta cambiar de especie. */
+    @Input() set destino(valor: DestinoEnSesion | null) {
+        if (typeof valor?.donde === 'object' && 'causa' in valor.donde)
+            this.elegirCausa(valor.donde.causa);
+    }
 
     readonly causas = CAUSAS_PERDIDA;
     cargando = true;

@@ -63,6 +63,8 @@ export class ProfileApiError extends Error {
         public readonly field: string | null = null,
         /** Las frases de `faltan`, una por cada cosa que impide hacerlo, en los errores que lo dan. */
         public readonly faltan: readonly string[] = [],
+        /** Ese mismo `faltan` tal cual, para quien pregunta cada cosa. */
+        public readonly faltanConDatos: readonly Readonly<Record<string, unknown>>[] = [],
     ) {
         super(message);
         this.name = 'ProfileApiError';

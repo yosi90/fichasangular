@@ -70,8 +70,11 @@ export async function tiradasPermitidasDe(entrada: PersonajeCreateRequestDto, ca
     return tiradasDeLaPolitica(entrada, await politicaDeCreacionDe(entrada, campanaSvc));
 }
 
+/** Si es un PNJ y su campaña: lo que dice qué política le toca. */
+type DeQuienEs = { personaje?: Pick<PersonajeCreateRequestDto['personaje'], 'tipo' | 'campana'>; };
+
 /** Las tiradas de PG (`tiradasPermitidasDe`) con la política de su campaña ya leída (`politicaDeCreacionDe`). */
-export function tiradasDeLaPolitica(entrada: PersonajeCreateRequestDto, politica: Partial<CampaignCreationPolicy> | null): number {
+export function tiradasDeLaPolitica(entrada: DeQuienEs, politica: Partial<CampaignCreationPolicy> | null): number {
     if (entrada.personaje?.tipo === 'pnj')
         return MAX_TIRADAS_PUNTOS_GOLPE;
     return politica ? tiradasPuntosGolpe(politica.maxTiradasPuntosGolpe) : 1;
@@ -82,7 +85,7 @@ export function tiradasDeLaPolitica(entrada: PersonajeCreateRequestDto, politica
  * fuera de ella) o si no se puede leer. La usan las tiradas de PG y la conversión en muerto viviente (las clases de
  * monstruo, `permitirClasesDeMonstruo`).
  */
-export async function politicaDeCreacionDe(entrada: PersonajeCreateRequestDto, campanaSvc: CampanaService)
+export async function politicaDeCreacionDe(entrada: DeQuienEs, campanaSvc: CampanaService)
     : Promise<Partial<CampaignCreationPolicy> | null> {
     const campana = toInt(entrada.personaje?.campana?.id);
     if (entrada.personaje?.tipo === 'pnj' || campana <= 0)

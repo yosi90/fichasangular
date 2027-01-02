@@ -10,6 +10,7 @@ import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
+import { CambiarDeEspecieComponent, EspeciePedida } from '../cambiar-de-especie/cambiar-de-especie.component';
 import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
 import { preguntarConcepto } from '../preguntar-concepto';
 import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
@@ -64,7 +65,7 @@ interface FilaSesion {
     selector: 'app-historial-sesiones',
     templateUrl: './historial-sesiones.component.html',
     styleUrls: ['./historial-sesiones.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiosPendientesComponent, DatosLibresComponent, VolverALaVidaComponent],
+    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiarDeEspecieComponent, CambiosPendientesComponent, DatosLibresComponent, VolverALaVidaComponent],
 })
 export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy {
     /** La ficha de ahora (la vuelve a leer la ficha tras cada cambio). */
@@ -121,6 +122,8 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['pj'])
             this.plantillasQuitables = (this.pj?.Plantillas ?? []).filter((p) => toNumber(p?.Sesion_adquirida) > 0 && !p.Heredada && !!p.Tipo_dgs_lic).map((p) => ({ id: toNumber(p.Id), nombre: `${p.Nombre ?? ''}` }));
+        if (changes['pj'] && this.pj?.Cuerpo?.Via)
+            void this.cargarViasDeEspecie();
         if ((changes['pj'] || changes['clases']) && this.panelEntradas)
             this.panelEntradas = { ...this.panelEntradas, pj: this.pj, clases: this.clases };
     }
@@ -162,10 +165,10 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     /**
      * «Adquirir una raza mutada» (fase 7): como la plantilla, y solo si aún no tiene una (`RazaBase`, la de antes de una
-     * raza mutada): no se pone una mutación sobre otra. Con otro cuerpo, tampoco: antes ha de recuperar el suyo.
+     * raza mutada): no se pone una mutación sobre otra.
      */
     get puedeAdquirirRazaMutada(): boolean {
-        return this.puedeAdquirirPlantilla && !this.pj?.RazaBase && !this.pj?.Cuerpo;
+        return this.puedeAdquirirPlantilla && !this.pj?.RazaBase;
     }
 
     adquirirRazaMutada(): void {
@@ -211,10 +214,37 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     volverALaVida(pedida: VueltaPedida = { idConjuro: 0, causa: null }): void {
         this.datosAbiertos = false;
+        this.especie = null;
         this.vuelta = pedida;
     }
 
     readonly alTerminarVuelta = (): void => { this.vuelta = null; };
+
+    /** «Cambiar de especie», abierta aquí mismo: cómo y a qué raza, si lo pide un cambio pendiente. */
+    especie: EspeciePedida | null = null;
+
+    /** Quien decide la ficha, con una sesión de juego abierta y si su campaña lo permite (el máster se la salta; sin campaña o en un PNJ no hay regla). */
+    get puedeCambiarDeEspecie(): boolean {
+        const politica = this.pj?.PoliticaCompra;
+        return this.puedeAdquirirPlantilla && !!this.datos?.decideLaFicha
+            && (!politica || politica.permitirCambioDeEspecie === true || this.datos.rolActor === 'master');
+    }
+
+    cambiarDeEspecie(pedida: EspeciePedida = { via: null, raza: null, causa: null }): void {
+        this.datosAbiertos = false;
+        this.vuelta = null;
+        this.especie = pedida;
+    }
+
+    readonly alTerminarEspecie = (): void => { this.especie = null; };
+
+    /** Las claves de las formas de cambiar de especie; vacío, sin saberlas. */
+    private viasDeEspecie: string[] = [];
+
+    private async cargarViasDeEspecie(): Promise<void> {
+        if (this.viasDeEspecie.length < 1)
+            this.viasDeEspecie = await this.sesionesSvc.viasDeEspecie().then((vias) => vias.map((v) => v.clave), () => []);
+    }
 
     muriendo = false;
 
@@ -238,9 +268,9 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         }
     }
 
-    /** «Recuperar su cuerpo»: quien apunta, con una sesión de juego abierta, si tiene otro. */
+    /** «Recuperar su cuerpo»: quien apunta, con una sesión de juego abierta, si tiene otro. El de quien cambió de especie ya es el suyo. */
     get puedeRecuperarSuCuerpo(): boolean {
-        return this.puedeAdquirirPlantilla && !!this.pj?.Cuerpo;
+        return this.puedeAdquirirPlantilla && !!this.pj?.Cuerpo && !this.viasDeEspecie.includes(this.pj.Cuerpo.Via?.Clave ?? '');
     }
 
     recuperando = false;
@@ -250,7 +280,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         if (!version || this.recuperando)
             return;
         const concepto = await preguntarConcepto({
-            titulo: 'Recuperar su cuerpo', texto: 'Vuelve a tener el cuerpo de su raza. No recupera el nivel ni las plantillas que perdió.',
+            titulo: 'Recuperar su cuerpo', texto: 'Vuelve a tener el cuerpo que era suyo. No recupera el nivel ni las plantillas que perdió.',
             que: 'Cómo lo recupera', aceptar: 'Recuperarlo', causa,
         });
         if (!concepto)

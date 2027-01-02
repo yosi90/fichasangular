@@ -115,6 +115,15 @@ describe('CambiosPendientesComponent', () => {
         expect(pedidas).toEqual([{ idPersonaje: 5, modo: 'mutacion', destino: { raza: 1009 } }]);
     });
 
+    it('«Cambiar de especie» la abre con su forma, su raza y lo que lo causó', async () => {
+        await crear([deLaApi({ que: 'cambia_de_especie', plantilla: null, raza: { id: 8, nombre: 'Orco' }, via: { clave: 'via_a', nombre: 'Así' }, causa: 'Un deseo', seEvita: [] })]);
+        const pedidas: unknown[] = [];
+        fixture.componentInstance.especie.subscribe((p) => pedidas.push(p));
+        expect(elemento().querySelector('.historial__titulo')!.textContent).toBe('Cambia de especie: Orco');
+        boton('Cambiar de especie')!.click();
+        expect(pedidas).toEqual([{ via: { clave: 'via_a', nombre: 'Así' }, raza: { id: 8, nombre: 'Orco' }, causa: 'Un deseo' }]);
+    });
+
     it('a quien espera levantarse se le puede convertir ya: muerto, no suele seguir en la escena', async () => {
         await crear([deLaApi({ estado: 'incuba', seEvita: [{ con: ['volver_a_la_vida'], texto: 'Devolverlo a la vida.', quedanSegundos: null }] })]);
         expect(elemento().textContent).toContain('Aún no ha pasado');

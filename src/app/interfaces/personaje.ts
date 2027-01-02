@@ -739,6 +739,8 @@ export interface Personaje extends PersonajeSimple {
         Rangos_gratuitos?: number;
         Rangos_varios: number;
         Extra: string;
+        /** Solo en la ficha de la API: el id de la especialidad guardada. El motor no lo cambia: lo suyo es `Extra`. */
+        Id_extra_guardado?: number | null;
         Extra_bloqueado?: boolean;
         /**
          * Su especialidad se la puso un bonificador (el +2 de Autónomo a Saber (psiónica)) en un hueco libre: el recálculo lo

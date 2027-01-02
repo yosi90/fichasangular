@@ -227,6 +227,9 @@ describe('CampanasGestionComponent', () => {
         campanaSvc.getCampaignDetail.and.resolveTo(detalle({ politicaCreacion: { permitirLineasDeSangre: false } }) as any);
         await elegir(8);
         expect(estado.campaignCreatePolicyDraft.permitirLineasDeSangre).toBeFalse();
+        expect((estado as any).buildCampaignPolicyForSave().permitirCambioDeEspecie).withContext('una API anterior no la manda').toBeFalse();
+        estado.campaignCreatePolicyDraft.permitirCambioDeEspecie = true;
+        expect((estado as any).buildCampaignPolicyForSave().permitirCambioDeEspecie).toBeTrue();
         expect((estado as any).buildCampaignPolicyForSave().permitirLineasDeSangre).toBeFalse();
     });
 

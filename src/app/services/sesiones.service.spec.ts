@@ -116,6 +116,36 @@ describe('SesionesService', () => {
             expect(conjuros.map((c) => c.cuerpo?.tabla.map((t) => t.raza?.nombre ?? null) ?? null)).toEqual([null, ['Orco', null]]);
         });
 
+        it('cambiar de especie: las formas de hacerlo, lo que cambió y lo que falta por decir', async () => {
+            http.request.and.returnValue(of({ conjuros: [], cambiosDeEspecie: [{
+                clave: 'via_a', nombre: 'Así', raza: null, opcional: true, traeDoteYPuntosDeLaRaza: false, conservaPredilectas: true, caracteristicasMedias: true,
+                cuesta: { po: null, poPorNep: 1000, nivelDeLanzadorMinimo: 7, paga: 'px', pxMinimos: 1000 }, manual: 'Un manual', pagina: 150,
+            }] }));
+            expect(await servicio.viasDeEspecie()).toEqual([{
+                clave: 'via_a', nombre: 'Así', raza: null, traeDoteYPuntosDeLaRaza: false, conservaPredilectas: true, caracteristicasMedias: true,
+                cuesta: { po: 0, poPorNep: 1000, nivelDeLanzadorMinimo: 7, paga: 'px', pxMinimos: 1000 }, manual: 'Un manual', pagina: '150',
+            }]);
+            http.request.and.returnValue(of({ conjuros: [] }));
+            expect(await servicio.viasDeEspecie()).withContext('una API anterior').toEqual([]);
+
+            const pedido = { version: 'aa', cuerpo: { via: 'via_a', raza: 8 } };
+            http.request.and.returnValue(of({ ...respuestaSesiones<any>('venta'), cambio: {
+                idEvento: 3, raza: { id: 8, nombre: 'Orco' }, era: { id: 7, nombre: 'Elfo' }, nepAntes: 5, nepDespues: 4, pxAntes: 10000, pxDespues: 9000,
+                coste: { px: 1000, po: 50, poCoste: 50, niveles: 1, poPagadasPorOtro: false }, porElegir: { dotes: 1, puntosDeHabilidad: 4 }, dotesSinPrerrequisitos: ['Hendedura'], avisos: [],
+            } }));
+            const cambio = await servicio.cambiarDeEspecie(129, pedido);
+            const ultima = http.request.calls.mostRecent().args;
+            expect([ultima[0], ultima[1]]).toEqual(['POST', `${environment.apiUrl}personajes/129/cuerpo`]);
+            expect(cambio).toEqual(jasmine.objectContaining({ era: { id: 7, nombre: 'Elfo' }, pxDespues: 9000, porElegir: { dotes: 1, puntosDeHabilidad: 4 } }));
+            expect(cambio.coste?.niveles).toBe(1);
+
+            const faltan = [{ que: 'niveles', texto: 'Faltan niveles', niveles: 2, lleva: 0 }];
+            http.request.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'cuerpo_sin_calcular', error: 'Falta algo.', faltan } })));
+            const error = await servicio.cambiarDeEspecie(129, pedido).catch((e) => e);
+            expect((error as ProfileApiError).code).toBe('cuerpo_sin_calcular');
+            expect((error as ProfileApiError).faltanConDatos).toEqual(faltan);
+        });
+
         it('volver sin que cambie la ficha: la frase de su evento `estado`; uno de un tipo que no conoce también se lee', async () => {
             const venta = respuestaSesiones<any>('venta');
             const eventos = [...venta.sesion.eventos, { id: 90, orden: 90, tipo: 'de_otra_version', texto: 'hizo algo nuevo' },
@@ -258,7 +288,7 @@ describe('SesionesService', () => {
             expect(ultima()).toEqual(['POST', `${environment.apiUrl}personajes/129/raza-mutada`, jasmine.objectContaining({ body: cuerpo })]);
             expect(respuesta.razaMutada).toEqual({
                 idEvento: 101, numeroSesion: 1, raza: { id: 21, nombre: 'Prole de Bahamut' }, razaBase: { id: 25, nombre: 'Humano' },
-                nepAntes: 5, nepDespues: 5, coste: { px: 0, po: 100, poCoste: 100, poPagadasPorOtro: false }, conversion: null,
+                nepAntes: 5, nepDespues: 5, coste: { px: 0, po: 100, poCoste: 100, poPagadasPorOtro: false }, conversion: null, dotesSinPrerrequisitos: [],
             });
             const ultimo = respuesta.sesion.eventos[respuesta.sesion.eventos.length - 1];
             expect([ultimo.tipo, ultimo.texto, ultimo.deshacible]).toEqual(['raza_mutada_adquirida', texto, true]);

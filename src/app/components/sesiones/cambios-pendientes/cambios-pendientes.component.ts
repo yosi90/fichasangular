@@ -13,6 +13,7 @@ import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
 import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
+import type { EspeciePedida } from '../cambiar-de-especie/cambiar-de-especie.component';
 import { preguntarConcepto } from '../preguntar-concepto';
 
 /** Con qué conjuro vuelve a la vida (0, por elegir), qué lo causó y, si ya ha vuelto jugando, con qué cuerpo. */
@@ -49,6 +50,9 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     @Output() readonly otroCuerpo = new EventEmitter<VueltaPedida>();
     /** Ha recuperado el cuerpo de su raza, y qué lo causó: lo hace el historial, con su «Recuperar su cuerpo». */
     @Output() readonly suCuerpo = new EventEmitter<string | null>();
+
+    /** Cambia de especie: el historial abre «Cambiar de especie» con esa forma y esa raza. */
+    @Output() readonly especie = new EventEmitter<EspeciePedida>();
 
     cambios: CambioPendiente[] = [];
     error = '';
@@ -105,6 +109,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             this.puerta.solicitar(this.idPersonaje, 'mutacion', { raza: cambio.en.id });
         else if (cambio.que === 'sube_caracteristica')
             await this.subir(cambio, this.version);
+        else if (cambio.que === 'cambia_de_especie')
+            this.especie.emit({ via: cambio.via ?? null, raza: cambio.en, causa: cambio.causa });
         else if (this.enOtroCuerpo(cambio))
             this.otroCuerpo.emit({ idConjuro: cambio.en.id, causa: cambio.causa, cuerpo: cambio.cuerpo });
         else if (cambio.que === 'vuelve_a_la_vida')
@@ -134,6 +140,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'recupera_nivel': return 'Restablecer el nivel';
             case 'recibe_objeto': return 'Elegir el objeto';
             case 'recupera_cuerpo': return 'Devolverle su cuerpo';
+            case 'cambia_de_especie': return 'Cambiar de especie';
             default: return '';
         }
     }
@@ -150,6 +157,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             return cambio.cuerpo.raza ? vuelveEnUnCuerpo(cambio.cuerpo.raza.nombre, cambio.cuerpo.tirada) : 'Falta elegir en qué cuerpo vuelve';
         if (cambio.que === 'recupera_cuerpo')
             return 'Recupera su cuerpo';
+        if (cambio.que === 'cambia_de_especie')
+            return `Cambia de especie: ${cambio.en?.nombre ?? ''}`;
         return cambio.que === 'sube_caracteristica' ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? 'Otro cambio';
     }
 

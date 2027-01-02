@@ -85,6 +85,13 @@ describe('PerderNivelComponent (perder un nivel, fase 7)', () => {
         expect(sesiones.sesion).not.toHaveBeenCalled();
     });
 
+    it('pedida desde el cambio de especie, la causa viene puesta', async () => {
+        const componente = await crear({ experiencia: experiencia({ sesionAbierta: null }) });
+        expect(componente.causa).not.toBe('especie');
+        fixture.componentRef.setInput('destino', { donde: { causa: 'especie' }, vez: 1 });
+        expect(componente.causa).toBe('especie');
+    });
+
     it('quien ve la ficha sin poder apuntar tampoco', async () => {
         expect((await crear({ puedeApuntar: false })).error).toContain('Solo su dueño o el máster');
     });
