@@ -85,6 +85,12 @@ export interface ConjurosDelDia {
     niveles: NivelDelDia[];
 }
 
+/** Los que puede preparar de una clase, por nivel, por su nombre (API 1.135.0). Los épicos, en su entrada, a nivel 10. */
+export interface ConjurosQuePrepara {
+    clase: string;
+    niveles: { nivel: number; conjuros: string[]; dominio: string[]; }[];
+}
+
 export interface ComoEsta {
     situacion: string;
     pg: number;

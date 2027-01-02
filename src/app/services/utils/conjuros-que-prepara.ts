@@ -1,39 +1,15 @@
-import { ComoEsta, ConjurosDelDia } from 'src/app/interfaces/como-esta';
-import { Conjuro } from 'src/app/interfaces/conjuro';
-import { Personaje } from 'src/app/interfaces/personaje';
+import { ComoEsta, ConjurosDelDia, ConjurosQuePrepara } from 'src/app/interfaces/como-esta';
 import { clasesQueLanzan } from './como-esta';
-import { normalizarTexto, toInt } from './normalizacion';
+import { toArray, toInt, toText } from './normalizacion';
 
-/*
- * Lo que puede preparar cada día quien prepara, por nivel: los conjuros de su ficha (los de su libro) y, de quien prepara de
- * toda su lista, la lista; y de sus dominios, uno por nivel.
- */
+const nombres = (valor: unknown): string[] => toArray<any>(valor).map((c) => toText(c?.nombre)).filter((nombre) => nombre !== '');
 
-/** Los que están en su ficha, la lista de las clases que preparan de toda ella y los de sus dominios, del catálogo. */
-export interface DeDondePrepara {
-    suyos: readonly Conjuro[];
-    deSuLista: ReadonlyMap<string, readonly { Nombre: string; Nivel: number; }[]>;
-    dominios: Personaje['Dominios'];
-    catalogo: readonly Conjuro[];
-}
-
-const ordenados = (nombres: Iterable<string>): string[] => [...new Set(nombres)].sort((a, b) => a.localeCompare(b, 'es'));
-
-/** Los que puede preparar de un nivel, por su nombre, con los que ya lleva aunque no estén en su ficha. */
-export function candidatosDelNivel(deDonde: DeDondePrepara, clase: string, nivel: number, yaLleva: readonly string[]): string[] {
-    const suya = normalizarTexto(clase);
-    const deLaClase = deDonde.suyos.filter((c) => !c.Epico && (c.Nivel_clase ?? []).some((n) => normalizarTexto(n.Clase) === suya && toInt(n.Nivel) === nivel));
-    const deSuLista = (deDonde.deSuLista.get(clase) ?? []).filter((c) => c.Nivel === nivel);
-    return ordenados([...deLaClase.map((c) => c.Nombre), ...deSuLista.map((c) => c.Nombre), ...yaLleva]);
-}
-
-/** El de dominio de un nivel: uno de los de sus dominios. */
-export function candidatosDeDominio(deDonde: DeDondePrepara, nivel: number, yaLleva: string | undefined): string[] {
-    const suyos = new Set((deDonde.dominios ?? []).map((d) => normalizarTexto(d.Nombre)));
-    return ordenados([
-        ...deDonde.catalogo.filter((c) => (c.Nivel_dominio ?? []).some((n) => suyos.has(normalizarTexto(n.Dominio)) && toInt(n.Nivel) === nivel)).map((c) => c.Nombre),
-        ...(yaLleva ? [yaLleva] : []),
-    ]);
+/** `GET /personajes/{id}/conjuros-que-prepara`: ya viene en orden y con los que lleva, aunque no sean de su lista. */
+export function leerConjurosQuePrepara(valor: any): ConjurosQuePrepara[] {
+    return toArray<any>(valor?.clases).map((c) => ({
+        clase: toText(c?.clase),
+        niveles: toArray<any>(c?.niveles).map((n) => ({ nivel: toInt(n?.nivel), conjuros: nombres(n?.conjuros), dominio: nombres(n?.dominio) })),
+    }));
 }
 
 /** Las clases que preparan y tienen sitio para algún conjuro. */

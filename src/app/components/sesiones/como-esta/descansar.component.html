@@ -29,6 +29,6 @@
         <button type="button" class="como-boton como-boton--principal" [disabled]="noPuede || cuaderno.guardando" (click)="descansar()">{{cuaderno.guardando ? 'Apuntando…' : 'Descansar'}}</button>
     </ng-container>
 </app-ventana-apuntar>
-@if (preparando && pj) {
-    <app-preparar-conjuros [como]="conjuros ? conEsosConjuros : cuaderno.como" [pj]="pj" (elegidos)="preparados($event)" (cerrado)="preparando = false"></app-preparar-conjuros>
+@if (preparando) {
+    <app-preparar-conjuros [como]="conjuros ? conEsosConjuros : cuaderno.como" [idPersonaje]="cuaderno.idPersonaje" (elegidos)="preparados($event)" (cerrado)="preparando = false"></app-preparar-conjuros>
 }

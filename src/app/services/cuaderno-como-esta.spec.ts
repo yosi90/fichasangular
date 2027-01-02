@@ -38,6 +38,28 @@ describe('CuadernoComoEsta', () => {
         expect(cambios).toHaveBeenCalledWith(jasmine.anything(), true);
     });
 
+    it('la sesión de la creación no cuenta: se dice cuál se abre, y el primer toque ya apunta', async () => {
+        sesiones.ultima = 0;
+        const c = cuaderno(0);
+        const historial = spyOn(sesiones, 'historial').and.callThrough();
+        expect(c.haySesion).toBeFalse();
+        // La ficha lo prepara al saber que apunta, y otra vez si se vuelve a leer: se lee una.
+        await Promise.all([c.prepararSesion(), c.prepararSesion()]);
+        c.poner(c.como, 0);
+        await c.prepararSesion();
+        expect(historial).toHaveBeenCalledTimes(1);
+        expect(c.avisoDeSesion).toBe('No tiene ninguna sesión abierta: se abre la 1.');
+        expect(await c.apuntar(() => ({ cambio: { dano: 1 } }))).toBe('hecho');
+        expect(c.numeroDeSesion).toBe(1);
+    });
+
+    it('un toque antes de saber cuál se abre la abre igual', async () => {
+        const c = cuaderno(null);
+        void c.prepararSesion();
+        expect(await c.apuntar(() => ({ cambio: { dano: 1 } }))).toBe('hecho');
+        expect(c.numeroDeSesion).toBe(4);
+    });
+
     it('si la ficha creía que había una y ya no, avisa antes de abrir otra', async () => {
         const c = cuaderno();
         sesiones.abierta = null;

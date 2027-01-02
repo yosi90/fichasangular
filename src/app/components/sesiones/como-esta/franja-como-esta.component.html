@@ -48,7 +48,7 @@
         <div class="franja__apuntar"><ng-container [ngTemplateOutlet]="formulario"></ng-container></div>
     }
     @if (!abierto) {
-        @if (cuaderno.error || cuaderno.aviso) {
+        @if (cuaderno.error || cuaderno.aviso || puede && desangrandose && cuaderno.avisoDeSesion) {
             <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
         }
         <div class="franja__ultimo" role="status" [class.franja__ultimo--vacio]="!cuaderno.ultimo">
@@ -65,7 +65,7 @@
 }
 
 @if (ventana === 'descansar') {
-    <app-descansar [cuaderno]="cuaderno" [pj]="pj" (cerrado)="cerrarVentana()"></app-descansar>
+    <app-descansar [cuaderno]="cuaderno" (cerrado)="cerrarVentana()"></app-descansar>
 }
 @if (ventana === 'volver' && pj) {
     <app-ventana-apuntar titulo="Volver a la vida" (cerrada)="cerrarVentana()">

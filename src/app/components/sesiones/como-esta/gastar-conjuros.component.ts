@@ -1,7 +1,6 @@
-import { Component, Input } from '@angular/core';
+import { Component } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelDia, NivelDelDia, UsoDelDia } from 'src/app/interfaces/como-esta';
-import { Personaje } from 'src/app/interfaces/personaje';
 import { clasesQueLanzan, conConjuroGastado, ConjuroPreparado, conjurosDelNivel, conUsoGastado, preparadosDeLaClase, reservas } from 'src/app/services/utils/como-esta';
 import { nombreDelNivelDeConjuro } from 'src/app/services/utils/conjuros-que-prepara';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
@@ -27,9 +26,6 @@ interface NivelPreparado {
     imports: [MatIconModule, AvisoDeApunteComponent, FilaDeUsoComponent, PrepararConjurosComponent],
 })
 export class GastarConjurosComponent extends QueGasta {
-    /** De quién son: de su ficha salen los que puede preparar. */
-    @Input() pj: Personaje | null = null;
-
     /** En lo estrecho, los niveles que se han abierto. */
     readonly abiertos = new Set<string>();
     /** La clase de la que se eligen los preparados. */

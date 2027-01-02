@@ -1,12 +1,9 @@
-import { Component, EventEmitter, Injector, Input, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ComoEsta, ConjurosDelDia, ConjurosPreparados, NivelDelDia } from 'src/app/interfaces/como-esta';
-import { Personaje } from 'src/app/interfaces/personaje';
-import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
+import { ComoEsta, ConjurosDelDia, ConjurosPreparados, ConjurosQuePrepara, NivelDelDia } from 'src/app/interfaces/como-esta';
+import { SesionesService } from 'src/app/services/sesiones.service';
 import { conLosPreparados, preparadosDeLaClase } from 'src/app/services/utils/como-esta';
-import {
-    candidatosDeDominio, candidatosDelNivel, clasesQuePreparan, DeDondePrepara, nombreDelNivelDeConjuro,
-} from 'src/app/services/utils/conjuros-que-prepara';
+import { clasesQuePreparan, nombreDelNivelDeConjuro } from 'src/app/services/utils/conjuros-que-prepara';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { ContadorComponent } from './contador.component';
@@ -14,6 +11,14 @@ import { VentanaApuntarComponent } from './ventana-apuntar.component';
 
 /** A partir de cuántos conjuros de un nivel se puede buscar entre ellos, y salen primero los que lleva. */
 const MUCHOS = 12;
+
+const mismoNombre = (a: string, b: string): boolean => normalizarTexto(a, true) === normalizarTexto(b, true);
+
+/** Los que puede preparar y los que lleva, sin repetir: de uno que lleva se queda cómo está escrito en lo suyo. */
+function conLosQueLleva(puede: readonly string[], lleva: readonly string[]): string[] {
+    const suyos = puede.map((c) => lleva.find((l) => mismoNombre(l, c)) ?? c);
+    return [...new Set([...suyos, ...lleva])];
+}
 
 /** Elegir los conjuros que prepara: de cada nivel, cuántas veces cada uno, sin pasar de los que le caben. No lo apunta. */
 @Component({
@@ -46,11 +51,14 @@ const MUCHOS = 12;
                             <div class="preparar__conjuro"><span>{{c}}</span>
                                 <app-contador [de]="c" [valor]="veces(c)" [maximo]="veces(c) + quedan" (valorChange)="poner(c, $event)"></app-contador></div>
                         } @empty {
-                            <p class="comercio-nota" role="status">{{busca ? 'Ninguno se llama así.' : cargando ? 'Cargando los conjuros…' : 'No tiene conjuros de este nivel.'}}</p>
+                            @if (busca || !cargando && !error) { <p class="comercio-nota" role="status">{{busca ? 'Ninguno se llama así.' : 'No tiene conjuros de este nivel.'}}</p> }
                         }
-                        @if (cargando && aLaVista.length > 0) { <p class="comercio-nota" role="status">Cargando los conjuros…</p> }
+                        @if (cargando) { <p class="comercio-nota" role="status">Cargando los conjuros…</p> }
                     </div>
-                    @if (error) { <p class="bloque-error" role="alert">{{error}}</p> }
+                    @if (error) {
+                        <div class="bloque-error comercio-error" role="alert"><span>{{error}}</span>
+                            <button type="button" class="como-boton" (click)="leerLosSuyos()">Reintentar</button></div>
+                    }
                     @if (nivel.dominio) {
                         <label class="comercio-campo"><span>De dominio</span>
                             <select name="dominio" [ngModel]="preparados.dominio[nivel.nivel] || ''" (ngModelChange)="ponerDominio($event)">
@@ -72,7 +80,7 @@ const MUCHOS = 12;
 export class PrepararConjurosComponent implements OnInit {
     /** Cómo está, con lo que lleva preparado ahora. */
     @Input({ required: true }) como!: ComoEsta;
-    @Input({ required: true }) pj!: Personaje;
+    @Input({ required: true }) idPersonaje!: number;
     /** La clase por la que empieza. */
     @Input() deClase = '';
     @Input() ocupada = false;
@@ -90,35 +98,27 @@ export class PrepararConjurosComponent implements OnInit {
     busca = '';
     cargando = true;
     error = '';
-    private deDonde: DeDondePrepara = { suyos: [], deSuLista: new Map(), dominios: [], catalogo: [] };
+    /** Los que puede preparar; hasta que llegan, solo están los que lleva. */
+    private puede: ConjurosQuePrepara[] = [];
     /** Lo elegido de cada clase que se ha mirado. */
     private readonly porClase = new Map<string, ConjurosPreparados>();
 
-    constructor(private catalogo: CatalogoTiendaService, private injector: Injector) { }
+    constructor(private sesiones: SesionesService) { }
 
     ngOnInit(): void {
-        this.deDonde = { ...this.deDonde, suyos: this.pj?.Conjuros ?? [], dominios: this.pj?.Dominios ?? [] };
         this.clases = clasesQuePreparan(this.como);
         const primera = this.clases.find((c) => c.clase === this.deClase) ?? this.clases[0];
         if (primera)
             this.elegirClase(primera);
-        // Los de dominio no están en su ficha.
-        if (this.clases.some((c) => c.niveles.some((n) => n.dominio)))
-            void this.catalogo.conjuros().then((catalogo) => {
-                this.deDonde = { ...this.deDonde, catalogo };
-                this.verLosDeDominio();
-            });
-        void this.leerSuLista();
+        void this.leerLosSuyos();
     }
 
-    /** La lista de las clases que preparan de toda ella; el motor de la creación se carga solo aquí. */
-    private async leerSuLista(): Promise<void> {
+    async leerLosSuyos(): Promise<void> {
+        this.cargando = true;
+        this.error = '';
         try {
-            const { MotorDesdeFichaService } = await import('src/app/services/motor-desde-ficha.service');
-            const deSuLista = await this.injector.get(MotorDesdeFichaService)
-                .conjurosDeSuLista(this.pj, this.clases.map((c) => ({ clase: c.clase, niveles: c.niveles.map((n) => n.nivel) })), () => this.catalogo.conjuros());
-            this.deDonde = { ...this.deDonde, deSuLista };
-            if (this.nivel && deSuLista.has(this.clase!.clase))
+            this.puede = await this.sesiones.conjurosQuePrepara(this.idPersonaje);
+            if (this.nivel)
                 this.verCandidatos();
         } catch (e) {
             this.error = mensajeDeError(e, 'No se han podido cargar los conjuros.');
@@ -163,13 +163,17 @@ export class PrepararConjurosComponent implements OnInit {
         this.nivel = nivel;
         this.busca = '';
         this.verCandidatos();
-        this.verLosDeDominio();
     }
 
+    /** Los que puede preparar de este nivel, con los que lleva; si son muchos, estos primero. */
     private verCandidatos(): void {
+        const clave = `${this.nivel!.nivel}`;
+        const suyos = this.puede.find((c) => mismoNombre(c.clase, this.clase!.clase))?.niveles.find((n) => n.nivel === this.nivel!.nivel);
         const lleva = this.losDelNivel;
-        const todos = candidatosDelNivel(this.deDonde, this.clase!.clase, this.nivel!.nivel, lleva);
+        const todos = conLosQueLleva(suyos?.conjuros ?? [], lleva);
         this.candidatos = todos.length > MUCHOS ? [...todos.filter((c) => lleva.includes(c)), ...todos.filter((c) => !lleva.includes(c))] : todos;
+        const deDominio = this.preparados.dominio[clave];
+        this.deDominio = this.nivel!.dominio ? conLosQueLleva(suyos?.dominio ?? [], deDominio ? [deDominio] : []) : [];
     }
 
     veces(conjuro: string): number {
@@ -191,9 +195,5 @@ export class PrepararConjurosComponent implements OnInit {
             this.preparados.dominio[`${this.nivel!.nivel}`] = conjuro;
         else
             delete this.preparados.dominio[`${this.nivel!.nivel}`];
-    }
-
-    private verLosDeDominio(): void {
-        this.deDominio = this.nivel?.dominio ? candidatosDeDominio(this.deDonde, this.nivel.nivel, this.preparados.dominio[`${this.nivel.nivel}`]) : [];
     }
 }

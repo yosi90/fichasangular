@@ -1,7 +1,8 @@
-import { ComoEsta, ComoEstaDelGrupo, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
+import { ComoEsta, ComoEstaDelGrupo, ConjurosQuePrepara, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
 import { ConjuroVueltaALaVida, EventoSesionDto, HistorialSesiones, RespuestaSesion, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { leerComoEsta, leerComoEstan, leerConsultaDeDescanso, leerEstados } from 'src/app/services/utils/como-esta';
+import { leerConjurosQuePrepara } from 'src/app/services/utils/conjuros-que-prepara';
 import { leerConjurosVueltaALaVida, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 
 /** `comoEsta` de la API 1.134.0, de quien está entero y no gasta nada. */
@@ -109,6 +110,8 @@ export class SesionesDeMentira {
     /** Lo que falla al preguntar por un descanso. */
     noDescansa: unknown = null;
     vueltas: VolverALaVidaDto[] = [];
+    /** Lo que da `conjuros-que-prepara`; un error, si falla. */
+    quePrepara: object[] | Error = [];
     recupera: Record<string, unknown> = { pg: 13, noLetal: 0, caracteristicas: {}, conjuros: [], usos: [], estados: [], seAcaba: [], leToca: [] };
     /** Cómo queda tras el descanso, además de los puntos de golpe. */
     luego: Record<string, unknown> = {};
@@ -170,6 +173,12 @@ export class SesionesDeMentira {
 
     async conjurosQueDevuelvenLaVida(): Promise<ConjuroVueltaALaVida[]> {
         return leerConjurosVueltaALaVida({ conjuros: VUELTAS_API });
+    }
+
+    async conjurosQuePrepara(): Promise<ConjurosQuePrepara[]> {
+        if (this.quePrepara instanceof Error)
+            throw this.quePrepara;
+        return leerConjurosQuePrepara({ clases: this.quePrepara });
     }
 
     async volverALaVida(_id: number, cuerpo: VolverALaVidaDto): Promise<{ cuerpo: null; texto: string; }> {

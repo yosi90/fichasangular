@@ -21,6 +21,18 @@ describe('SesionesService', () => {
         servicio = new SesionesService({ currentUser: { uid: 'u' } } as any, http as any);
     });
 
+    it('los conjuros que prepara, de cada clase y nivel, por su nombre', async () => {
+        http.request.and.returnValue(of({ idPersonaje: 5, clases: [
+            { clase: 'Clérigo', idClase: 4, todaSuLista: true, niveles: [{ nivel: 1, conjuros: [{ id: 1, nombre: 'Bendecir' }, { id: null, nombre: 'Del máster', yaLleva: true }], dominio: [{ id: 2, nombre: 'Santuario' }] }] },
+            { clase: 'Conjuros épicos divinos', idClase: null, todaSuLista: false, niveles: [{ nivel: 10, conjuros: [{ id: 9, nombre: 'Ruina' }] }] },
+        ] }));
+        expect(await servicio.conjurosQuePrepara(5)).toEqual([
+            { clase: 'Clérigo', niveles: [{ nivel: 1, conjuros: ['Bendecir', 'Del máster'], dominio: ['Santuario'] }] },
+            { clase: 'Conjuros épicos divinos', niveles: [{ nivel: 10, conjuros: ['Ruina'], dominio: [] }] },
+        ]);
+        expect(http.request.calls.mostRecent().args.slice(0, 2)).toEqual(['GET', `${environment.apiUrl}personajes/5/conjuros-que-prepara`]);
+    });
+
     describe('lo que lee de la API (respuestas reales de rol_dev)', () => {
         it('el historial: de la 0 a la última, con permisos, PX, resumen, relato y eventos con su texto tal cual', () => {
             const historial = leerHistorial(respuestaSesiones('historial_con_abierta'));

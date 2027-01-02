@@ -3,8 +3,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { AppToastService } from 'src/app/services/app-toast.service';
-import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
-import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
@@ -16,17 +14,19 @@ import { GastarConjurosComponent } from './gastar-conjuros.component';
 import { GastarEquipoComponent } from './gastar-equipo.component';
 import { GastarUsosComponent } from './gastar-usos.component';
 
-const conjuro = (Nombre: string, Nivel: number, con: object = {}) => ({ Nombre, Nivel_clase: [{ Clase: 'Mago', Nivel }], ...con });
-const SANTUARIO = { Nombre: 'Santuario', Nivel_clase: [], Nivel_dominio: [{ Dominio: 'Protección', Nivel: 1 }] };
-const PJ = { Id: 1, Nombre: 'Ilvara', Dominios: [{ Nombre: 'Protección' }], Plantillas: [], Conjuros: [conjuro('Escudo', 1), conjuro('Dormir', 1), conjuro('Proyectil mágico', 1), conjuro('Bola de fuego', 3)] };
+const PJ = { Id: 1, Nombre: 'Ilvara', Dominios: [], Plantillas: [], Conjuros: [] };
+const conjuros = (...nombres: string[]) => nombres.map((nombre, i) => ({ id: i + 1, nombre }));
+/** Lo que da la API de una clase: de cada nivel, los suyos y los de dominio. */
+const quePrepara = (clase: string, niveles: Record<number, string[]>, dominio: string[] = []) => ({
+    clase, idClase: 9, todaSuLista: false,
+    niveles: Object.entries(niveles).map(([nivel, suyos]) => ({ nivel: Number(nivel), conjuros: conjuros(...suyos), ...(dominio.length > 0 ? { dominio: conjuros(...dominio) } : {}) })),
+});
+const DE_LA_MAGA = [quePrepara('Mago', { 1: ['Dormir', 'Escudo', 'Proyectil mágico'], 3: ['Bola de fuego'] })];
 
 describe('cómo está, en la ficha', () => {
     let sesiones: SesionesDeMentira;
     let cuaderno: CuadernoComoEsta;
     let fixture: ComponentFixture<unknown>;
-    /** La lista de las clases que preparan de toda ella. */
-    let listas: Map<string, { Nombre: string; Nivel: number; }[]> | Error;
-    beforeEach(() => listas = new Map());
     const elemento = (): HTMLElement => fixture.nativeElement;
     const textos = (selector: string): string[] => Array.from(elemento().querySelectorAll(selector)).map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim());
     const boton = (nombre: string): HTMLButtonElement => Array.from(elemento().querySelectorAll<HTMLButtonElement>('button'))
@@ -55,8 +55,7 @@ describe('cómo está, en la ficha', () => {
         TestBed.configureTestingModule({
             providers: [
                 { provide: SesionesService, useValue: sesiones }, { provide: RazaService, useValue: {} }, { provide: AppToastService, useValue: { showSuccess: () => undefined } },
-                { provide: SubidaNivelPuertaService, useValue: { subidaHecha: () => undefined } }, { provide: CatalogoTiendaService, useValue: { conjuros: async () => [SANTUARIO] } },
-                { provide: MotorDesdeFichaService, useValue: { conjurosDeSuLista: async () => { if (listas instanceof Error) throw listas; return listas; } } },
+                { provide: SubidaNivelPuertaService, useValue: { subidaHecha: () => undefined } },
             ],
         });
         fixture = TestBed.createComponent(pieza);
@@ -115,6 +114,14 @@ describe('cómo está, en la ficha', () => {
         it('quien se desangra se estabiliza; muerto, ni daño ni estados', async () => {
             crear(FranjaComoEstaComponent, crearComoEstaApi({ pg: -4, situacion: 'moribundo' }));
             expect(textos('.como-puntos__cifra')[0]).toContain('−4/ 61Moribundo');
+            // «Estabilizar» se apunta al pulsarlo: antes dice la sesión que se abre.
+            expect(textos('.franja .comercio-nota')).toEqual([]);
+            sesiones.abierta = null;
+            cuaderno.poner(cuaderno.como, null);
+            await asentar();
+            fixture.componentRef.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            expect(textos('.franja .comercio-nota')[0]).toContain('se abre la 4');
             await pulsar('Estabilizar');
             expect(sesiones.apuntados[0]).toEqual(jasmine.objectContaining({ comoEsta: { estable: true } }));
             TestBed.resetTestingModule();
@@ -191,6 +198,7 @@ describe('cómo está, en la ficha', () => {
 
         it('se levanta con otros conjuros', async () => {
             crear(FranjaComoEstaComponent, MAGA_API, { pj: PJ });
+            sesiones.quePrepara = DE_LA_MAGA;
             await pulsar('Descansar');
             await pulsar('Cambiarlos');
             await pulsar('Menos: Proyectil mágico');
@@ -225,7 +233,8 @@ describe('cómo está, en la ficha', () => {
     });
 
     it('elige los de hoy sin pasar de los que le caben, con el de dominio', async () => {
-        crear(GastarConjurosComponent, { ...MAGA_API, conjuros: null, conjurosGastados: [], conjurosAlDia: [{ clase: 'Mago', prepara: true, arcanos: true, niveles: [{ nivel: 1, alDia: 2, gastados: 0, dominio: { alDia: 1, gastados: 0 } }] }] }, { pj: PJ });
+        crear(GastarConjurosComponent, { ...MAGA_API, conjuros: null, conjurosGastados: [], conjurosAlDia: [{ clase: 'Mago', prepara: true, arcanos: true, niveles: [{ nivel: 1, alDia: 2, gastados: 0, dominio: { alDia: 1, gastados: 0 } }] }] });
+        sesiones.quePrepara = [quePrepara('Mago', { 1: ['Dormir', 'Escudo'] }, ['Santuario'])];
         await pulsar('Elegir los de hoy');
         await pulsar('Más: Dormir');
         await pulsar('Más: Dormir');
@@ -239,27 +248,42 @@ describe('cómo está, en la ficha', () => {
         expect(elemento().querySelector('app-preparar-conjuros')).toBeNull();
     });
 
-    it('quien prepara de toda su lista elige de ella, aunque su ficha no la lleve', async () => {
-        const CLERIGO = { ...MAGA_API, conjuros: null, conjurosGastados: [], conjurosAlDia: [{ clase: 'Clérigo', prepara: true, arcanos: false, niveles: [{ nivel: 1, alDia: 2, gastados: 0 }, { nivel: 2, alDia: 1, gastados: 0 }] }] };
-        listas = new Map([['Clérigo', [{ Nombre: 'Bendecir', Nivel: 1 }, { Nombre: 'Ayuda', Nivel: 2 }]]]);
-        crear(GastarConjurosComponent, CLERIGO, { pj: { ...PJ, Conjuros: [] } });
-        await pulsar('Elegir los de hoy');
-        expect(textos('.preparar__conjuro > span')).toEqual(['Bendecir']);
-        await pulsar('Más: Bendecir');
-        await pulsar('Nivel 2');
-        expect(textos('.preparar__conjuro > span')).toEqual(['Ayuda']);
-        TestBed.resetTestingModule();
-        listas = new Error('No se han podido cargar los conjuros.');
-        crear(GastarConjurosComponent, CLERIGO, { pj: { ...PJ, Conjuros: [] } });
-        await pulsar('Elegir los de hoy');
-        expect(textos('[role="alert"]')).toEqual(['No se han podido cargar los conjuros.']);
+    it('los que puede preparar los da la API, también los épicos; si no llegan, se ve lo que lleva y se reintenta', async () => {
+        const dia = (clase: string, nivel: number) => ({ clase, prepara: true, arcanos: false, niveles: [{ nivel, alDia: 2, gastados: 0 }] });
+        crear(GastarConjurosComponent, { ...MAGA_API, conjuros: { Clérigo: { 1: ['bendecir'] } }, conjurosGastados: [], conjurosAlDia: [dia('Clérigo', 1), dia('Conjuros épicos divinos', 10)] });
+        const enLista = () => textos('.preparar__conjuro > span');
+        sesiones.quePrepara = new Error('No se han podido cargar los conjuros.');
+        await pulsar('Cambiar los preparados');
+        expect(enLista()).toEqual(['bendecir']);
+        expect(textos('.preparar [role="alert"] span')).toEqual(['No se han podido cargar los conjuros.']);
+        sesiones.quePrepara = [quePrepara('Clérigo', { 1: ['Bendecir', 'Santuario'] }), { ...quePrepara('Conjuros épicos divinos', { 10: ['Ruina'] }), idClase: null }];
+        await pulsar('Reintentar');
+        expect(textos('.preparar [role="alert"]')).toEqual([]);
+        // El que lleva es el mismo, aunque esté escrito de otra forma.
+        expect(enLista()).toEqual(['bendecir', 'Santuario']);
+        await pulsar('Más: Santuario');
+        await pulsar('Conjuros épicos divinos');
+        expect(textos('.preparar__cabecera h3')).toEqual(['Épicos']);
+        await pulsar('Más: Ruina');
+        await pulsar('Hecho');
+        expect((sesiones.apuntados[0] as any).comoEsta).toEqual({ conjuros: { Clérigo: { 1: ['bendecir', 'Santuario'] }, 'Conjuros épicos divinos': { 10: ['Ruina'] } } });
+    });
+
+    it('con muchos, los que lleva van primero', async () => {
+        const muchos = Array.from({ length: 13 }, (_, i) => `Conjuro ${String.fromCharCode(65 + i)}`);
+        crear(GastarConjurosComponent, { ...MAGA_API, conjuros: { 1: ['Conjuro M', 'De otra lista'] }, conjurosGastados: [], conjurosAlDia: [{ clase: 'Mago', prepara: true, arcanos: true, niveles: [{ nivel: 1, alDia: 2, gastados: 0 }] }] });
+        sesiones.quePrepara = [quePrepara('Mago', { 1: muchos })];
+        await pulsar('Cambiar los preparados');
+        expect(textos('.preparar__conjuro > span').slice(0, 3)).toEqual(['Conjuro M', 'De otra lista', 'Conjuro A']);
+        await escribir('.preparar input[type=search]', 'conjuro b');
+        expect(textos('.preparar__conjuro > span')).toEqual(['Conjuro B']);
     });
 
     it('a un muerto no se le gasta nada', () => {
         const muerto = { pg: -10, situacion: 'muerto' };
         const casos: [Type<unknown>, Record<string, unknown>, Record<string, unknown>][] = [
             [GastarUsosComponent, { ...PALADIN_API, ...muerto }, {}],
-            [GastarConjurosComponent, { ...MAGA_API, ...muerto }, { pj: PJ }],
+            [GastarConjurosComponent, { ...MAGA_API, ...muerto }, {}],
             [GastarEquipoComponent, crearComoEstaApi(muerto), { equipo: [{ id: 1, nombre: 'Varita', cantidad: 1, tipo: 'objeto', consumo: { como: 'cargas', cargas: 11 }, encargo: null }] }],
         ];
         for (const [pieza, api, con] of casos) {

@@ -56,13 +56,14 @@ import {
     ConjuroVueltaALaVida,
     VolverALaVidaDto,
 } from 'src/app/interfaces/sesiones';
-import { ComoEsta, ComoEstaDelGrupo, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
+import { ComoEsta, ComoEstaDelGrupo, ConjurosQuePrepara, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
 import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
 import { idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumberOrNull, toText } from './utils/normalizacion';
 import { leerComoEsta, leerComoEstan, leerConsultaDeDescanso, leerEstados, leerNoGastados, leerRecupera } from './utils/como-esta';
+import { leerConjurosQuePrepara } from './utils/conjuros-que-prepara';
 import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
@@ -724,6 +725,11 @@ export class SesionesService {
     /** Cómo está cada uno de la campaña: el máster, todos; un jugador, los suyos. */
     async comoEstan(idCampana: number): Promise<ComoEstaDelGrupo[]> {
         return leerComoEstan(await this.pedir<any>('GET', `${environment.apiUrl}campanas/${toInt(idCampana)}/fichas/como-estan`, undefined, 'No se ha podido leer cómo está el grupo.'));
+    }
+
+    /** Los conjuros que puede preparar de cada clase suya, por nivel (API 1.135.0). */
+    async conjurosQuePrepara(idPersonaje: number): Promise<ConjurosQuePrepara[]> {
+        return leerConjurosQuePrepara(await this.pedir<any>('GET', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/conjuros-que-prepara`, undefined, 'No se han podido cargar los conjuros.'));
     }
 
     /** El catálogo de estados. */

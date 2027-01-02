@@ -31,6 +31,9 @@ const LO_QUE_MIRA: Partial<Record<keyof ComoEstaDto, readonly (keyof ComoEsta)[]
     objetos: [],
 };
 
+/** La sesión 0 es la de la creación: en ella no se apunta cómo está. */
+const esDeJuego = (numero: number | null): numero is number => numero !== null && numero > 0;
+
 let siguienteEscena = 0;
 const nuevaEscena = (): string => `web ${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++siguienteEscena}`}`;
 
@@ -43,6 +46,8 @@ export class CuadernoComoEsta {
     /** La sesión de juego abierta; sin `version`, aún no se ha leído. */
     private sesion: { numero: number; version: string; } | null = null;
     private sesionesLeidas = false;
+    /** La lectura en marcha de la sesión que se abriría. */
+    private preparacion: Promise<void> | null = null;
     /** Ha abierto una sesión que la ficha aún no conoce. */
     private haAbierto = false;
     private cola: Promise<unknown> = Promise.resolve();
@@ -64,7 +69,7 @@ export class CuadernoComoEsta {
     /** @param alCambiar lo que hay que volver a pintar; `ficha`, si además hay que volver a leer la ficha. */
     constructor(private sesiones: SesionesDelCuaderno, readonly idPersonaje: number, public como: ComoEsta, sesionAbierta: { numero: number; version?: string; } | null,
         private alCambiar: (respuesta: RespuestaSesion | null, ficha: boolean) => void = () => undefined, private loAdmite = false) {
-        this.sesion = sesionAbierta ? { numero: sesionAbierta.numero, version: sesionAbierta.version ?? '' } : null;
+        this.sesion = sesionAbierta && esDeJuego(sesionAbierta.numero) ? { numero: sesionAbierta.numero, version: sesionAbierta.version ?? '' } : null;
     }
 
     get guardando(): boolean {
@@ -99,8 +104,9 @@ export class CuadernoComoEsta {
         if (this.guardando)
             return;
         this.como = como;
-        if (sesionAbierta !== (this.sesion?.numero ?? null)) {
-            this.sesion = sesionAbierta === null ? null : { numero: sesionAbierta, version: '' };
+        const deJuego = esDeJuego(sesionAbierta) ? sesionAbierta : null;
+        if (deJuego !== (this.sesion?.numero ?? null)) {
+            this.sesion = deJuego === null ? null : { numero: deJuego, version: '' };
             this.sesionesLeidas = false;
             this.ultimo = null;
             if (!this.sesion)
@@ -110,8 +116,10 @@ export class CuadernoComoEsta {
 
     /** Qué número le tocaría a la sesión que se abre, para poder avisarlo. */
     async prepararSesion(): Promise<void> {
-        if (!this.sesion && !this.sesionesLeidas)
-            await this.leerSesion().catch(() => undefined);
+        if (this.sesion || this.sesionesLeidas)
+            return;
+        this.preparacion ??= this.leerSesion().catch(() => undefined).finally(() => this.preparacion = null);
+        await this.preparacion;
     }
 
     apuntar(comoEsta: (como: ComoEsta) => ComoEstaDto | null, concepto = ''): Promise<ResultadoDeApunte> {
@@ -285,6 +293,7 @@ export class CuadernoComoEsta {
 
     /** La sesión con su versión: la abierta o, si ya se ha dicho, una nueva. */
     private async conSesion(avisada: boolean): Promise<boolean> {
+        await this.preparacion;
         if (!this.sesion?.version)
             await this.leerSesion();
         if (this.sesion)
@@ -302,7 +311,7 @@ export class CuadernoComoEsta {
     private async leerSesion(): Promise<void> {
         const { sesiones, decideLaFicha } = await this.sesiones.historial(this.idPersonaje);
         this.decideLaFicha = decideLaFicha === true;
-        const abierta = sesiones.find((s: SesionPersonaje) => s.estado === 'abierta' && s.numero > 0);
+        const abierta = sesiones.find((s: SesionPersonaje) => s.estado === 'abierta' && esDeJuego(s.numero));
         this.sesion = abierta ? { numero: abierta.numero, version: abierta.version } : null;
         this.siguiente = abierta ? null : ultimaSesion(sesiones) + 1;
         this.sesionesLeidas = true;

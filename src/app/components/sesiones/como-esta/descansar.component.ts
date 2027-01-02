@@ -1,6 +1,5 @@
-import { Component, Input, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ComoEsta, DescansoDto } from 'src/app/interfaces/como-esta';
-import { Personaje } from 'src/app/interfaces/personaje';
 import { lanzaConjuros, leDevuelveElDescanso, LineaDeDescanso, sabeLosPreparados } from 'src/app/services/utils/como-esta';
 import { clasesQuePreparan } from 'src/app/services/utils/conjuros-que-prepara';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
@@ -19,8 +18,6 @@ import { VentanaApuntarComponent } from './ventana-apuntar.component';
     imports: [AvisoDeApunteComponent, CuantoDescansaComponent, PrepararConjurosComponent, VentanaApuntarComponent],
 })
 export class DescansarComponent extends FormularioDeApunte implements OnInit, OnDestroy {
-    @Input() pj: Personaje | null = null;
-
     /** Cuánto descansa. */
     cuanto: DescansoDto = UNA_NOCHE;
     /** Los que prepara al levantarse, si no son los mismos. */
@@ -47,7 +44,7 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     }
 
     get prepara(): boolean {
-        return !!this.pj && clasesQuePreparan(this.cuaderno.como).length > 0 && (!!this.cuanto.noches || !!this.cuanto.recuperaConjuros);
+        return clasesQuePreparan(this.cuaderno.como).length > 0 && (!!this.cuanto.noches || !!this.cuanto.recuperaConjuros);
     }
 
     get sabeLosPreparados(): boolean {

@@ -1612,6 +1612,13 @@ describe('DetallesPersonajeComponent', () => {
             expect(elemento().querySelector('app-gastar-usos')!.textContent).toContain('Castigar al mal');
         });
 
+        it('recién creado, con la sesión de la creación abierta, dice de entrada cuál se abre', async () => {
+            await conFicha(api({ experiencia: { ...respuestaSesiones<any>('venta').experiencia, sesionAbierta: { numero: 0 }, puedeApuntar: true } }));
+            expect(component.cuaderno!.haySesion).toBeFalse();
+            abrirPestana('Capacidades');
+            expect(elemento().querySelector('app-gastar-usos')!.textContent).toContain('No tiene ninguna sesión abierta: se abre la 1.');
+        });
+
         it('sin sitio para ningún conjuro, no hay nada que gastar en Magia', async () => {
             const clase = (alDia: number) => ({ ...PALADIN_API, conjurosAlDia: [{ clase: 'Paladín', prepara: true, arcanos: false, niveles: [{ nivel: 1, alDia, gastados: 0 }] }] });
             await conFicha(api({ comoEsta: clase(0) }));

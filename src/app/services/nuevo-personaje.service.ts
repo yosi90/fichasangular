@@ -1535,7 +1535,7 @@ export interface DatosSubidaDesdeFicha {
     /** La ficha de ahora (`PersonajeService.fichaDeApi` de la de la sesión abierta). */
     personaje: Personaje;
     /** La `entrada` de la sesión abierta: el cuerpo del alta con sus `niveles`. */
-    entrada: PersonajeCreateRequestDto | null;
+    entrada: PersonajeCreateRequestDto;
     /** La raza del catálogo (la de la ficha si no llega) y su base, si es mutada. */
     raza?: Raza | null;
     razaBase?: Raza | null;
@@ -13148,19 +13148,6 @@ export class NuevoPersonajeService {
      */
     private lanzadorDeConjurosActual(): LanzadorDeConjuros {
         return lanzadorDeConjuros(this.personajeCreacion?.Alineamiento, this.identidadPrerrequisitosActual());
-    }
-
-    /**
-     * Los de la lista de una clase suya que prepara de toda ella, a esos niveles, con los mismos filtros que al crearlo;
-     * `null`, si no prepara de toda su lista o no está en el catálogo. Los niveles llegan de la ficha: aquí no se cuentan.
-     */
-    conjurosQuePreparaDeSuLista(nombreClase: string, niveles: readonly number[]): { Nombre: string; Nivel: number; }[] | null {
-        const clase = this.obtenerClaseCatalogoPorNombre(nombreClase);
-        if (!clase || !preparaDeTodaSuLista(clase))
-            return null;
-        const detalle = { Conjuros_diarios: Object.fromEntries(niveles.map((nivel) => [`Nivel_${nivel}`, 1])) } as unknown as ClaseNivelDetalle;
-        const { conjuros, nivelesPorConjuro } = this.obtenerConjurosElegiblesParaClase(clase, detalle, 1, null, true);
-        return conjuros.map((conjuro) => ({ Nombre: conjuro.Nombre, Nivel: nivelesPorConjuro[toInt(conjuro.Id)] }));
     }
 
     /** Los conjuros que sus dotes añaden a la lista de la clase, la que eligió en cada una (los iniciados). */
