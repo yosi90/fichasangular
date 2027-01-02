@@ -66,7 +66,7 @@ import { NivelPerdido, TipoDeMascota } from '../interfaces/sesiones';
 import { SubtipoRef, SubtipoResumen } from '../interfaces/subtipo';
 import { TipoCriatura } from '../interfaces/tipo_criatura';
 import { VentajaDetalle } from '../interfaces/ventaja';
-import { PersonajeCreateColeccionesDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto, PersonajePuntosPoderDto, PersonajeReservaPsionicaDto } from '../interfaces/personajes-api';
+import { PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMascotasDto, PersonajeCreateMonturaDto, PersonajeCreateNivelDto, PersonajeCreateNivelEleccionDto, PersonajeCreateRequestDto, PersonajeParteDto, PersonajeProgresionLanzadorDto, PersonajeProgresionLanzadorSeleccionDto, PersonajePuntosPoderDto, PersonajeReservaPsionicaDto } from '../interfaces/personajes-api';
 import { bonoRacialCondicional, parteCondicionalVarios } from './utils/habilidad-raza-condicional';
 import {
     armaduraNaturalDeRaciales,
@@ -206,7 +206,6 @@ import {
     esEspecializable,
     modificadorDePuntuacion,
     claseConEscuelasProhibidas,
-    nivelDeClaveConjuro,
     nivelConjuroMaximoDeLaTabla,
     nivelConjuroMinimoDeLaTabla,
     nivelPoderMaximoDeLaTabla,
@@ -255,7 +254,6 @@ import { claseDeLaRaza, claseDeMonstruoDeLaRaza, claseObligada, ContextoClasesDe
 import { capacidadCarga, FilaCapacidadCarga } from './utils/capacidad-carga';
 import { HabilidadSinergiaRef, bonoTamano, bonosSinergia, sumaDeBonosVarios, textoDeBonosVarios } from './utils/habilidades-bonos';
 import { textoAtaqueBase } from './utils/ataque-base';
-import { textoConSigno } from './utils/equipo-texto';
 import { Tamano } from '../interfaces/tamaño';
 import { ElementoConTipoArma, armasDeGrupos, atacaADistancia, competenciasDeDotes, conArmasEquivalentes, conLasDeSuGrupo, conLasDeSuRaza, idsDeSuGrupo, idsEquivalentes } from './utils/competencias-armas';
 import { DEIDAD_SIN_SELECCION, esSinDeidad } from './utils/deidad-seleccion';
@@ -7533,15 +7531,6 @@ export class NuevoPersonajeService {
         );
     }
 
-    private tieneClaseaPorNombre(texto: string): boolean {
-        const objetivo = normalizarTexto(`${texto ?? ''}`);
-        if (objetivo.length < 1)
-            return false;
-        return (this.personajeCreacion.Claseas ?? []).some((especial) =>
-            normalizarTexto(especial?.Nombre ?? '').includes(objetivo)
-        );
-    }
-
     private clonarFamiliarParaPersonaje(familiar: FamiliarMonstruoDetalle, nombrePersonalizado: string = ''): FamiliarMonstruoDetalle {
         const nombreVisible = `${nombrePersonalizado ?? ''}`.trim();
         return {
@@ -11113,10 +11102,6 @@ export class NuevoPersonajeService {
     private tieneLanzamientoPropio(clase: Clase | null | undefined): boolean {
         return this.usaConjurosDiariosParaNivelLanzador(clase)
             || !!clase?.Conjuros?.Psionicos;
-    }
-
-    private puedeAumentarLanzador(clase: Clase | null | undefined): boolean {
-        return !!clase?.Aumenta_clase_lanzadora;
     }
 
     private detalleCuentaComoNivelLanzadorBase(clase: Clase | null | undefined, detalleNivel: ClaseNivelDetalle | null | undefined): boolean {

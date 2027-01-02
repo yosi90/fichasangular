@@ -1,8 +1,8 @@
 import { ComoEsta, ConjurosDelDia, ConjurosQuePrepara } from 'src/app/interfaces/como-esta';
 import { clasesQueLanzan } from './como-esta';
-import { toArray, toInt, toText } from './normalizacion';
+import { textosNoVacios, toArray, toInt, toText } from './normalizacion';
 
-const nombres = (valor: unknown): string[] => toArray<any>(valor).map((c) => toText(c?.nombre)).filter((nombre) => nombre !== '');
+const nombres = (valor: unknown): string[] => textosNoVacios(toArray<any>(valor).map((c) => c?.nombre));
 
 /** `GET /personajes/{id}/conjuros-que-prepara`: ya viene en orden y con los que lleva, aunque no sean de su lista. */
 export function leerConjurosQuePrepara(valor: any): ConjurosQuePrepara[] {
