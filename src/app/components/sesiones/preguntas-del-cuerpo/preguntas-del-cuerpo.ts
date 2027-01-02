@@ -120,7 +120,7 @@ export class PreguntasDelCuerpo {
     /** Lo que se manda con la petición: solo lo que ha preguntado. */
     get respuestas(): RespuestasDelCuerpo {
         const pide = (que: string): boolean => this.faltan.some((f) => f.que === que);
-        const pg = { ...(pide('tiradas') ? { tiradas: tiradaElegidaDe(this.dados) } : {}), ...(pide('pg') ? { deSusDados: this.deSusDados.map((t) => toInt(t)) } : {}) };
+        const pg = { ...(pide('tiradas') ? { tiradas: tiradaElegidaDe(this.dados) } : {}), ...(pide('pg') ? { deSusDados: this.deSusDados.reduce<number>((suma, t) => suma + toInt(t), 0) } : {}) };
         const conExtra = (idExtra: number | undefined): { idExtra?: number; } => toInt(idExtra) > 0 ? { idExtra: toInt(idExtra) } : {};
         const deja = {
             ...(pide('dotes') ? {

@@ -455,7 +455,7 @@ export interface ViaDeEspecie extends ViaDelCambio {
 /** Lo que dice quien cambia el cuerpo de un personaje cuando la API lo pide (`409 cuerpo_sin_calcular`). */
 export interface RespuestasDelCuerpo {
     rasgos?: number[];
-    pg?: { tiradas?: number[]; deSusDados?: number[]; };
+    pg?: { tiradas?: number[]; /** La suma de lo que salió en los que pierde, sin la Constitución. */ deSusDados?: number; };
     deja?: { dotes?: { idDote: number; idExtra?: number; }[]; rangos?: { idHabilidad: number; idExtra?: number; rangos: number; }[]; };
 }
 

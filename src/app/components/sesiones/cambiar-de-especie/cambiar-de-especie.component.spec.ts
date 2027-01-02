@@ -160,7 +160,7 @@ describe('CambiarDeEspecieComponent', () => {
         sesiones.cambiarDeEspecie.and.rejectWith(falta({ que: 'pg', texto: 'Los que pierde', dados: 1, caras: 6 }));
         await component.guardar();
         expect(pedido()).toEqual({
-            version: 'aa', cuerpo: { via: 'via_a', raza: 8, rasgos: [42] }, pg: { tiradas: [5, 3], deSusDados: [4, 6] },
+            version: 'aa', cuerpo: { via: 'via_a', raza: 8, rasgos: [42] }, pg: { tiradas: [5, 3], deSusDados: 10 },
             deja: { rangos: [{ idHabilidad: 2, rangos: 1 }, { idHabilidad: 1, rangos: 1 }] },
         });
         expect(p.faltan.map((f) => f.que)).toEqual(['tiradas', 'rangos', 'rasgos', 'pg']);
