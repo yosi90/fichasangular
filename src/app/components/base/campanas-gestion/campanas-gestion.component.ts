@@ -7,7 +7,7 @@ export type PestanaCampana = 'politica' | 'jugadores' | 'historias' | PestanaApa
 /**
  * La gestión de campañas de «Mi perfil» (lienzo «Rol: las vistas que faltan», vista 8): la lista de tarjetas de las
  * campañas que dirige la cuenta (y las suyas que dirige la aventura, solo con su grupo) y, a la derecha, la cabecera de la campaña y sus pestañas (Política de creación ·
- * Jugadores · Historias · Poblaciones · Tesoros; las dos últimas se cargan al abrirlas). Solo pinta: el estado y las acciones
+ * Jugadores · Grupo · Historias · Poblaciones · Tesoros; «Grupo» y las dos últimas se cargan al abrirlas). Solo pinta: el estado y las acciones
  * son de `CampanasGestionEstado`, que provee `UserProfileComponent`.
  */
 @Component({
@@ -20,6 +20,7 @@ export class CampanasGestionComponent {
     private readonly todas: readonly { id: PestanaCampana; etiqueta: string; }[] = [
         { id: 'politica', etiqueta: 'Política de creación' },
         { id: 'jugadores', etiqueta: 'Jugadores' },
+        { id: 'grupo', etiqueta: 'Grupo' },
         { id: 'historias', etiqueta: 'Historias' },
         { id: 'poblaciones', etiqueta: 'Poblaciones' },
         { id: 'tesoros', etiqueta: 'Tesoros' },
@@ -76,17 +77,21 @@ export class CampanasGestionComponent {
         setTimeout(() => document.getElementById(`campanas-pestana-${pestana}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     }
 
-    /** Lo que reciben «Poblaciones» y «Tesoros» (la misma referencia mientras no cambie la campaña). */
+    /** Lo que reciben «Grupo», «Poblaciones» y «Tesoros» (la misma referencia mientras no cambie la campaña). */
     get entradasAparte(): Record<string, unknown> {
         const { id = 0, nombre = '' } = this.g.selectedCampaignSummary ?? {};
-        if (this.entradasMemo?.['idCampana'] !== id || this.entradasMemo?.['campana'] !== nombre)
-            this.entradasMemo = { idCampana: id, campana: nombre };
+        const grupo = this.pestana === 'grupo' ? { archivada: this.g.selectedCampaignDetail?.archivada === true, alInvitar: this.alInvitar } : {};
+        const entradas = { idCampana: id, campana: nombre, ...grupo };
+        if (!this.entradasMemo || Object.keys({ ...this.entradasMemo, ...entradas }).some((clave) => this.entradasMemo![clave] !== (entradas as Record<string, unknown>)[clave]))
+            this.entradasMemo = entradas;
         return this.entradasMemo!;
     }
+    private readonly alInvitar = (): void => this.abrirPestana('jugadores');
     private entradasMemo: Record<string, unknown> | null = null;
 
     private async cargarAparte(pestana: PestanaAparte): Promise<void> {
-        this.componentesAparte[pestana] ??= pestana === 'tesoros'
+        this.componentesAparte[pestana] ??= pestana === 'grupo'
+            ? (await import('src/app/components/sesiones/grupo/grupo-campana.component')).GrupoCampanaComponent : pestana === 'tesoros'
             ? (await import('src/app/components/botin/tesoros-campana/tesoros-campana.component')).TesorosCampanaComponent
             : (await import('src/app/components/comercio/poblaciones-campana/poblaciones-campana.component')).PoblacionesCampanaComponent;
     }

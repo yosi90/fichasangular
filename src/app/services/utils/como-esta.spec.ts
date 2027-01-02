@@ -1,7 +1,7 @@
 import { crearComoEsta, MAGA_API } from 'src/testing/como-esta';
 import {
-    admiteCambios, chipsDeEstado, conConjuroGastado, conjurosDelNivel, conLosPreparados, conUsoGastado, enCuantosQueda, enSuUnidad, leerComoEsta, leerComoEstan,
-    partesDeLaBarra, resumenDeGastado, textoDeTiempo,
+    admiteCambios, chipsDeEstado, conConjuroGastado, conjurosDelNivel, conLosPreparados, conUsoGastado, enCuantosQueda, enSuUnidad, leerComoEsta, leerComoEstan, leerConsultaDeDescanso,
+    partesDeLaBarra, resumenDeGastado, resumenDelDescanso, textoDeTiempo,
 } from './como-esta';
 
 describe('cómo está el personaje', () => {
@@ -89,6 +89,15 @@ describe('cómo está el personaje', () => {
         expect(conUsoGastado(crearComoEsta({ usosGastados: con }), uso, -1)).toEqual([]);
         const pieza = { ...uso, nombre: 'Bastón: Volar', de: { tipo: 'objeto', id: 9 } };
         expect(conUsoGastado(crearComoEsta({ usosGastados: [{ nombre: 'Bastón: Luz', de: { tipo: 'objeto', id: 9 }, gastados: 1 }] }), pieza, 1).length).toBe(2);
+    });
+
+    it('lo que trae un descanso, en una línea', () => {
+        const consulta = (recupera: object, luego: object = {}) => leerConsultaDeDescanso({ comoEsta: crearComoEsta(luego), recupera })!;
+        const sira = crearComoEsta({ pg: 12, noLetal: 3 });
+        expect(resumenDelDescanso(sira, consulta({ estados: [{ nombre: 'Fatigado', queda: null }] }))).toBe('Se le pasa el daño no letal · Deja de estar fatigado');
+        expect(resumenDelDescanso(maga, consulta({ conjuros: MAGA_API['conjurosGastados'], usos: [{ nombre: 'Castigar al mal', de: { tipo: 'aptitud', id: 1 }, gastados: 1 }] })))
+            .toBe('Recupera 4 conjuros y 1 aptitud');
+        expect(resumenDelDescanso(crearComoEsta(), consulta({}))).toBe('Ya está entero');
     });
 
     it('el grupo: sin nivel ni clases, una API anterior', () => {

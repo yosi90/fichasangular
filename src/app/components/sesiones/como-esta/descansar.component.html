@@ -1,20 +1,6 @@
 <app-ventana-apuntar titulo="Descansar" [ocupada]="cuaderno.guardando" (cerrada)="cancelar()">
     <div class="descansar">
-        <div class="descansar__fila">
-            <div class="comercio-conmutador" role="group" aria-label="Cuánto">
-                <button type="button" [attr.aria-pressed]="en === 'noches'" (click)="elegir('noches')">Noches</button>
-                <button type="button" [attr.aria-pressed]="en === 'horas'" (click)="elegir('horas')">Horas</button>
-            </div>
-            <app-contador [de]="en" [minimo]="1" [maximo]="maximo[en]" [(valor)]="cuantas" (valorChange)="cambiado()"></app-contador>
-        </div>
-        <div class="descansar__casillas">
-            @if (en === 'noches') {
-                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="diaEntero" (change)="diaEntero = $any($event.target).checked; cambiado()">Guarda cama también de día</label>
-                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="cuidados" (change)="cuidados = $any($event.target).checked; cambiado()">Lo cuidan con Sanar</label>
-            } @else if (lanza) {
-                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="recuperaConjuros" (change)="recuperaConjuros = $any($event.target).checked; cambiado()">Recupera sus conjuros</label>
-            }
-        </div>
+        <app-cuanto-descansa [lanza]="lanza" (cambia)="cambiado($event)"></app-cuanto-descansa>
         @if (fallo) {
             <div class="bloque-error comercio-error" role="alert"><span>{{fallo}}</span>
                 @if (!noPuede) { <button type="button" class="como-boton" (click)="calcular()">Reintentar</button> }</div>

@@ -42,7 +42,7 @@ import { enteroEntre, toPositiveInt } from 'src/app/services/utils/normalizacion
 
 export type CampaignWorkspaceMode = 'idle' | 'create' | 'config' | 'peopleStories';
 /** Las pestañas que llevan su propio componente y sus datos. */
-export type PestanaAparte = 'poblaciones' | 'tesoros';
+export type PestanaAparte = 'grupo' | 'poblaciones' | 'tesoros';
 export type CampaignWorkspaceTab = 'usuarios' | 'historias' | PestanaAparte;
 
 type ModoHomebrewEditor = 'none' | 'general' | 'limitado';

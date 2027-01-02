@@ -127,6 +127,18 @@ describe('CampanasGestionComponent', () => {
         expect(component.entradasAparte).toBe(component.entradasAparte);
     });
 
+    it('«grupo» sabe si está archivada y lleva a invitar', async () => {
+        await elegir(7);
+        component.componentesAparte.grupo = PanelDePrueba;
+        component.abrirPestana('grupo');
+        await fixture.whenStable();
+        expect(component.entradasAparte).toEqual({ idCampana: 7, campana: 'El paso gris', archivada: false, alInvitar: jasmine.any(Function) });
+        expect(component.entradasAparte).toBe(component.entradasAparte);
+        (component.entradasAparte['alInvitar'] as () => void)();
+        await fixture.whenStable();
+        expect(component.pestana).toBe('jugadores');
+    });
+
     it('al abrir una campaña avisa a la API de que la ha abierto (su última actividad en ella)', async () => {
         await elegir(7);
 
@@ -138,7 +150,7 @@ describe('CampanasGestionComponent', () => {
 
         expect(textos('.campanas-cabecera__nombre')).toEqual(['El paso gris']);
         expect(component.lineaTipo).toBe('Campaña · Master · 2 jugadores');
-        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Historias', 'Poblaciones', 'Tesoros']);
+        expect(textos('[role="tab"]')).toEqual(['Política de creación', 'Jugadores', 'Grupo', 'Historias', 'Poblaciones', 'Tesoros']);
         expect(raiz().querySelector('#campanas-pestana-politica')!.getAttribute('aria-selected')).toBe('true');
         expect(textos('.campanas-bloque__titulo')).toEqual(['Nombre', 'Entrada', 'Tiradas', 'Contenido', 'Tienda del final de la creación', 'Comprar durante la campaña']);
         expect(raiz().querySelectorAll('mat-slide-toggle').length).toBeGreaterThan(0);

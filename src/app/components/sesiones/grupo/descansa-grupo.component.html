@@ -1,0 +1,24 @@
+<app-ventana-apuntar titulo="Descansa el grupo" [ocupada]="varios.enviando" (cerrada)="cerrado.emit()">
+    @if (varios.aMedias) {
+        <app-como-ha-quedado [varios]="varios"></app-como-ha-quedado>
+    } @else {
+        <app-cuanto-descansa [varios]="true" [lanza]="lanzan" (cambia)="cambiado($event)"></app-cuanto-descansa>
+        <div [attr.aria-busy]="calculando">
+            @for (p of vivos; track p.id) {
+                <label class="descansa" [class.descansa--no]="noPuede(p)">
+                    <input type="checkbox" [checked]="elegidos.has(p.id) && !noPuede(p)" [disabled]="!!noPuede(p) || varios.enviando" (change)="marcar(p.id)">
+                    <span class="descansa__quien"><b>{{p.nombre}}</b><small>{{noPuede(p) || queTrae(p)}}</small></span>
+                    <span class="descansa__puntos">{{puntos(p)}}</span>
+                </label>
+            }
+        </div>
+    }
+    <ng-container ngProjectAs="[pie]">
+        <button type="button" class="como-boton" [disabled]="varios.enviando" (click)="cerrado.emit()">{{varios.aMedias ? 'Cerrar' : 'Cancelar'}}</button>
+        @if (varios.aMedias) {
+            <button type="button" class="como-boton como-boton--principal" (click)="reintentar()">Reintentar con {{varios.faltan.length === 1 ? varios.faltan[0].quien.nombre : 'los que faltan'}}</button>
+        } @else {
+            <button type="button" class="como-boton como-boton--principal" [disabled]="quienes.length < 1 || varios.enviando" (click)="descansar()">{{varios.enviando ? 'Apuntando…' : 'Descansar (' + quienes.length + ')'}}</button>
+        }
+    </ng-container>
+</app-ventana-apuntar>

@@ -514,8 +514,8 @@
                     </section>
                 </div>
 
-                <!-- Poblaciones y Tesoros -->
-                <div class="campanas-panel" *ngIf="pestana === 'poblaciones' || pestana === 'tesoros'" role="tabpanel" [id]="'campanas-panel-' + pestana"
+                <!-- Grupo, Poblaciones y Tesoros -->
+                <div class="campanas-panel" *ngIf="pestana === 'grupo' || pestana === 'poblaciones' || pestana === 'tesoros'" role="tabpanel" [id]="'campanas-panel-' + pestana"
                     [attr.aria-labelledby]="'campanas-pestana-' + pestana">
                     <ng-container *ngIf="componentesAparte[pestana] as componente" [ngComponentOutlet]="componente"
                         [ngComponentOutletInputs]="entradasAparte"></ng-container>

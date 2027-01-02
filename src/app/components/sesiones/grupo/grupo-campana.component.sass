@@ -1,0 +1,107 @@
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+@use '../como-esta/como-esta' as como
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 14px
+    min-width: 0
+    container: grupo / inline-size
+
+@include como.comun
+@include comercio.tabla
+
+.grupo__botones
+    display: flex
+    flex-wrap: wrap
+    justify-content: flex-end
+    gap: 10px
+
+.grupo__ultimo
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 12px
+    font-size: 14px
+    color: $ficha-texto
+
+    b
+        font-weight: 500
+
+    app-aviso-de-apunte
+        flex: 1 1 240px
+
+.grupo
+    min-width: 760px
+    table-layout: fixed
+
+    th:nth-child(1)
+        width: 21%
+
+    th:nth-child(2)
+        width: 24%
+
+    th:nth-child(3)
+        width: 22%
+
+    th:nth-child(4)
+        width: 15%
+
+    .comercio-tabla__acciones
+        width: auto
+
+.grupo__oculto
+    @include solo-lectores
+
+.grupo__etiquetas
+    display: flex
+    flex-wrap: wrap
+    gap: 4px 6px
+
+// Solo se resalta a quien se desangra.
+.grupo tbody tr.grupo__mal td
+    background: color-mix(in srgb, $ficha-aviso 16%, $ficha-tarjeta)
+
+.grupo__sesion
+    max-width: 240px
+    margin: 0
+    padding: 6px 16px 10px
+    box-sizing: border-box
+    font-size: 13px
+    color: $ficha-texto-suave
+
+// En lo estrecho, cada uno en su bloque: el nombre y las acciones, y debajo lo demás.
+@container grupo (max-width: 759px)
+    .grupo
+        display: block
+        min-width: 0
+
+        thead
+            @include solo-lectores
+
+        tbody
+            display: block
+
+        tbody tr
+            display: grid
+            grid-template-columns: minmax(0, 1fr) auto
+            border-bottom: 1px solid $ficha-separador
+
+        td
+            padding: 8px 12px
+
+        td:empty, .grupo__estados:has(.grupo__etiquetas:empty)
+            display: none
+
+        .grupo__quien
+            order: 1
+
+        .comercio-tabla__acciones
+            order: 2
+
+        .grupo__puntos, .grupo__estados, .grupo__gastado
+            grid-column: 1 / -1
+            padding-top: 0
+            order: 3

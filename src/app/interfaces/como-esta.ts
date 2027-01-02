@@ -151,7 +151,7 @@ export interface LoRecuperado {
     noLetal: number;
     caracteristicas: Record<string, number>;
     conjuros: ConjurosGastados[];
-    usos: { nombre: string; gastados: number; }[];
+    usos: UsoGastado[];
     /** Los estados que se le pasan; `queda`, en el que se quedan si es otro más leve. */
     estados: { nombre: string; queda: string | null; }[];
     seAcaba: string[];

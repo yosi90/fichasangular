@@ -1,0 +1,21 @@
+@use '../../comercio/comercio' as comercio
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 14px
+
+@include comercio.piezas
+@include comercio.interruptor
+
+.cuanto
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 10px 16px
+
+.cuanto__casillas
+    display: flex
+    flex-wrap: wrap
+    gap: 10px 20px

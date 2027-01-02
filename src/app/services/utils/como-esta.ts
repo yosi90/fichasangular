@@ -78,7 +78,7 @@ export function leerRecupera(valor: any): LoRecuperado | null {
         return null;
     return {
         pg: toInt(valor.pg), noLetal: toInt(valor.noLetal), caracteristicas: puntos(valor.caracteristicas), conjuros: leerConjurosGastados(valor.conjuros),
-        usos: toArray<any>(valor.usos).map((x) => ({ nombre: toText(x?.nombre), gastados: toInt(x?.gastados) })),
+        usos: toArray<any>(valor.usos).map((x) => ({ nombre: toText(x?.nombre), de: origen(x?.de), gastados: toInt(x?.gastados), alDia: null })),
         estados: toArray<any>(valor.estados).map((x) => ({ nombre: toText(x?.nombre), queda: toNullableText(x?.queda) })),
         seAcaba: textosNoVacios(valor.seAcaba), leToca: textosNoVacios(valor.leToca),
     };
@@ -256,11 +256,15 @@ export interface LineaDeDescanso {
     cuanto: string;
 }
 
+const nombreDelEstado = (como: ComoEsta, clave: string): string => como.estados.find((e) => e.estado === clave)?.nombre ?? clave;
+
+/** «Ilvara», «Ilvara y Teo», «Brann, Ilvara y Teo». */
+export const unir = (nombres: readonly string[]): string => nombres.length < 2 ? nombres.join('') : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
+
 /** Lo que trae un descanso, antes de apuntarlo: lo que recupera, lo que se le acaba o le sigue durando y lo que no se cura así. */
 export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): { recupera: LineaDeDescanso[]; pasa: LineaDeDescanso[]; noSeCura: LineaDeDescanso[]; } {
     const deUnoAOtro = (a: number, b: number) => `${textoTotal(a)} → ${textoTotal(b)}`;
     const conjuros = conjurosQueHaGastado(recupera.conjuros);
-    const nombreDelEstado = (clave: string) => luego.estados.find((e) => e.estado === clave)?.nombre ?? clave;
     const dura = [...luego.encima.map((e) => ({ que: e.conjuro, s: e.quedanSegundos })), ...luego.estados.map((e) => ({ que: e.nombre, s: e.quedanSegundos })),
         ...luego.otros.map((e) => ({ que: e.nombre, s: e.quedanSegundos })), ...luego.pendiente.map((e) => ({ que: e.nombre, s: e.quedanSegundos }))];
     return {
@@ -272,7 +276,7 @@ export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recuper
             ...Object.keys(recupera.caracteristicas).map((c) => ({
                 que: `${nombreDeCaracteristica(c)} dañada`, cuanto: deUnoAOtro(antes.caracteristicasDanadas[c] ?? 0, luego.caracteristicasDanadas[c] ?? 0),
             })),
-            ...recupera.estados.map((e) => ({ que: e.nombre, cuanto: e.queda ? `Queda ${nombreDelEstado(e.queda).toLowerCase()}` : 'Se le pasa' })),
+            ...recupera.estados.map((e) => ({ que: e.nombre, cuanto: e.queda ? `Queda ${nombreDelEstado(luego, e.queda).toLowerCase()}` : 'Se le pasa' })),
         ],
         pasa: [
             ...recupera.seAcaba.map((que) => ({ que, cuanto: 'Se acaba' })),
@@ -284,6 +288,19 @@ export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recuper
             ...Object.entries(luego.caracteristicasConsumidas).map(([c, n]) => ({ que: `${nombreDeCaracteristica(c)} consumida`, cuanto: `${n}` })),
         ],
     };
+}
+
+/** Lo mismo, en una línea, para quien descansa con el grupo: «Recupera 7 conjuros · Deja de estar fatigado». */
+export function resumenDelDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): string {
+    const gastado = resumenDeGastado({ ...antes, conjurosGastados: recupera.conjuros, usosGastados: recupera.usos }).map((g) => g.texto);
+    const partes = [
+        ...(gastado.length > 0 ? [`Recupera ${unir(gastado)}`] : []),
+        ...(antes.noLetal > 0 && luego.noLetal < 1 ? ['Se le pasa el daño no letal'] : []),
+        ...recupera.estados.map((e) => e.queda ? `Queda ${nombreDelEstado(luego, e.queda).toLowerCase()}` : `Deja de estar ${e.nombre.toLowerCase()}`),
+        ...Object.keys(recupera.caracteristicas).map((c) => `Recupera ${nombreDeCaracteristica(c)}`),
+        ...(recupera.leToca.length > 0 ? [`Le toca salvación: ${unir(recupera.leToca)}`] : []),
+    ];
+    return partes.join(' · ') || (antes.pg >= antes.pgMaximos ? 'Ya está entero' : '');
 }
 
 // Los conjuros

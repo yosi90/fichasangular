@@ -5,12 +5,11 @@ import { clasesQueLanzan, leDevuelveElDescanso, LineaDeDescanso } from 'src/app/
 import { clasesQuePreparan } from 'src/app/services/utils/conjuros-que-prepara';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
-import { ContadorComponent } from './contador.component';
+import { CuantoDescansaComponent, UNA_NOCHE } from './cuanto-descansa.component';
 import { FormularioDeApunte } from './formulario-de-apunte';
 import { PrepararConjurosComponent } from './preparar-conjuros.component';
 import { VentanaApuntarComponent } from './ventana-apuntar.component';
 
-const MAXIMO = { noches: 365, horas: 23 } as const;
 /** Lo que se espera a que deje de cambiar el descanso antes de preguntar qué recupera. */
 const ESPERA = 250;
 
@@ -19,17 +18,13 @@ const ESPERA = 250;
     selector: 'app-descansar',
     templateUrl: './descansar.component.html',
     styleUrls: ['./descansar.component.sass'],
-    imports: [AvisoDeApunteComponent, ContadorComponent, PrepararConjurosComponent, VentanaApuntarComponent],
+    imports: [AvisoDeApunteComponent, CuantoDescansaComponent, PrepararConjurosComponent, VentanaApuntarComponent],
 })
 export class DescansarComponent extends FormularioDeApunte implements OnInit, OnDestroy {
     @Input() pj: Personaje | null = null;
 
-    readonly maximo = MAXIMO;
-    en: 'noches' | 'horas' = 'noches';
-    cuantas = 1;
-    diaEntero = false;
-    cuidados = false;
-    recuperaConjuros = false;
+    /** Cuánto descansa. */
+    cuanto: DescansoDto = UNA_NOCHE;
     /** Los que prepara al levantarse, si no son los mismos. */
     conjuros: Record<string, unknown> | null = null;
     preparando = false;
@@ -54,7 +49,7 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     }
 
     get prepara(): boolean {
-        return !!this.pj && clasesQuePreparan(this.cuaderno.como).length > 0 && (this.en === 'noches' || this.recuperaConjuros);
+        return !!this.pj && clasesQuePreparan(this.cuaderno.como).length > 0 && (!!this.cuanto.noches || !!this.cuanto.recuperaConjuros);
     }
 
     get sabeLosPreparados(): boolean {
@@ -67,10 +62,7 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     }
 
     get descanso(): DescansoDto {
-        return {
-            ...(this.en === 'noches' ? { noches: this.cuantas, diaEntero: this.diaEntero, cuidados: this.cuidados } : { horas: this.cuantas, ...(this.recuperaConjuros ? { recuperaConjuros: true } : {}) }),
-            ...(this.prepara && this.conjuros ? { conjuros: this.conjuros } : {}),
-        };
+        return { ...this.cuanto, ...(this.prepara && this.conjuros ? { conjuros: this.conjuros } : {}) };
     }
 
     /** Cómo está, con los conjuros ya elegidos para mañana. */
@@ -83,16 +75,9 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
         return t ? [{ titulo: 'Recupera', lineas: t.recupera }, { titulo: 'Pasa el tiempo', lineas: t.pasa }, { titulo: 'No se cura descansando', lineas: t.noSeCura }].filter((g) => g.lineas.length > 0) : [];
     }
 
-    elegir(en: 'noches' | 'horas'): void {
-        if (this.en === en)
-            return;
-        this.en = en;
-        this.cuantas = en === 'noches' ? 1 : 8;
-        this.cambiado();
-    }
-
     /** Ha cambiado el descanso: lo que trae se vuelve a pedir. */
-    cambiado(): void {
+    cambiado(cuanto: DescansoDto): void {
+        this.cuanto = cuanto;
         clearTimeout(this.reloj);
         if (this.cuaderno.admiteCambios)
             this.calculando = true;

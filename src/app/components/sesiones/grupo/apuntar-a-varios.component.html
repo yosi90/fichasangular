@@ -1,0 +1,35 @@
+<app-ventana-apuntar titulo="Apuntar a varios" [ocupada]="varios.enviando" (cerrada)="cerrado.emit()">
+    @if (varios.aMedias) {
+        <app-como-ha-quedado [varios]="varios"></app-como-ha-quedado>
+    } @else {
+        <form class="varios" id="apuntar-a-varios" (ngSubmit)="apuntar()">
+            <div class="como-chips" role="group" aria-label="A quiénes">
+                @for (p of vivos; track p.id) { <button type="button" class="como-chip" [attr.aria-pressed]="elegidos.has(p.id)" (click)="marcar(p.id)">{{p.nombre}}</button> }
+            </div>
+            <div class="comercio-conmutador" role="group" aria-label="Qué se apunta">
+                @for (c of cambios; track c.clave) { <button type="button" [attr.aria-pressed]="que === c.clave" (click)="que = c.clave">{{c.nombre}}</button> }
+            </div>
+            <div class="varios__fila">
+                <label class="comercio-campo varios__cifra"><span>{{nombre}}</span>
+                    <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" name="cantidad" [(ngModel)]="valor"></label>
+                <label class="comercio-campo varios__concepto"><span>De qué (opcional)</span>
+                    <input type="text" autocomplete="off" name="concepto" [attr.maxlength]="maximoConcepto" [(ngModel)]="concepto"></label>
+            </div>
+            @if (aQuienes.length > 0) {
+                <div>
+                    @for (p of aQuienes; track p.id) {
+                        <div class="varios__linea"><span>{{p.nombre}} @if (!p.cuaderno.haySesion) { <small>Se abre su sesión {{p.cuaderno.siguiente}}</small> }</span><b>{{queda(p)}}</b></div>
+                    }
+                </div>
+            }
+        </form>
+    }
+    <ng-container ngProjectAs="[pie]">
+        <button type="button" class="como-boton" [disabled]="varios.enviando" (click)="cerrado.emit()">{{varios.aMedias ? 'Cerrar' : 'Cancelar'}}</button>
+        @if (varios.aMedias) {
+            <button type="button" class="como-boton como-boton--principal" (click)="reintentar()">Reintentar con {{varios.faltan.length === 1 ? varios.faltan[0].quien.nombre : 'los que faltan'}}</button>
+        } @else {
+            <button type="submit" form="apuntar-a-varios" class="como-boton como-boton--principal" [disabled]="aQuienes.length < 1 || cuantos < 1 || varios.enviando">{{varios.enviando ? 'Apuntando…' : 'Apuntar (' + aQuienes.length + ')'}}</button>
+        }
+    </ng-container>
+</app-ventana-apuntar>

@@ -1,0 +1,90 @@
+@if (error) {
+    <div class="bloque-error comercio-error" role="alert"><span>{{error}}</span><button type="button" class="como-boton" (click)="cargar()">Reintentar</button></div>
+} @else if (grupo === null) {
+    <div class="comercio-esqueleto" aria-busy="true" aria-label="Cargando el grupo"><i></i><i></i><i></i></div>
+} @else if (grupo.length < 1) {
+    <div class="comercio-vacio">
+        <p>Aún no hay personajes en esta campaña.</p>
+        <button type="button" class="como-boton" (click)="alInvitar()">Invitar jugadores</button>
+    </div>
+} @else {
+    @if (!archivada) {
+        <div class="grupo__botones">
+            @if (admiteCambios) { <button type="button" class="como-boton" (click)="abrir({ que: 'varios' })">Apuntar a varios</button> }
+            <button type="button" class="como-boton" (click)="abrir({ que: 'descansan' })">Descansar</button>
+        </div>
+    }
+    @if (ultimo && !ventana) {
+        @if (ultimo.cuaderno.error || ultimo.cuaderno.aviso) {
+            <div class="grupo__ultimo"><b>{{ultimo.nombre}}</b><app-aviso-de-apunte [cuaderno]="ultimo.cuaderno" (repetir)="ultimo.cuaderno.reintentar()"></app-aviso-de-apunte></div>
+        } @else if (ultimo.cuaderno.ultimo; as u) {
+            <div class="grupo__ultimo" role="status"><span><b>{{ultimo.nombre}}</b>: {{u.texto}}</span>
+                @if (u.deshacible) { <button type="button" class="comercio-enlace" [disabled]="ultimo.cuaderno.guardando" (click)="ultimo.cuaderno.deshacer()">Deshacer</button> }</div>
+        }
+    }
+    @for (t of tablas; track t.titulo) {
+        @if (t.titulo === 'PNJ') { <h3 class="comercio-titulo">PNJ</h3> }
+        <div class="comercio-tabla__marco">
+            <table class="comercio-tabla grupo" [attr.aria-label]="t.titulo">
+                <thead><tr><th scope="col">Personaje</th><th scope="col">Puntos de golpe</th><th scope="col">Estados</th><th scope="col">Gastado</th><th scope="col"><span class="grupo__oculto">Acciones</span></th></tr></thead>
+                <tbody>
+                    @for (p of t.quienes; track p.id) {
+                        <tr [class.grupo__mal]="desangrandose(p.cuaderno.como)">
+                            <td class="grupo__quien"><button type="button" class="comercio-enlace" (click)="abrirFicha(p)">{{p.nombre}}</button>
+                                <span class="comercio-tabla__bajo">{{bajoElNombre(p)}}</span></td>
+                            <td class="grupo__puntos"><app-puntos-de-golpe [como]="p.cuaderno.como" [pequenos]="true"></app-puntos-de-golpe></td>
+                            <td class="grupo__estados"><div class="grupo__etiquetas">
+                                @for (c of chips(p.cuaderno.como); track c.id) { <span class="comercio-etiqueta" [attr.title]="c.ayuda || null">{{c.texto}}@if (c.nota) {<small> {{c.nota}}</small>}</span> }</div></td>
+                            <td class="grupo__gastado">{{gastado(p.cuaderno.como)}}</td>
+                            <td class="comercio-tabla__acciones">
+                                @if (!archivada && !muerto(p.cuaderno.como)) {
+                                    @if (p.cuaderno.admiteCambios) {
+                                        <button type="button" class="como-boton como-boton--icono" [attr.aria-label]="'Daño a ' + p.nombre" title="Daño" (click)="abrir({ que: 'puntos', quien: p, empiezaEn: 'dano' })"><mat-icon data-icono="accion">heart_broken</mat-icon></button>
+                                        <button type="button" class="como-boton como-boton--icono" [attr.aria-label]="'Curar a ' + p.nombre" title="Curar" (click)="abrir({ que: 'puntos', quien: p, empiezaEn: 'cura' })"><mat-icon data-icono="accion">healing</mat-icon></button>
+                                    }
+                                    <button type="button" class="como-boton como-boton--icono" [matMenuTriggerFor]="menu" (menuOpened)="p.cuaderno.prepararSesion()" [attr.aria-label]="'Más: ' + p.nombre"><mat-icon data-icono="accion">more_vert</mat-icon></button>
+                                    <mat-menu #menu="matMenu">
+                                        <button mat-menu-item type="button" (click)="abrir({ que: 'estados', quien: p })">Estados</button>
+                                        @if (desangrandose(p.cuaderno.como)) {
+                                            <button mat-menu-item type="button" (click)="apuntar(p, { estable: true })">Estabilizar</button>
+                                        } @else {
+                                            <button mat-menu-item type="button" (click)="abrir({ que: 'descansar', quien: p })">Descansar</button>
+                                        }
+                                        <button mat-menu-item type="button" (click)="apuntar(p, { muerto: true })">Ha muerto</button>
+                                        @if (p.cuaderno.avisoDeSesion) { <p class="grupo__sesion">{{p.cuaderno.avisoDeSesion}}</p> }
+                                    </mat-menu>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@switch (ventana?.que) {
+    @case ('puntos') {
+        <app-ventana-apuntar [titulo]="$any(ventana).quien.nombre" (cerrada)="cerrar()"><app-apuntar-puntos [cuaderno]="$any(ventana).quien.cuaderno" [empiezaEn]="$any(ventana).empiezaEn" (cerrado)="cerrar()"></app-apuntar-puntos></app-ventana-apuntar>
+    }
+    @case ('estados') {
+        <app-ventana-apuntar [titulo]="'Estados de ' + $any(ventana).quien.nombre" [ancho]="640" (cerrada)="cerrar()">
+            @if (chip) {
+                <app-cambiar-estado [cuaderno]="$any(ventana).quien.cuaderno" [chip]="chip" (cerrado)="cerrar()"></app-cambiar-estado>
+            } @else {
+                @if (chips($any(ventana).quien.cuaderno.como); as suyos) {
+                    @if (suyos.length > 0) {
+                        <div class="como-chips" role="group" aria-label="Los que tiene">
+                            @for (c of suyos; track c.id) { <button type="button" class="como-chip" [attr.aria-label]="'Quitar o cambiar: ' + c.texto" (click)="chip = c">{{c.texto}} @if (c.nota) { <small>{{c.nota}}</small> }</button> }
+                        </div>
+                        <h3 class="comercio-titulo">Añadir</h3>
+                    }
+                }
+                <app-apuntar-estados [cuaderno]="$any(ventana).quien.cuaderno" (cerrado)="cerrar()"></app-apuntar-estados>
+            }
+        </app-ventana-apuntar>
+    }
+    @case ('descansar') { <app-descansar [cuaderno]="$any(ventana).quien.cuaderno" (cerrado)="cerrar()"></app-descansar> }
+    @case ('varios') { <app-apuntar-a-varios [grupo]="grupo ?? []" (cerrado)="cerrar()"></app-apuntar-a-varios> }
+    @case ('descansan') { <app-descansa-grupo [grupo]="grupo ?? []" (cerrado)="cerrar()"></app-descansa-grupo> }
+}

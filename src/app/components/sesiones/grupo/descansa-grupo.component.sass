@@ -1,0 +1,53 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../como-esta/como-esta' as como
+
+@include como.comun
+
+.descansa
+    display: flex
+    align-items: center
+    gap: 12px
+    min-height: 44px
+    padding: 8px 0
+    border-bottom: 1px solid $ficha-separador
+    color: $ficha-texto
+    cursor: pointer
+
+    &:last-child
+        border-bottom: 0
+
+    input
+        flex: none
+        width: 20px
+        height: 20px
+        margin: 0
+        accent-color: $active
+
+.descansa--no
+    cursor: default
+
+    small
+        color: var(--rol-aviso-suave)
+
+.descansa__quien
+    flex: 1
+    min-width: 0
+
+    b
+        display: block
+        font-weight: 500
+        color: $ficha-blanco
+
+    small
+        font-size: 12.5px
+
+.descansa__quien small
+    color: $ficha-texto-suave
+
+.descansa--no .descansa__quien small
+    color: var(--rol-aviso-suave)
+
+.descansa__puntos
+    white-space: nowrap
+    font-variant-numeric: tabular-nums

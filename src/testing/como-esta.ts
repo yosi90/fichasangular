@@ -1,7 +1,7 @@
-import { ComoEsta, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
+import { ComoEsta, ComoEstaDelGrupo, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
 import { ConjuroVueltaALaVida, EventoSesionDto, HistorialSesiones, RespuestaSesion, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
-import { leerComoEsta, leerConsultaDeDescanso, leerEstados } from 'src/app/services/utils/como-esta';
+import { leerComoEsta, leerComoEstan, leerConsultaDeDescanso, leerEstados } from 'src/app/services/utils/como-esta';
 import { leerConjurosVueltaALaVida, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 
 /** `comoEsta` de la API 1.134.0, de quien está entero y no gasta nada. */
@@ -49,6 +49,48 @@ const VUELTAS_API = [
     { id: 1, nombre: 'Revivir a los muertos', pierdeNivel: true, vuelveCon: { pg: null, porDadoDeGolpe: true, entero: false, estable: false } },
     { id: 2, nombre: 'Resurrección verdadera', pierdeNivel: false, vuelveCon: { pg: null, porDadoDeGolpe: false, entero: true, estable: false } },
 ];
+
+/** Las sesiones de varios personajes: cada uno con las suyas. */
+export class GrupoDeMentira {
+    readonly de = new Map<number, SesionesDeMentira>();
+
+    constructor(readonly personajes: readonly { id: number; nombre: string; pnj?: boolean; clases?: object[]; como: Record<string, any>; abierta?: number | null; }[]) {
+        personajes.forEach((p) => {
+            const suyas = new SesionesDeMentira(p.como);
+            if (p.abierta === null)
+                suyas.abierta = null;
+            this.de.set(p.id, suyas);
+        });
+    }
+
+    async comoEstan(): Promise<ComoEstaDelGrupo[]> {
+        return leerComoEstan({
+            personajes: this.personajes.map(({ id, nombre, pnj, clases, abierta }) => {
+                // En la lectura del grupo no van los usos ni lo que lanza.
+                const { usos: _u, conjurosAlDia: _c, ...comoEsta } = this.de.get(id)!.como;
+                return { idPersonaje: id, nombre, pnj: pnj === true, clases, comoEsta, sesion: abierta === null ? null : { numero: 3, version: 'v1' } };
+            }),
+        });
+    }
+
+    private suyas = (id: number): SesionesDeMentira => this.de.get(id)!;
+    historial = (id: number) => this.suyas(id).historial();
+    abrir = (id: number) => this.suyas(id).abrir();
+    apuntar = (id: number, sesion: any, evento: EventoSesionDto) => this.suyas(id).apuntar(id, sesion, evento);
+    deshacer = (id: number, sesion: any) => this.suyas(id).deshacer(id, sesion);
+    comoEsta = (id: number) => this.suyas(id).comoEsta();
+    consultarDescanso = (id: number, descanso: DescansoDto) => this.suyas(id).consultarDescanso(id, descanso);
+    estados = async () => leerEstados(ESTADOS_API);
+}
+
+/** Un grupo con de todo: entero, malherida, desangrándose, sin sesión abierta y un PNJ. */
+export const crearGrupo = (): GrupoDeMentira => new GrupoDeMentira([
+    { id: 1, nombre: 'Brann', clases: [{ nombre: 'Guerrero', nivel: 13 }], como: crearComoEstaApi({ pg: 115, pgMaximos: 115 }) },
+    { id: 2, nombre: 'Sira', clases: [{ nombre: 'Pícara', nivel: 13 }], como: crearComoEstaApi({ pg: 12, noLetal: 3, estados: [{ estado: 'fatigado', nombre: 'Fatigado', quedanSegundos: null }] }) },
+    { id: 3, nombre: 'Teo', clases: [{ nombre: 'Explorador', nivel: 13 }], como: crearComoEstaApi({ pg: -4, pgMaximos: 75, situacion: 'moribundo', conjurosGastados: [{ clase: 'Explorador', prepara: true, niveles: { 1: ['a', 'b', 'c'] } }] }) },
+    { id: 4, nombre: 'Aldric', clases: [{ nombre: 'Paladín', nivel: 13 }], abierta: null, como: { ...PALADIN_API, pg: 54, pgMaximos: 89, temporales: 0 } },
+    { id: 5, nombre: 'Korvek', pnj: true, clases: [{ nombre: 'Bárbaro', nivel: 7 }], como: crearComoEstaApi({ pg: 0, pgMaximos: 71, situacion: 'incapacitado' }) },
+]);
 
 const desactualizada = () => new ProfileApiError('Otra persona ha apuntado algo.', 'sesion_desactualizada', 409);
 
