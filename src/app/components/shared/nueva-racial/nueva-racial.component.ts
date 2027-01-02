@@ -47,7 +47,7 @@ import {
     syncPrerequisiteRows,
 } from '../prerrequisito-editor/prerrequisito-editor.registry';
 import { PrerrequisitosTiposService } from 'src/app/services/prerrequisitos-tipos.service';
-import { normalizarTexto, toBoolean, toInt } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, pick, toBoolean, toInt } from 'src/app/services/utils/normalizacion';
 import { USOS_SORTILEGA_INICIALES } from 'src/app/services/utils/texto-sin-especificar';
 import { compararTexto, porNombre } from 'src/app/services/utils/orden-texto';
 import { CATALOGO_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
@@ -1407,11 +1407,11 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarDotes(racial: RacialDetalle): DoteRow[] {
         const rows = (racial?.Dotes ?? []).map((item) => ({
             uid: this.uid(),
-            id_dote: toInt(this.pick(item, 'Id_dote', 'id_dote', 'id', 'Id')),
-            id_extra: toInt(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie')),
+            id_dote: toInt(pick(item, 'Id_dote', 'id_dote', 'id', 'Id')),
+            id_extra: toInt(pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie')),
             otra_si_la_tiene: item?.Otra_si_la_tiene === true,
-            busqueda: this.texto(this.pick(item, 'Dote', 'dote', 'Nombre', 'nombre')),
-            extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
+            busqueda: this.texto(pick(item, 'Dote', 'dote', 'Nombre', 'nombre')),
+            extraBusqueda: this.texto(pick(item, 'Extra', 'extra', 'x')),
         }));
         return rows.length > 0 ? rows : [this.crearDoteRow()];
     }
@@ -1419,16 +1419,16 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarHabilidadesBase(racial: RacialDetalle): HabilidadBaseRow[] {
         const rows = (racial?.Habilidades?.Base ?? []).map((item) => ({
             uid: this.uid(),
-            id_habilidad: toInt(this.pick(item, 'Id_habilidad', 'id_habilidad', 'id_h', 'ih', 'Id', 'id')),
-            rangos: toInt(this.pick(item, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'r')),
-            rangos_por_dg: Math.max(0, toInt(this.pick(item, 'Rangos_por_dg', 'rangos_por_dg'))),
-            id_extra: toInt(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
-            se_considera_clasea: toBoolean(this.pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
-            condicion: this.texto(this.pick(item, 'Condicion', 'condicion', 'c')),
+            id_habilidad: toInt(pick(item, 'Id_habilidad', 'id_habilidad', 'id_h', 'ih', 'Id', 'id')),
+            rangos: toInt(pick(item, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'r')),
+            rangos_por_dg: Math.max(0, toInt(pick(item, 'Rangos_por_dg', 'rangos_por_dg'))),
+            id_extra: toInt(pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
+            se_considera_clasea: toBoolean(pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
+            condicion: this.texto(pick(item, 'Condicion', 'condicion', 'c')),
             se_suma: item?.['Se_suma'] === true,
             cada_niveles_de_clase: toInt(item?.['Cada_niveles_de_clase']),
-            busqueda: this.texto(this.pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
-            extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
+            busqueda: this.texto(pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
+            extraBusqueda: this.texto(pick(item, 'Extra', 'extra', 'x')),
         }));
         return rows.length > 0 ? rows : [this.crearHabilidadBaseRow()];
     }
@@ -1436,12 +1436,12 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarHabilidadesCustom(racial: RacialDetalle): HabilidadCustomRow[] {
         const rows = (racial?.Habilidades?.Custom ?? []).map((item) => ({
             uid: this.uid(),
-            id_habilidad: toInt(this.pick(item, 'Id_habilidad', 'id_habilidad', 'id_h', 'ih', 'Id', 'id')),
-            rangos: toInt(this.pick(item, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'r')),
-            id_extra: toInt(this.pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
-            se_considera_clasea: toBoolean(this.pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
-            busqueda: this.texto(this.pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
-            extraBusqueda: this.texto(this.pick(item, 'Extra', 'extra', 'x')),
+            id_habilidad: toInt(pick(item, 'Id_habilidad', 'id_habilidad', 'id_h', 'ih', 'Id', 'id')),
+            rangos: toInt(pick(item, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'r')),
+            id_extra: toInt(pick(item, 'Id_extra', 'id_extra', 'i_ex', 'ie'), ID_EXTRA_HABILIDAD_SIN_EXTRA),
+            se_considera_clasea: toBoolean(pick(item, 'Se_considera_clasea', 'se_considera_clasea', 'Clasea', 'clasea', 'sc')),
+            busqueda: this.texto(pick(item, 'Habilidad', 'habilidad', 'Nombre', 'nombre', 'n')),
+            extraBusqueda: this.texto(pick(item, 'Extra', 'extra', 'x')),
         }));
         return rows.length > 0 ? rows : [this.crearHabilidadCustomRow()];
     }
@@ -1449,8 +1449,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarCaracteristicas(racial: RacialDetalle): CaracteristicaRow[] {
         const rows = (racial?.Caracteristicas ?? []).map((item) => ({
             uid: this.uid(),
-            id_caracteristica: toInt(this.pick(item, 'Id_caracteristica', 'id_caracteristica', 'Id', 'id')),
-            cantidad: toInt(this.pick(item, 'Cantidad', 'cantidad', 'c')),
+            id_caracteristica: toInt(pick(item, 'Id_caracteristica', 'id_caracteristica', 'Id', 'id')),
+            cantidad: toInt(pick(item, 'Cantidad', 'cantidad', 'c')),
         }));
         return rows.length > 0 ? rows : [this.crearCaracteristicaRow()];
     }
@@ -1458,9 +1458,9 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarSalvaciones(racial: RacialDetalle): SalvacionRow[] {
         const rows = (racial?.Salvaciones ?? []).map((item) => ({
             uid: this.uid(),
-            id_salvacion: toInt(this.pick(item, 'Id_salvacion', 'id_salvacion', 'Id', 'id')),
-            cantidad: toInt(this.pick(item, 'Cantidad', 'cantidad', 'c')),
-            condicion: this.texto(this.pick(item, 'Condicion', 'condicion', 'd')),
+            id_salvacion: toInt(pick(item, 'Id_salvacion', 'id_salvacion', 'Id', 'id')),
+            cantidad: toInt(pick(item, 'Cantidad', 'cantidad', 'c')),
+            condicion: this.texto(pick(item, 'Condicion', 'condicion', 'd')),
         }));
         return rows.length > 0 ? rows : [this.crearSalvacionRow()];
     }
@@ -1468,10 +1468,10 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarSortilegas(racial: RacialDetalle): SortilegaRow[] {
         const rows = (racial?.Sortilegas ?? []).map((item) => ({
             uid: this.uid(),
-            id_conjuro: toInt(item?.Conjuro?.Id ?? this.pick(item, 'Id_conjuro', 'id_conjuro', 'Id', 'id')),
-            nivel_lanzador: this.texto(this.pick(item, 'Nivel_lanzador', 'nivel_lanzador', 'nl'), NIVEL_LANZADOR_INICIAL),
-            usos_diarios: this.texto(this.pick(item, 'Usos_diarios', 'usos_diarios', 'ud'), USOS_SORTILEGA_INICIALES),
-            busqueda: this.texto(item?.Conjuro?.Nombre ?? this.pick(item, 'Conjuro', 'conjuro', 'Nombre', 'nombre')),
+            id_conjuro: toInt(item?.Conjuro?.Id ?? pick(item, 'Id_conjuro', 'id_conjuro', 'Id', 'id')),
+            nivel_lanzador: this.texto(pick(item, 'Nivel_lanzador', 'nivel_lanzador', 'nl'), NIVEL_LANZADOR_INICIAL),
+            usos_diarios: this.texto(pick(item, 'Usos_diarios', 'usos_diarios', 'ud'), USOS_SORTILEGA_INICIALES),
+            busqueda: this.texto(item?.Conjuro?.Nombre ?? pick(item, 'Conjuro', 'conjuro', 'Nombre', 'nombre')),
         }));
         return rows.length > 0 ? rows : [this.crearSortilegaRow()];
     }
@@ -1479,7 +1479,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
     private hidratarAtaques(racial: RacialDetalle): AtaqueRow[] {
         const rows = (racial?.Ataques ?? []).map((item) => ({
             uid: this.uid(),
-            descripcion: this.texto(this.pick(item, 'Descripcion', 'descripcion', 'd')),
+            descripcion: this.texto(pick(item, 'Descripcion', 'descripcion', 'd')),
         }));
         return rows.length > 0 ? rows : [this.crearAtaqueRow()];
     }
@@ -1489,7 +1489,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         const seleccionados = new Set<RacialPrerequisiteType>();
 
         (racial?.Prerrequisitos?.raza ?? []).forEach((item) => {
-            const idRaza = toInt(this.pick(item, 'Id_raza', 'id_raza', 'Id', 'id'));
+            const idRaza = toInt(pick(item, 'Id_raza', 'id_raza', 'Id', 'id'));
             if (idRaza <= 0)
                 return;
             seleccionados.add('raza');
@@ -1498,7 +1498,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 tipo: 'raza',
                 id: idRaza,
                 valor: 1,
-                opcional: toInt(this.pick(item, 'Opcional', 'opcional', 'o')),
+                opcional: toInt(pick(item, 'Opcional', 'opcional', 'o')),
                 id_extra: null,
                 repetido: 1,
                 requiere_extra: false,
@@ -1507,8 +1507,8 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
         });
 
         (racial?.Prerrequisitos?.caracteristica ?? []).forEach((item) => {
-            const idCaracteristica = toInt(this.pick(item, 'Id_caracteristica', 'id_caracteristica', 'Id', 'id'));
-            const cantidad = toInt(this.pick(item, 'Cantidad', 'cantidad', 'c'));
+            const idCaracteristica = toInt(pick(item, 'Id_caracteristica', 'id_caracteristica', 'Id', 'id'));
+            const cantidad = toInt(pick(item, 'Cantidad', 'cantidad', 'c'));
             if (idCaracteristica <= 0 || cantidad <= 0)
                 return;
             seleccionados.add('caracteristica');
@@ -1517,7 +1517,7 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
                 tipo: 'caracteristica',
                 id: idCaracteristica,
                 valor: cantidad,
-                opcional: toInt(this.pick(item, 'Opcional', 'opcional', 'o')),
+                opcional: toInt(pick(item, 'Opcional', 'opcional', 'o')),
                 id_extra: null,
                 repetido: 1,
                 requiere_extra: false,
@@ -1628,16 +1628,6 @@ export class NuevaRacialComponent implements OnInit, OnDestroy, OnChanges, Edito
 
     private ordenarHabilidades(items: HabilidadBasicaDetalle[]): HabilidadBasicaDetalle[] {
         return [...items].sort(porNombre);
-    }
-
-    private pick(source: any, ...keys: string[]): any {
-        if (!source || typeof source !== 'object')
-            return undefined;
-        for (const key of keys) {
-            if (Object.prototype.hasOwnProperty.call(source, key))
-                return source[key];
-        }
-        return undefined;
     }
 
     private texto(value: unknown, fallback: string = ''): string {

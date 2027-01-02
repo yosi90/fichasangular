@@ -149,13 +149,16 @@ export function nivelesComoClaseEspecialNivel(especialNivel: ClaseEspecialNivel 
     return leerNivelesComoClase(especialDelNivel(especialNivel)?.['Niveles_como_clase']);
 }
 
+/** Los ids de los especiales que da la tabla de una clase, uno por cada vez que sale. */
+function idsDeLaTabla(clase: Clase | null | undefined): number[] {
+    return (clase?.Desglose_niveles ?? []).flatMap((nivel) => (nivel?.Especiales ?? []).map((especialNivel) => toInt(especialDelNivel(especialNivel)?.['Id'])));
+}
+
 /** Las clases que dan cada especial en su tabla, por su id y en orden alfabético. */
 export function clasesPorAptitud(clases: Clase[] | null | undefined): Map<number, { id: number; nombre: string; }[]> {
     const porAptitud = new Map<number, { id: number; nombre: string; }[]>();
     for (const clase of [...(clases ?? [])].filter((una) => toInt(una?.Id) > 0).sort(porNombre)) {
-        const suyas = new Set((clase.Desglose_niveles ?? []).flatMap((nivel) => (nivel?.Especiales ?? [])
-            .map((especialNivel) => toInt(especialDelNivel(especialNivel)?.['Id']))));
-        for (const id of suyas)
+        for (const id of new Set(idsDeLaTabla(clase)))
             if (id > 0)
                 porAptitud.set(id, [...(porAptitud.get(id) ?? []), { id: toInt(clase.Id), nombre: clase.Nombre }]);
     }
@@ -165,8 +168,7 @@ export function clasesPorAptitud(clases: Clase[] | null | undefined): Map<number
 /** Los ids de las clases del catálogo que dan en su tabla el especial `idEspecial`. */
 export function clasesQueDanLaAptitud(clases: Clase[] | null | undefined, idEspecial: number): number[] {
     return (clases ?? [])
-        .filter((clase) => (clase?.Desglose_niveles ?? []).some((nivel) => (nivel?.Especiales ?? [])
-            .some((especialNivel) => toInt(especialDelNivel(especialNivel)?.['Id']) === idEspecial)))
+        .filter((clase) => idsDeLaTabla(clase).includes(idEspecial))
         .map((clase) => toInt(clase?.Id));
 }
 

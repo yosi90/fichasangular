@@ -196,10 +196,6 @@ export function esClaseCompatibleConRestringida(
         && ((familia?.Arcanos === true && otra.Conjuros?.Arcanos === true) || (familia?.Divinos === true && otra.Conjuros?.Divinos === true)));
 }
 
-function parseNumber(entry: Record<string, any>, keys: string[]): number {
-    return toNumber(pick(entry, ...keys), Number.NaN);
-}
-
 function buildEvaluacionRaza(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const razaId = primerIdPositivo(entry, ["Id_raza", "id_raza", "IdRaza", "idRaza"]);
@@ -523,7 +519,7 @@ function buildEvaluacionCompetenciaArmas(entry: Record<string, any>, ctx: ClaseE
 
 function buildEvaluacionDg(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = parseNumber(entry, ["Cantidad", "cantidad", "Valor", "valor", "c"]);
+    const requerido = toNumber(pick(entry, "Cantidad", "cantidad", "Valor", "valor", "c"), Number.NaN);
     const actual = Math.max(0, toInt(ctx.dgTotal));
     const evaluable = Number.isFinite(requerido);
     const cumple = evaluable ? actual >= requerido : false;
@@ -550,7 +546,7 @@ function buildEvaluacionNumeroMinimo(
     razonUnknown: string
 ): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = parseNumber(entry, ["Nivel", "nivel", "Cantidad", "cantidad", "Valor", "valor", "c"]);
+    const requerido = toNumber(pick(entry, "Nivel", "nivel", "Cantidad", "cantidad", "Valor", "valor", "c"), Number.NaN);
     const evaluable = Number.isFinite(requerido);
     const cumple = evaluable ? actual >= requerido : false;
     return {

@@ -494,15 +494,19 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return this.conjurosCatalogo
             .map((conjuro) => ({ conjuro, nivel: (conjuro.Nivel_clase ?? []).find((n) => toInt(n?.Id_clase) === libro.clase.Id)?.Nivel }))
             .filter((item): item is { conjuro: Conjuro; nivel: number; } => item.nivel !== undefined && item.nivel !== null)
-            .filter((item) => (!this.soloOficial || item.conjuro.Oficial) && this.manuales?.ofrece(item.conjuro) !== false)
-            .filter((item) => !conjuroVetado(item.conjuro, lanzador))
-            .filter((item) => normalizarTexto(item.conjuro.Nombre ?? '', true).includes(busqueda))
+            .filter((item) => this.seOfrece(item.conjuro, busqueda) && !conjuroVetado(item.conjuro, lanzador))
             .sort((a, b) => a.nivel - b.nivel || `${a.conjuro.Nombre}`.localeCompare(`${b.conjuro.Nombre}`, 'es'))
             .slice(0, MAXIMO_CONJUROS_LISTA)
             .map((item) => ({
                 ...item,
                 precio: precioCopiaLibro(item.nivel, nivelLanzadorMinimo(libro.clase, item.nivel) ?? 1, item.conjuro.Coste_material, item.conjuro.Coste_px).total,
             }));
+    }
+
+    /** Si su campaña admite el conjuro (lo homebrew y sus manuales) y encaja con la búsqueda, ya normalizada. */
+    private seOfrece(conjuro: Conjuro, busqueda: string): boolean {
+        return (!this.soloOficial || conjuro.Oficial) && this.manuales?.ofrece(conjuro) !== false
+            && normalizarTexto(conjuro.Nombre ?? '', true).includes(busqueda);
     }
 
     /** Con qué magia puede desarrollar conjuros épicos; ninguna, sin la dote o sin los rangos que pide. */
@@ -516,8 +520,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         const suyos = new Set((this.pj?.ConjurosEpicos?.conjuros ?? []).map((conjuro) => conjuro.id));
         return (this.conjurosCatalogo ?? [])
             .filter((conjuro) => !!conjuro.Epico && !suyos.has(conjuro.Id) && (this.epicoTipo === 'divino' || !conjuro.Epico.Solo_divino))
-            .filter((conjuro) => (!this.soloOficial || conjuro.Oficial) && this.manuales?.ofrece(conjuro) !== false)
-            .filter((conjuro) => normalizarTexto(conjuro.Nombre ?? '', true).includes(busqueda))
+            .filter((conjuro) => this.seOfrece(conjuro, busqueda))
             .sort((a, b) => `${a.Nombre}`.localeCompare(`${b.Nombre}`, 'es'));
     }
 

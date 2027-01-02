@@ -1,6 +1,6 @@
 import { ClaseLanzadoraParaExtras, esDelTipoDeLanzador } from './dote-extras-de-criatura';
 import { existeCoincidenciaClaveEntidad, ClaveEntidadPrerrequisito, IdentidadPrerrequisitos } from './identidad-prerrequisitos';
-import { normalizarTexto, primerIdPositivo, primerTexto, toInt, toNumber } from './normalizacion';
+import { normalizarTexto, pick, primerIdPositivo, primerTexto, toInt, toNumber } from './normalizacion';
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { compararConLaFicha, RasgosDeLaFicha } from './prerrequisitos-de-ficha';
 import type { EvaluacionPrerrequisito, HabilidadParaPrerrequisitos } from './prerrequisitos-evaluacion';
@@ -47,11 +47,6 @@ export interface ContextoPrerrequisitosCompartidos {
     /** Los que ya tiene. */
     companeros?: readonly CompaneroParaPrerrequisitos[];
     tamanoId?: number | null;
-}
-
-function numeroDe(entry: Record<string, any>, ...claves: string[]): number {
-    const clave = claves.find((c) => Object.prototype.hasOwnProperty.call(entry, c));
-    return toNumber(clave ? entry[clave] : undefined);
 }
 
 /** Un prerrequisito que se tiene o no se tiene, sin nada que leer en su fila (`licantropo`, `poder_seleccionar_familiar`…). */
@@ -200,7 +195,7 @@ const FAMILIAS: Readonly<Record<string, Evaluador>> = {
         ...compararConLaFicha(entry, { ...ctx.rasgosDeFicha, habilidades: ctx.habilidades }, idExtra),
     }),
     lanzador_psionico: (entry, ctx) => {
-        const nivel = numeroDe(entry, 'Nivel', 'nivel', 'Cantidad', 'cantidad');
+        const nivel = toNumber(pick(entry, 'Nivel', 'nivel', 'Cantidad', 'cantidad'));
         return {
             grupoOpcional: grupoOpcionalPrerrequisito(entry),
             evaluable: nivel > 0,

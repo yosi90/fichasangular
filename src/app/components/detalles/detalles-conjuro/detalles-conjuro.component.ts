@@ -8,6 +8,7 @@ import { Id_nombre } from 'src/app/interfaces/genericas';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
+import { textoDias } from 'src/app/services/utils/comercio-texto';
 import { LineaCdEpica, lineasDeLaCd, textoRitual } from 'src/app/services/utils/conjuro-epico';
 import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -203,7 +204,7 @@ export class DetallesConjuroComponent {
             return [];
         return [
             { etiqueta: 'Coste', valor: textoPrecio(desarrollo.Po) },
-            { etiqueta: 'Tiempo', valor: `${formatoNumero(desarrollo.Dias)} ${desarrollo.Dias === 1 ? 'día' : 'días'}` },
+            { etiqueta: 'Tiempo', valor: textoDias(desarrollo.Dias) },
             { etiqueta: 'Experiencia', valor: `${formatoNumero(desarrollo.Px)} PX` },
         ];
     }

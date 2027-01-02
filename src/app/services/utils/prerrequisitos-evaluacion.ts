@@ -8,7 +8,7 @@ import { extraHabilidadElegido } from 'src/app/services/utils/habilidad-extra-vi
 import { sonDeLaMismaFamilia } from 'src/app/services/utils/habilidad-familia';
 import { esLaHabilidadDeLaRegla } from 'src/app/services/utils/habilidades-bonos';
 import { ClaveEntidadPrerrequisito, existeCoincidenciaClaveEntidad } from 'src/app/services/utils/identidad-prerrequisitos';
-import { mismoExtra, normalizarTexto, primerIdPositivo, primerTexto, toArray, toBoolean, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
+import { mismoExtra, normalizarTexto, pick, primerIdPositivo, primerTexto, toArray, toBoolean, toInt, toNumber, toNumberOrNull } from 'src/app/services/utils/normalizacion';
 import { alternativasDePrerrequisito, frasePrerrequisito, grupoOpcionalPrerrequisito, avisoQueConfirmaElMaster, avisoSinComprobar, razonNoCumple } from 'src/app/services/utils/prerrequisito-frase';
 
 // Lo común de evaluar los prerrequisitos contra el personaje (`dote-elegibilidad`, `clase-elegibilidad`,
@@ -532,9 +532,7 @@ export function compararNivelDeClase(
     const nombreNorm = normalizarTexto(['Clase', 'clase', 'Nombre', 'nombre']
         .map((clave) => `${pedido?.[clave] ?? ''}`.trim())
         .find((texto) => texto.length > 0) ?? '');
-    // La primera clave que trae, aunque venga vacía (como el `pick` de `dote-elegibilidad`).
-    const claveNivel = ['Nivel', 'nivel', 'Cantidad', 'cantidad'].find((clave) => Object.prototype.hasOwnProperty.call(pedido ?? {}, clave));
-    const nivel = toNumber(claveNivel ? pedido[claveNivel] : undefined);
+    const nivel = toNumber(pick(pedido, 'Nivel', 'nivel', 'Cantidad', 'cantidad'));
     const evaluable = (idClase > 0 || nombreNorm.length > 0) && nivel > 0;
     const cumple = evaluable && (nivelesClase ?? []).some((clase) => {
         const coincideClase = (idClase > 0 && toNumber(clase.id) === idClase)
@@ -607,9 +605,7 @@ function nombreHabilidadPedida(pedido: Record<string, any>): string {
 }
 
 function rangosPedidos(pedido: Record<string, any>): number {
-    const clave = ['Rangos', 'rangos', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c']
-        .find((item) => Object.prototype.hasOwnProperty.call(pedido ?? {}, item));
-    return clave ? toNumber(pedido[clave], Number.NaN) : Number.NaN;
+    return toNumber(pick(pedido, 'Rangos', 'rangos', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c'), Number.NaN);
 }
 
 /** Las especialidades concretas que pide (`Extras`, sin los comodines): Saber (arcano o religión) da las dos. */

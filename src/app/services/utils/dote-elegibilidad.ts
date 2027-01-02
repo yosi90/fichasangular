@@ -184,12 +184,6 @@ export interface DoteEvaluacionResultado {
     advertencias: string[];
 }
 
-function parseNumber(entry: Record<string, any>, keys: string[]): number {
-    const value = pick(entry, ...keys);
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : Number.NaN;
-}
-
 function normalizarClavePrerrequisito(key: string): string {
     return normalizarTexto(`${key ?? ''}`).replace(/\s+/g, '_');
 }
@@ -334,7 +328,7 @@ function buildEvaluacionDominio(entry: Record<string, any>, ctx: DoteEvaluacionC
 
 function buildEvaluacionDg(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = parseNumber(entry, ['Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
+    const requerido = toNumber(pick(entry, 'Cantidad', 'cantidad', 'Valor', 'valor', 'c'), Number.NaN);
     const actual = Math.max(0, toInt(ctx.dgTotal));
     const evaluable = Number.isFinite(requerido);
     return {
@@ -351,7 +345,7 @@ function buildEvaluacionNumeroMinimo(
     razonUnknown: string
 ): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'Nivel_lanzador']);
+    const requerido = toNumber(pick(entry, 'Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c', 'Nivel_lanzador'), Number.NaN);
     const evaluable = Number.isFinite(requerido);
     return {
         grupoOpcional,
@@ -367,7 +361,7 @@ function buildEvaluacionNumeroMaximo(
     razonUnknown: string
 ): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = parseNumber(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c']);
+    const requerido = toNumber(pick(entry, 'Nivel', 'nivel', 'Cantidad', 'cantidad', 'Valor', 'valor', 'c'), Number.NaN);
     const evaluable = Number.isFinite(requerido);
     return {
         grupoOpcional,

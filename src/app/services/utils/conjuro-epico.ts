@@ -1,7 +1,9 @@
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { ConjuroEpico, ParteConjuroEpico, RitualConjuroEpico } from 'src/app/interfaces/conjuro';
 import { ConjuroEpicoDesarrollado, ConjurosEpicosPersonaje, TipoMagiaEpica } from 'src/app/interfaces/personaje';
-import { formatoNumero, textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { textoDias } from 'src/app/services/utils/comercio-texto';
+import { formatoNumero, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { nombreConEspecialidad } from 'src/app/services/utils/habilidad-extra-visible';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 
@@ -72,7 +74,7 @@ export function tiposParaDesarrollar(epicos: ConjurosEpicosPersonaje | null | un
 export function filasDeEspaciosEpicos(epicos: ConjurosEpicosPersonaje): { nombre: string; valor: string; nota: string; }[] {
     const conEspacios = epicos.porSaber.filter((fila) => fila.espacios > 0);
     return (conEspacios.length > 0 ? conEspacios : epicos.porSaber).map((fila) => ({
-        nombre: `Saber (${fila.saber.nombre.toLocaleLowerCase('es')})`,
+        nombre: nombreConEspecialidad('Saber', fila.saber.nombre),
         valor: fila.espacios > 0 ? `${fila.espacios} al día` : '—',
         nota: fila.falta === 'rangos' ? 'Le faltan rangos'
             : fila.falta === 'conjuros' ? `No lanza conjuros ${fila.tipo}s del nivel que hace falta`
@@ -92,7 +94,7 @@ export function notaDelConjuroEpico(conjuro: ConjuroEpicoDesarrollado): string {
 
 /** Lo que cuesta desarrollarlo: «243.000 po, 9.720 PX y 5 días». */
 export function textoDelDesarrollo({ Po, Px, Dias }: ConjuroEpico['Desarrollo']): string {
-    return unirLista([`${formatoNumero(Po)} po`, `${formatoPx(Px)} PX`, `${formatoNumero(Dias)} ${Dias === 1 ? 'día' : 'días'}`], 'y');
+    return unirLista([textoPrecio(Po), `${formatoPx(Px)} PX`, textoDias(Dias)], 'y');
 }
 
 function leerNombre(raw: any): string | null {
