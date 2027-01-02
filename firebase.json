@@ -31,6 +31,15 @@
         ]
       },
       {
+        "regex": "^/(?:.*/)?(?:[^./]*|index\\.html|incrustado\\.html)$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "/incrustado/nuevo-personaje",
         "headers": [
           {
