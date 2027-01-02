@@ -67,6 +67,7 @@ export type PrerequisiteType =
     | 'lanzador_psionico'
     | 'lanzar_conjuros_arcanos_nivel'
     | 'lanzar_conjuros_divinos_nivel'
+    | 'lanzar_nivel_maximo'
     | 'limite_tipo_dote'
     | 'nivel'
     | 'nivel_de_clase'

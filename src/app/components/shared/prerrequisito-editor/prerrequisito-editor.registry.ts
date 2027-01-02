@@ -451,6 +451,15 @@ export const PREREQUISITE_EDITOR_DEFINITIONS: PrerequisiteEditorDefinition[] = [
             },
         ],
     }),
+    // Lanzar ya el nivel más alto de la tabla de una clase (Capacidad de conjuros mejorada); solo lo piden las dotes.
+    definition('lanzar_nivel_maximo', 'fields-only', {
+        fields: [
+            {
+                clave: 'Tipo', etiqueta: 'De una clase de conjuros', tipo: 'opciones', inicial: 'cualquiera',
+                opciones: [{ valor: 'cualquiera', nombre: 'Arcanos o divinos' }, ...TIPOS_DE_MAGIA, { valor: 'psionico', nombre: 'Poderes psiónicos' }],
+            },
+        ],
+    }),
     definition('conjuros_escuela', 'catalog-plus-value', {
         requiredCatalogs: ['escuelas'],
         catalogLabel: 'Escuela',

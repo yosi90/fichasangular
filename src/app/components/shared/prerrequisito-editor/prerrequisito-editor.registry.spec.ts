@@ -55,6 +55,7 @@ describe('prerrequisito-editor.registry', () => {
             expect(vuelta('conjuros', { ...conjuros, Opcional: 3, Frase: 'x' })).toEqual({ ...conjuros, Escuelas: [{ Id: 2 }], Opcional: 3 });
             expect(vuelta('competencia_armas', { Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 })).toEqual({ Id_grupo_arma: 2, Id_grupo_arma2: 3, Cantidad: 4 });
             expect(vuelta('forma_de_lanzar', { Forma: 'espontanea', Tipo: 'arcano' })).toEqual({ Forma: 'espontanea', Tipo: 'arcano' });
+            expect(vuelta('lanzar_nivel_maximo', { Tipo: 'psionico', Opcional: 0, Frase: 'x' })).toEqual({ Tipo: 'psionico' });
             expect(vuelta('enemigo_predilecto', { Id_enemigo: 6 })).toEqual(jasmine.objectContaining({ Id_enemigo: 6 }));
             expect(vuelta('tipo_dote', { Id_tipo_dote: 3, Id_tipo_dote2: 5, Cantidad: 3 })).toEqual(jasmine.objectContaining({ Id_tipo: 3, Id_tipo_dote2: 5, Cantidad: 3 }));
             expect(vuelta('poder_seleccionar_companero', { Condicion: 'montable' })).toEqual(jasmine.objectContaining({ Condicion: 'montable' }));
@@ -78,6 +79,8 @@ describe('prerrequisito-editor.registry', () => {
             };
             expect(completa('forma_de_lanzar', {})).toBeFalse();
             expect(completa('forma_de_lanzar', { Forma: 'preparada' })).toBeTrue();
+            expect(completa('lanzar_nivel_maximo', {})).toBeTrue();
+            expect(completa('lanzar_nivel_maximo', { Tipo: null })).toBeFalse();
             expect(completa('competencia_armas', {})).toBeFalse();
             expect(completa('competencia_armas', { Id_grupo_arma: 2 })).toBeTrue();
             expect(completa('conjuros', {})).toBeTrue();

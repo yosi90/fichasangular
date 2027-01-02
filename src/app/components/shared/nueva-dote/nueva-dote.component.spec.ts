@@ -780,6 +780,30 @@ describe('NuevaDoteComponent', () => {
             expect(payload.grados_especial).toEqual([]);
         });
 
+        it('un punto de golpe por cada tantos DG es una fila, y quitarla manda el 0 (la API lo conservaría)', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({ ...get, Modificadores: { Pg_por_dg_divisor: 2 } });
+            expect(component.modificadoresEditor).toEqual([{ key: 'pg_por_dg_divisor', value: 2 }]);
+            expect(component.edicion.hayCambios).toBeFalse();
+            const divisor = () => (component as any).buildPayload().modificadores.pg_por_dg_divisor;
+            expect(divisor()).toBe(2);
+            component.onModificadorChange(0, { key: 'pg_a', value: 3 });
+            expect(divisor()).toBe(0);
+        });
+
+        it('sin un punto de golpe por cada tantos DG ni antes ni ahora, no se manda', async () => {
+            await abrir(IDA_Y_VUELTA.dotes[0].get);
+            expect('pg_por_dg_divisor' in (component as any).buildPayload().modificadores).toBeFalse();
+        });
+
+        it('«Lanzar conjuros del nivel máximo de una clase» es una fila que se cambia, no un requisito que se conserva', async () => {
+            const get = IDA_Y_VUELTA.dotes[0].get;
+            await abrir({ ...get, Prerrequisitos: { lanzar_nivel_maximo: [{ Tipo: 'arcano', Opcional: 0, Frase: 'x' }] } });
+            expect(component.prerrequisitosConservados).toEqual([]);
+            expect(component.edicion.hayCambios).toBeFalse();
+            expect((component as any).buildPayload().prerrequisitos.lanzar_nivel_maximo).toEqual([{ Tipo: 'arcano' }]);
+        });
+
         it('los puntos de poder van en sus campos, sin filas de modificador, y se quitan con un 0', async () => {
             const get = IDA_Y_VUELTA.dotes[0].get;
             await abrir({ ...get, Modificadores: { ...(get.Modificadores ?? {}), Puntos_poder: 2, Puntos_poder_crece: 1, Puntos_poder_por_dote: 0, Puntos_poder_id_tipo_dote: 0 } });
@@ -846,7 +870,7 @@ describe('NuevaDoteComponent', () => {
 
     it('los modificadores usan las claves del alta de la API (`modificadores` de POST /dotes/add)', () => {
         expect(component.modificadoresCatalogo.map((item) => item.key)).toEqual([
-            'pg_a_n', 'pg_a', 'caracteristica', 'habilidad', 'fuerza', 'destreza', 'constitucion', 'inteligencia', 'sabiduria',
+            'pg_a_n', 'pg_a', 'pg_por_dg_divisor', 'caracteristica', 'habilidad', 'fuerza', 'destreza', 'constitucion', 'inteligencia', 'sabiduria',
             'carisma', 'ca', 'toque', 'desprevenido', 'arm_nat', 'ata_base', 'ataque', 'ataque_arma', 'dano_arma',
             'resistencia_conjuros', 'presa', 'iniciativa', 'fortaleza', 'reflejos',
             'voluntad', 'espacio', 'alcance', 'correr', 'nadar', 'volar', 'trepar', 'excavar',

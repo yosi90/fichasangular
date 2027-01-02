@@ -276,6 +276,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     readonly modificadoresCatalogo: ModificadorCatalogoItem[] = [
         { key: 'pg_a_n', label: 'Puntos de golpe adicionales por nivel' },
         { key: 'pg_a', label: 'Puntos de golpe adicionales 1 vez' },
+        // El valor es cada cuántos DG da uno (Chakra del corazón abierto, 2).
+        { key: 'pg_por_dg_divisor', label: 'Un punto de golpe por cada tantos DG' },
         { key: 'caracteristica', label: 'Característica a elegir' },
         { key: 'habilidad', label: 'Puntos extra en una habilidad' },
         { key: 'fuerza', label: 'Fuerza' },
@@ -341,6 +343,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
     private teniaReduccionDano = false;
     /** Si la dote que se edita ya dejaba de sumar con armadura: se manda aunque vuelva a 0, para quitarlo. */
     private teniaPierdeArmadura = false;
+    /** Si la dote que se edita ya daba un PG por cada tantos DG: se manda aunque se quite, porque la API lo conserva. */
+    private teniaPgPorDg = false;
     /** Si la dote que se edita ya daba puntos de poder: se mandan aunque vuelvan a 0, para quitarlos. */
     private teniaPuntosPoder = false;
     /** Si la dote que se edita ya tenía tope de veces (`Repetible_maximo`): se manda `null` para quitarlo. */
@@ -1634,6 +1638,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.modificadoresEditor = modificadoresDeDote(dote);
         this.teniaReduccionDano = `${dote?.Modificadores?.Reduccion_dano ?? ''}`.trim().length > 0;
         this.teniaPierdeArmadura = toInt(dote?.Modificadores?.Pierde_armadura) > 0;
+        this.teniaPgPorDg = toInt(dote?.Modificadores?.['Pg_por_dg_divisor']) > 0;
         this.teniaPuntosPoder = toInt(dote?.Modificadores?.Puntos_poder) > 0 || toInt(dote?.Modificadores?.Puntos_poder_por_dote) > 0;
         this.gradosEspecialEditor = gradosEspecialDeDote(dote);
         this.teniaGradosEspecial = this.gradosEspecialEditor.length > 0;
@@ -1733,6 +1738,7 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
         this.modificadoresEditor = [];
         this.teniaReduccionDano = false;
         this.teniaPierdeArmadura = false;
+        this.teniaPgPorDg = false;
         this.teniaPuntosPoder = false;
         this.teniaRepetibleMaximo = false;
         this.gradosEspecialEditor = [];
@@ -2150,6 +2156,8 @@ export class NuevaDoteComponent implements OnInit, OnDestroy, OnChanges, EditorD
             if (valor !== 0)
                 out[item.key] = (out[item.key] ?? 0) + valor;
         });
+        if (this.teniaPgPorDg)
+            out['pg_por_dg_divisor'] ??= 0;
         // Con qué armadura deja de sumar a la velocidad: sin marca ni antes ni ahora, no se manda.
         const pierdeArmadura = toInt(this.form.controls.pierde_armadura.value, 0);
         const conArmadura: Record<string, number> = {
