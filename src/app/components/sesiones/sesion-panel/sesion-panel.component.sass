@@ -96,6 +96,31 @@
     input, select, textarea
         width: 100%
 
+// En una fila, los 240 px son de ancho; suelto en el formulario, que va en columna, serían de alto.
+.sesion__formulario > .sesion__campo--ancho
+    flex: none
+
+// La casilla, delante de su texto.
+.sesion__campo:has(> input[type="checkbox"])
+    flex-direction: row-reverse
+    justify-content: flex-end
+    align-items: center
+    gap: 8px
+    min-height: 44px
+    font-size: 14px
+    color: $ficha-texto
+    cursor: pointer
+
+    input
+        flex: none
+        width: 20px
+        min-height: 20px
+        height: 20px
+        margin: 0
+        padding: 0
+        accent-color: $active
+        color-scheme: inherit
+
 .sesion__cifras
     display: flex
     flex-direction: column
@@ -246,6 +271,7 @@
 .sesion__conjuro
     display: flex
     justify-content: space-between
+    align-items: center
     gap: 12px
     width: 100%
     min-height: 44px
