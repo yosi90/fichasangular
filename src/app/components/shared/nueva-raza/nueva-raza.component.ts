@@ -776,7 +776,7 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
             this.edicion.cargarSiHaceFalta();
     }
 
-    /** Las pestañas preguntan antes de cerrar «Modificar»: los raciales por completar y los cambios sin guardar. */
+    /** Las pestañas preguntan antes de cerrar el alta o «Modificar»: los raciales por completar y los cambios sin guardar. */
     async confirmarSalidaSiHayCambios(): Promise<boolean> {
         if (!(await this.confirmarSalidaConRacialesPendientes()))
             return false;

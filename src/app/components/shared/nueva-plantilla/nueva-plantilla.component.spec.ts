@@ -299,6 +299,16 @@ describe('NuevaPlantillaComponent', () => {
             expect(component.notaPie).toBe('1 cambio: Rasgos de su tipo que no tiene');
         });
 
+        it('«Añade DG de otra criatura» no viaja, pero quitarlo también es un cambio; la misma entrada no se vuelve a leer', async () => {
+            component.edicion.cargarSiHaceFalta();
+            expect(plantillaSvc.getPlantillaFresca).toHaveBeenCalledTimes(1);
+            component.form.controls.con_dg_lic.setValue(false);
+            swal.and.resolveTo({ isConfirmed: false } as any);
+            expect(await component.confirmarSalidaSiHayCambios()).toBeFalse();
+            component.descartar();
+            expect(await component.confirmarSalidaSiHayCambios()).toBeTrue();
+        });
+
         it('sin cambios no guarda', async () => {
             await component.guardar();
             expect(plantillaSvc.actualizarPlantilla).not.toHaveBeenCalled();

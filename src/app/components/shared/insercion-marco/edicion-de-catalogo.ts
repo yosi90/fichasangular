@@ -32,7 +32,7 @@ export interface OpcionesEdicionDeCatalogo<T> {
  * Cómo estaba un alta cuando se empezó a tocar, para saber si se pierde algo al cerrarla. Se toma al primer toque y no al
  * abrirla: hasta entonces, los catálogos que van llegando ponen sus valores por defecto.
  */
-export class PartidaDelAlta {
+class PartidaDelAlta {
     private inicial: string | null = null;
 
     constructor(private readonly foto: () => string) { }

@@ -33,8 +33,6 @@ import {
     CARACTERISTICAS_PLANTILLA,
     FilaDotePlantilla,
     FilaHabilidadPlantilla,
-    FilaRasgoPlantilla,
-    FilaSortilegaPlantilla,
     ListasPlantilla,
     PASOS_PLANTILLA,
     PlantillaFormularioValor,
@@ -52,9 +50,9 @@ import {
     valorPlantillaNueva,
 } from 'src/app/services/utils/plantilla-formulario';
 import { GrupoPrerrequisitos, agruparPrerrequisitos, nombreTipoPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
-import { ModoInsercion, confirmarCierreConCambios, detalleDeManual } from '../insercion-marco/insercion-marco.component';
-import { avisarGuardado, avisarSinPermisos, textoSinPermisos } from '../insercion-marco/avisos-insercion';
-import { cargadorDeCatalogos, PartidaDelAlta } from '../insercion-marco/edicion-de-catalogo';
+import { ModoInsercion, detalleDeManual } from '../insercion-marco/insercion-marco.component';
+import { avisarGuardado, avisarSinPermisos } from '../insercion-marco/avisos-insercion';
+import { EdicionDeCatalogo, cargadorDeCatalogos } from '../insercion-marco/edicion-de-catalogo';
 import { PLANTILLA } from 'src/app/services/utils/nombres-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { ErrorDeCampo, ErroresDeFormulario, entero } from '../insercion-marco/errores-de-formulario';
@@ -179,8 +177,17 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     // Modificar
     plantillaCargada: Plantilla | null = null;
     private cuerpoInicial: PlantillaCreateRequest | null = null;
-    /** Cómo estaba el alta al empezar a tocarla. */
-    readonly edicion = new PartidaDelAlta(() => JSON.stringify(this.cuerpoActual()));
+    readonly edicion = new EdicionDeCatalogo<Plantilla>({
+        nombre: PLANTILLA,
+        modo: () => this.modo,
+        id: () => this.idPlantilla,
+        obtener: (id) => this.plantillaSvc.getPlantillaFresca(id),
+        hidratar: (plantilla) => this.hidratar(plantilla),
+        // `con_dg_lic` no viaja en el cuerpo.
+        foto: () => JSON.stringify([this.cuerpoActual(), this.form.controls.con_dg_lic.value]),
+        destruir$: this.destroy$,
+        alFallar: (error) => this.errores.global = mensajeDeError(error, 'No se ha podido cargar la plantilla.'),
+    });
     private conDgLicInicial = false;
     /** Las frases de la API de los requisitos tal como llegaron, por `uid` (con la firma de la fila). */
     private frasesApi = new Map<string, string>();
@@ -191,7 +198,6 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
 
     // Estado
     guardando = false;
-    cargandoEdicion = false;
     puedeCrear = false;
     puedeActualizar = false;
     /** El error global (en el `bloque-error` del marco) y el del campo que la API dice que falla (de `CAMPOS_PLANTILLA`). */
@@ -248,13 +254,13 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.userSvc.isLoggedIn$.pipe(takeUntil(this.destroy$)).subscribe(() => this.actualizarPermisos());
         this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => this.alCambiar());
         this.cargarCatalogos();
-        this.cargarEdicionSiAplica();
+        this.edicion.cargarSiHaceFalta();
         this.alCambiar();
     }
 
     ngOnChanges(cambios: SimpleChanges): void {
         if ((cambios['modo'] || cambios['idPlantilla']) && !cambios['modo']?.firstChange && !cambios['idPlantilla']?.firstChange)
-            this.cargarEdicionSiAplica();
+            this.edicion.cargarSiHaceFalta();
     }
 
     ngOnDestroy(): void {
@@ -279,9 +285,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     }
 
     get avisoPermisos(): string {
-        if (this.cargandoEdicion || this.puedeGuardar)
-            return '';
-        return textoSinPermisos(PLANTILLA, this.esEdicion);
+        return this.edicion.avisoPermisos(this.puedeGuardar);
     }
 
     /**
@@ -296,11 +300,11 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     }
 
     get textoAccion(): string {
-        return this.esEdicion ? 'Guardar cambios' : 'Crear plantilla';
+        return this.edicion.textoAccion(false);
     }
 
     get textoGuardando(): string {
-        return this.esEdicion ? 'Guardando cambios…' : 'Creando plantilla…';
+        return this.edicion.textoAccion(true);
     }
 
     /** En modificar: «Modificar · Plantilla · <manual, p. N>»; en crear, el marco pone «Paso N de 5». */
@@ -314,11 +318,11 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
 
     /** La nota del pie: en modificar, «N cambios: Nombre, Tamaño…»; con un error de la API, su paso. */
     get notaPie(): string {
-        return !this.esEdicion || this.cargandoEdicion ? '' : notaDeCambios(this.cambios, CAMPOS_PLANTILLA);
+        return !this.esEdicion || this.edicion.cargando ? '' : notaDeCambios(this.cambios, CAMPOS_PLANTILLA);
     }
 
     get accionDesactivada(): boolean {
-        return this.cargandoEdicion || (this.esEdicion && !this.hayCambios);
+        return this.edicion.cargando || (this.esEdicion && !this.hayCambios);
     }
 
     // Campos
@@ -545,10 +549,8 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
             this.hidratar(this.plantillaCargada);
     }
 
-    async confirmarSalidaSiHayCambios(): Promise<boolean> {
-        if (!(this.esEdicion ? this.hayCambios : this.edicion.hayCambios))
-            return true;
-        return confirmarCierreConCambios('de la plantilla');
+    confirmarSalidaSiHayCambios(): Promise<boolean> {
+        return this.edicion.confirmarSalida();
     }
 
     /** El cuerpo del alta (y del `PUT`) con lo que hay ahora en el formulario. */
@@ -645,23 +647,6 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         }
     }
 
-    private cargarEdicionSiAplica(): void {
-        const id = toInt(this.idPlantilla);
-        if (!this.esEdicion || id <= 0)
-            return;
-        this.cargandoEdicion = true;
-        this.plantillaSvc.getPlantillaFresca(id).pipe(take(1), takeUntil(this.destroy$)).subscribe({
-            next: (plantilla) => {
-                this.cargandoEdicion = false;
-                this.hidratar(plantilla);
-            },
-            error: (error) => {
-                this.cargandoEdicion = false;
-                this.errores.global = mensajeDeError(error, 'No se ha podido cargar la plantilla.');
-            },
-        });
-    }
-
     /** Rellena el formulario con una plantilla y la toma como punto de partida de los cambios. */
     hidratar(plantilla: Plantilla): void {
         this.plantillaCargada = plantilla;
@@ -676,6 +661,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.errores.limpiar();
         this.cuerpoInicial = this.cuerpoActual();
         this.conDgLicInicial = valor.con_dg_lic;
+        this.edicion.tomarPuntoDePartida();
         this.alCambiar();
     }
 

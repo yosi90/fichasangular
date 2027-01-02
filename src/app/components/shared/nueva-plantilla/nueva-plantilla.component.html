@@ -10,7 +10,7 @@
             [pasos]="pasos"
             [(pasoActual)]="pasoActual"
             [pasosConCambios]="pasosConCambios"
-            [cargando]="cargandoEdicion ? 'Cargando plantilla…' : ''"
+            [cargando]="edicion.textoCargando"
             [avisoPermisos]="avisoPermisos"
             [avisoBloqueo]="avisoGenerada"
             [error]="errorGlobal"
@@ -244,7 +244,7 @@
                     <section class="insercion-tarjeta" [class.insercion-tarjeta--cambiada]="cambiado('prerrequisitos')">
                         <div class="insercion-tarjeta__cabeza">
                             <h3 class="insercion-tarjeta__titulo">{{cambiado('prerrequisitos') ? 'Requisitos · cambiado' : 'Requisitos'}}</h3>
-                            <button type="button" mat-stroked-button [matMenuTriggerFor]="menuRequisitos" [disabled]="cargandoEdicion">
+                            <button type="button" mat-stroked-button [matMenuTriggerFor]="menuRequisitos" [disabled]="edicion.cargando">
                                 <mat-icon>add</mat-icon>
                                 Añadir requisito
                             </button>
@@ -258,7 +258,7 @@
                             [rows]="listas.prerrequisitos"
                             [catalogContext]="catalogContext"
                             [ensureCatalogs]="asegurarCatalogos"
-                            [disabled]="cargandoEdicion"
+                            [disabled]="edicion.cargando"
                             emptyMessage="Sin requisitos: se aplica a cualquier criatura. Añade los que pide el manual."
                             (selectedTypesChange)="alCambiarTiposRequisito($event)"
                             (rowsChange)="alCambiarRequisitos($event)">
@@ -399,7 +399,7 @@
                         </button>
                     </div>
                     <app-catalogo-buscador [etiqueta]="anadir" [anadir]="true" [opciones]="opcionesDe(clave)" [excluir]="idsDe(clave)"
-                        [deshabilitado]="cargandoEdicion" (elegir)="anadirRasgo(clave, $event)">
+                        [deshabilitado]="edicion.cargando" (elegir)="anadirRasgo(clave, $event)">
                     </app-catalogo-buscador>
                 </div>
             </section>

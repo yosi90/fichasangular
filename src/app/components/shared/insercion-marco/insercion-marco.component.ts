@@ -26,7 +26,7 @@ export function detalleDeManual(manual: { Nombre?: unknown; Pagina?: unknown; } 
 }
 
 /**
- * Antes de cerrar la pestaña de una modificación con cambios sin guardar, la misma pregunta en todas: `deQue` completa
+ * Antes de cerrar la pestaña de un alta o una modificación con cambios sin guardar, la misma pregunta en todas: `deQue` completa
  * «perderás los cambios …» («de la clase», «del idioma»). `true` si se puede cerrar.
  */
 export async function confirmarCierreConCambios(deQue: string): Promise<boolean> {
