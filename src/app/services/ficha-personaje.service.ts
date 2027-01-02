@@ -36,6 +36,7 @@ import {
     textoValorCaracteristica,
 } from 'src/app/services/utils/caracteristicas';
 import { camposPdfEquipo } from './utils/ficha-pdf-equipo';
+import { dejarTextosParaLaFuente } from './utils/ficha-pdf-texto';
 import { camposPdfTotales, caToqueYDesprevenidaSinDefensa, sumasDeLaPlantilla } from './utils/ficha-pdf-totales';
 import { limiteRangosHabilidad } from './utils/puntos-habilidad';
 import { tamanoQueCuenta } from './utils/tamano-efectivo';
@@ -314,6 +315,7 @@ export class FichaPersonajeService {
 
 
         // form.getCheckBox('agreed').check();
+        dejarTextosParaLaFuente(pdfDoc);
         const pdfBytes = await pdfDoc.save();
 
 
@@ -416,6 +418,7 @@ export class FichaPersonajeService {
             contador++;
         });
 
+        dejarTextosParaLaFuente(pdfDoc);
         const pdfBytes = await pdfDoc.save();
         // save to a file
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
@@ -441,6 +444,7 @@ export class FichaPersonajeService {
         this.trySetText(form, 'Conjuros', 'Listas mixtas');
         this.rellenarListasMonstruo(form, familiar);
 
+        dejarTextosParaLaFuente(pdfDoc);
         const pdfBytes = await pdfDoc.save();
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const i = Math.max(0, Math.trunc(Number(index) || 0));
@@ -458,6 +462,7 @@ export class FichaPersonajeService {
         this.trySetText(form, 'Conjuros', 'Listas mixtas');
         this.rellenarListasMonstruo(form, companero);
 
+        dejarTextosParaLaFuente(pdfDoc);
         const pdfBytes = await pdfDoc.save();
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const i = Math.max(0, Math.trunc(Number(index) || 0));

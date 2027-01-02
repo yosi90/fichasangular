@@ -362,6 +362,19 @@ describe('FichaPersonajeService', () => {
         expect(notas.replace(/\r\n/g, '\n')).toContain('Idiomas que no cabían: \n - Idioma 10\n - Idioma 11\n - Idioma 12');
     });
 
+    it('lo que la fuente de la hoja no tiene se escribe con su equivalente, y la hoja sale', async () => {
+        const pieza = crearEquipoFichaApi()['equipo'][2];
+        const form = await hojaDe({
+            n: 'Ōkami ★', equipo: [{ ...pieza, arma: { ...pieza.arma, ataques: [{ ...pieza.arma.ataques[0], uso: 'manoTorpe',
+                condicionales: { ataque: [{ bonificador: null, condicion: 'Al atacar solo con la mano torpe', origen: 'Mano torpe', tipo: 'penalizador', valor: -4 }], dano: [] } }] } }],
+        });
+
+        expect(form.getTextField('nombre').getText()).toBe('Okami ?');
+        const textos = form.getFields().map((campo) => (campo as { getText?: () => string | undefined; }).getText?.() ?? '').join('\n');
+        expect(textos).toContain('-4');
+        expect(textos).not.toContain('−');
+    });
+
     it('enseña el aviso de elementos no oficiales solo en un personaje homebrew', async () => {
         const oculto = (form: PDFForm) => form.getTextField('oficial').acroField.getWidgets()
             .every((widget) => (widget.getFlags() & AnnotationFlags.Hidden) !== 0);
