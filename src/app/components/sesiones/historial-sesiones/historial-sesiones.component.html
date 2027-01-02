@@ -16,7 +16,7 @@
             }
 
             @if (datos.decideLaFicha) {
-                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)"></app-cambios-pendientes>
+                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)" (suCuerpo)="recuperarSuCuerpo($event)"></app-cambios-pendientes>
             }
 
             @if (puedeApuntar) {
@@ -24,7 +24,7 @@
                 <div class="historial__nueva historial__modificar">
                     @if (vuelta && puedeAdquirirPlantilla) {
                         <app-volver-a-la-vida [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [decideLaFicha]="!!datos.decideLaFicha"
-                            [idConjuro]="vuelta.idConjuro" [causa]="vuelta.causa" [alTerminar]="alTerminarVuelta"></app-volver-a-la-vida>
+                            [idConjuro]="vuelta.idConjuro" [causa]="vuelta.causa" [cuerpo]="vuelta.cuerpo ?? null" [alTerminar]="alTerminarVuelta"></app-volver-a-la-vida>
                     } @else if (!datosAbiertos) {
                         <button type="button" mat-stroked-button class="historial__boton" (click)="datosAbiertos = true">
                             <mat-icon aria-hidden="true">edit</mat-icon>

@@ -5,18 +5,20 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { elegirPieza } from 'src/app/components/comercio/elegir-pieza';
-import { CambioPendiente, ConjuroVueltaALaVida, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
+import { CambioPendiente, ConjuroVueltaALaVida, CuerpoDeLaPartida, PLAZO_DEL_RESTABLECIMIENTO } from 'src/app/interfaces/sesiones';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
 import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
 import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
 
-/** Con qué conjuro vuelve a la vida (0, por elegir) y qué lo causó. */
+/** Con qué conjuro vuelve a la vida (0, por elegir), qué lo causó y, si ya ha vuelto jugando, con qué cuerpo. */
 export interface VueltaPedida {
     idConjuro: number;
     causa: string | null;
+    cuerpo?: CuerpoDeLaPartida | null;
 }
 
 /** La licantropía que le contagiaron jugando: la única plantilla que se le puede quitar. */
@@ -44,6 +46,8 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     @Input() plantillas: PlantillaQuitable[] = [];
     /** Ha vuelto en otro cuerpo: el historial abre «Volver a la vida» con ese conjuro. */
     @Output() readonly otroCuerpo = new EventEmitter<VueltaPedida>();
+    /** Ha recuperado el cuerpo de su raza, y qué lo causó: lo hace el historial, con su «Recuperar su cuerpo». */
+    @Output() readonly suCuerpo = new EventEmitter<string | null>();
 
     cambios: CambioPendiente[] = [];
     error = '';
@@ -86,8 +90,10 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     async aceptar(cambio: CambioPendiente): Promise<void> {
         // El botón sigue respondiendo apagado, para que se lea por qué (`disabledInteractive`).
-        if (!this.version)
+        if (this.porQueNo(cambio) || !this.version)
             return;
+        if (cambio.que === 'recupera_cuerpo')
+            return this.suCuerpo.emit(cambio.causa);
         if (cambio.que === 'recibe_objeto')
             return this.darElObjeto(cambio, this.version);
         if (!cambio.en)
@@ -99,13 +105,21 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         else if (cambio.que === 'sube_caracteristica')
             await this.subir(cambio, this.version);
         else if (this.enOtroCuerpo(cambio))
-            this.otroCuerpo.emit({ idConjuro: cambio.en.id, causa: cambio.causa });
+            this.otroCuerpo.emit({ idConjuro: cambio.en.id, causa: cambio.causa, cuerpo: cambio.cuerpo });
         else if (cambio.que === 'vuelve_a_la_vida')
             await this.quitarElNivel(cambio.en.nombre, cambio.causa, this.version);
         else if (cambio.que === 'recupera_nivel')
             await this.devolverElNivel(cambio.en.nombre, this.version);
-        else
+        else if (cambio.que === 'pierde_plantilla')
             await this.quitar(cambio.en, cambio.causa);
+    }
+
+    /** Por qué no se puede aceptar todavía; vacío si se puede. */
+    porQueNo(cambio: CambioPendiente): string {
+        if (!this.version)
+            return 'Abre antes una sesión: el cambio queda en ella';
+        // Con el mismo conjuro, la API acepta siempre el más viejo, y le daría el cuerpo de ese.
+        return cambio.cuerpo && this.cambios.find((c) => c.cuerpo && c.en?.id === cambio.en?.id) !== cambio ? 'Acepta antes la otra vuelta a la vida con ese conjuro' : '';
     }
 
     /** Lo que dice el botón de aceptarlo; nada si no hay nada que poner en la ficha. */
@@ -118,19 +132,24 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             case 'vuelve_a_la_vida': return this.enOtroCuerpo(cambio) ? 'Darle su nuevo cuerpo' : 'Quitarle el nivel';
             case 'recupera_nivel': return 'Restablecer el nivel';
             case 'recibe_objeto': return 'Elegir el objeto';
+            case 'recupera_cuerpo': return 'Devolverle su cuerpo';
             default: return '';
         }
     }
 
     private enOtroCuerpo(cambio: CambioPendiente): boolean {
-        return cambio.que === 'vuelve_a_la_vida' && !!this.conjuros.find((c) => c.id === cambio.en?.id)?.cuerpo;
+        return cambio.que === 'vuelve_a_la_vida' && !!(cambio.cuerpo ?? this.conjuros.find((c) => c.id === cambio.en?.id)?.cuerpo);
     }
 
-    /** De qué trata, en una línea: «Fuerza +2», la plantilla, la raza o la criatura. */
+    /** De qué trata, en una línea: «Fuerza +2», «Vuelve en un cuerpo de orco (96)», la plantilla, la raza o la criatura. */
     titulo(cambio: CambioPendiente): string {
         if (cambio.que === 'recibe_objeto')
             return `Un objeto${cambio.conMagia ? ', que puede ser mágico' : ' sin magia'}, de hasta ${textoPrecio(cambio.valor ?? 0)}`;
-        return cambio.valor ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? '';
+        if (cambio.cuerpo)
+            return cambio.cuerpo.raza ? vuelveEnUnCuerpo(cambio.cuerpo.raza.nombre, cambio.cuerpo.tirada) : 'Falta elegir en qué cuerpo vuelve';
+        if (cambio.que === 'recupera_cuerpo')
+            return 'Recupera su cuerpo';
+        return cambio.que === 'sube_caracteristica' ? `${cambio.en?.nombre} +${cambio.valor}` : cambio.en?.nombre ?? cambio.criatura ?? 'Otro cambio';
     }
 
     /** Deja de estar pendiente, sin tocar la ficha. */

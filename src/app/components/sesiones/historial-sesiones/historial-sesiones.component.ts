@@ -249,14 +249,15 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
 
     recuperando = false;
 
-    async recuperarSuCuerpo(): Promise<void> {
+    async recuperarSuCuerpo(causa: string | null = null): Promise<void> {
         const version = this.abiertaDeJuego?.version;
         if (!version || this.recuperando)
             return;
         const r = await Swal.fire({
             icon: 'question', title: 'Recuperar su cuerpo',
             text: 'Vuelve a tener el cuerpo de su raza. No recupera el nivel ni las plantillas que perdió.',
-            input: 'text', inputLabel: 'Cómo lo recupera (opcional)', inputAttributes: { maxlength: '200' },
+            input: 'text', inputLabel: 'Cómo lo recupera (opcional)', inputValue: (causa ?? '').slice(0, MAXIMO_CONCEPTO_EVENTO),
+            inputAttributes: { maxlength: `${MAXIMO_CONCEPTO_EVENTO}` },
             showCancelButton: true, confirmButtonText: 'Recuperarlo', cancelButtonText: 'Volver',
         });
         if (!r.isConfirmed)

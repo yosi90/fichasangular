@@ -163,7 +163,7 @@ describe('CambiosPendientesComponent', () => {
         fixture.componentInstance.otroCuerpo.subscribe((p) => pedidas.push(p));
         boton('Darle su nuevo cuerpo')!.click();
         await pintar();
-        expect(pedidas).toEqual([{ idConjuro: 70, causa: 'Una druida' }]);
+        expect(pedidas).toEqual([{ idConjuro: 70, causa: 'Una druida', cuerpo: null }]);
         expect(sesiones.volverALaVida).not.toHaveBeenCalled();
     });
 
@@ -227,8 +227,48 @@ describe('CambiosPendientesComponent', () => {
         instance.cancelar.emit();
     });
 
-    it('un cambio que esta web no conoce no se pinta', async () => {
-        await crear([deLaApi({ que: 'otra_cosa' })]);
-        expect(elemento().querySelector('.cambios')).toBeNull();
+    it('con el cuerpo que le tocó en la partida, lo dice y lo lleva; con el mismo conjuro, primero el más viejo', async () => {
+        const vuelve = (idCambio: number, cuerpo: unknown) => deLaApi({ idCambio, que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 70, nombre: 'Reencarnar' }, causa: 'Una druida', seEvita: [], cuerpo });
+        const orco = { raza: { id: 8, nombre: 'Orco' }, tirada: 96 };
+        await crear([vuelve(1, orco), vuelve(2, { raza: null, tirada: 100 }), deLaApi({ idCambio: 3, que: 'vuelve_a_la_vida', plantilla: null, conjuro: { id: 7, nombre: 'Resurrección' }, seEvita: [] })]);
+        const pedidas: unknown[] = [];
+        fixture.componentInstance.otroCuerpo.subscribe((p) => pedidas.push(p));
+        expect(Array.from(elemento().querySelectorAll('.historial__titulo')).map((t) => t.textContent)).toEqual(['Vuelve en un cuerpo de orco (96)', 'Falta elegir en qué cuerpo vuelve', 'Resurrección']);
+        const dar = Array.from(elemento().querySelectorAll('button')).filter((b) => b.textContent?.includes('Darle su nuevo cuerpo'));
+        expect(dar.map((b) => b.getAttribute('aria-disabled') === 'true')).toEqual([false, true]);
+        expect(boton('Quitarle el nivel')!.getAttribute('aria-disabled')).not.toBe('true');
+        dar[1].click();
+        expect(pedidas).toEqual([]);
+        dar[0].click();
+        expect(pedidas).toEqual([{ idConjuro: 70, causa: 'Una druida', cuerpo: orco }]);
+    });
+
+    it('«Devolverle su cuerpo» lo pide al historial con lo que lo causó; sin sesión abierta, no', async () => {
+        await crear([deLaApi({ que: 'recupera_cuerpo', plantilla: null, causa: 'Deseo', seEvita: [] })]);
+        const pedidas: unknown[] = [];
+        fixture.componentInstance.suCuerpo.subscribe((causa) => pedidas.push(causa));
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Recupera su cuerpo');
+        boton('Devolverle su cuerpo')!.click();
+        expect(pedidas).toEqual(['Deseo']);
+        fixture.componentRef.setInput('version', null);
+        fixture.detectChanges();
+        boton('Devolverle su cuerpo')!.click();
+        expect(pedidas.length).toBe(1);
+    });
+
+    it('un cambio que esta web no conoce se ve con su texto y solo se puede descartar, tras confirmarlo', async () => {
+        await crear([deLaApi({ que: 'otra_cosa', plantilla: null, valor: 3, texto: 'Ana ya no proyecta sombra.', seEvita: [] })]);
+        expect(elemento().querySelector('.historial__titulo')?.textContent).toBe('Otro cambio');
+        expect(elemento().textContent).toContain('Ana ya no proyecta sombra.');
+        expect(Array.from(elemento().querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual(['Descartar']);
+        const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        boton('Descartar')!.click();
+        await pintar();
+        expect(sesiones.descartarCambioPendiente).not.toHaveBeenCalled();
+        fuego.and.resolveTo({ isConfirmed: true } as any);
+        boton('Descartar')!.click();
+        await pintar();
+        await pintar();
+        expect(sesiones.descartarCambioPendiente).toHaveBeenCalledOnceWith(5, 1);
     });
 });

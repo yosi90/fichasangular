@@ -29,7 +29,6 @@ import {
     RespuestaCorreccion,
     RespuestaPerdida,
     PerderPlantillaDto,
-    QUE_CAMBIA_LA_FICHA,
     RespuestaPlantilla,
     RespuestaRazaMutada,
     RespuestaSesion,
@@ -71,7 +70,6 @@ import { leerAvanceDgDisponible } from './utils/avance-dg';
 
 export const CODIGO_SESION_DESACTUALIZADA = 'sesion_desactualizada';
 
-const CAMBIOS_CONOCIDOS: ReadonlySet<string> = new Set<string>(QUE_CAMBIA_LA_FICHA);
 const MASCOTAS: ReadonlySet<string> = new Set<string>(TIPOS_DE_MASCOTA);
 const CAUSAS_MASCOTA: ReadonlySet<string> = new Set<CausaMascotaPerdida>(['muerte', 'liberacion', 'abandono']);
 
@@ -225,14 +223,15 @@ export function leerHistorial(valor: any): HistorialSesiones {
     };
 }
 
-/** Los cambios de `GET /personajes/{id}/cambios-pendientes`; uno de un tipo que esta web no conoce, fuera. */
+/** Los cambios de `GET /personajes/{id}/cambios-pendientes`, también los de un tipo que esta web no conoce. */
 export function leerCambiosPendientes(valor: any): CambioPendiente[] {
     return toArray<any>(valor?.cambios)
-        .filter((c) => CAMBIOS_CONOCIDOS.has(c?.que) && ['incuba', 'listo'].includes(c?.estado))
+        .filter((c) => !!c?.que && ['incuba', 'listo'].includes(c?.estado))
         .map((c) => ({
             idCambio: toInt(c.idCambio), que: c.que, estado: c.estado,
             en: c.plantilla || c.raza || c.caracteristica || c.conjuro ? idNombreFicha(c.plantilla ?? c.raza ?? c.caracteristica ?? c.conjuro) : null,
-            criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor), conMagia: c.conMagia === true,
+            criatura: toNullableText(c.criatura), valor: toIntOrNull(c.valor),
+            cuerpo: c.cuerpo ? { raza: c.cuerpo.raza ? idNombreFicha(c.cuerpo.raza) : null, tirada: toIntOrNull(c.cuerpo.tirada) } : null, conMagia: c.conMagia === true,
             sePuedeAceptar: c.estado === 'listo' || toArray<any>(c.seEvita).some((s) => toArray(s?.con).includes('volver_a_la_vida')),
             texto: toText(c.texto).trim(), causa: toNullableText(c.causa), seEvita: toArray<any>(c.seEvita).map((s) => toText(s?.texto)).filter(Boolean),
         }));

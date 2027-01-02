@@ -1,10 +1,10 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { firstValueFrom, take } from 'rxjs';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
-import { CambioDeCuerpo, ConjuroVueltaALaVida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
+import { CambioDeCuerpo, ConjuroVueltaALaVida, CuerpoDeLaPartida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { RazaService } from 'src/app/services/raza.service';
@@ -15,6 +15,7 @@ import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { esRazaMutada } from 'src/app/services/utils/raza-mutacion';
 import { categoriasEdadOrdenadas, razaPorEdades } from 'src/app/services/utils/razas-por-edades';
+import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
 import { motivoRazaSoloPnj } from 'src/app/services/utils/tipo-personaje';
 
 const CARAS = 100;
@@ -22,7 +23,7 @@ const CARAS = 100;
 /**
  * «Volver a la vida» con un conjuro (contrato: `personajes.md`, «Volver a la vida en otro cuerpo»), dentro del historial, con una
  * sesión de juego abierta. Los conjuros y la tabla del cuerpo son de la API. Con uno que cambia el cuerpo, la tirada la hace o la
- * escribe quien juega; quien decide la ficha puede además elegir el cuerpo, dejarle plantillas y no cobrarle el ajuste de nivel.
+ * escribe quien juega, salvo que ya haya vuelto en la partida: entonces es el que le tocó; quien decide la ficha puede además elegir el cuerpo, dejarle plantillas y no cobrarle el ajuste de nivel.
  */
 @Component({
     selector: 'app-volver-a-la-vida',
@@ -30,7 +31,7 @@ const CARAS = 100;
     styleUrls: ['../historial-sesiones/historial-sesiones.component.sass', './volver-a-la-vida.component.sass'],
     imports: [FormsModule, MatButtonModule],
 })
-export class VolverALaVidaComponent implements OnInit {
+export class VolverALaVidaComponent implements OnChanges {
     @Input({ required: true }) pj!: Personaje;
     /** La versión de la sesión de juego abierta. */
     @Input() version = '';
@@ -38,6 +39,8 @@ export class VolverALaVidaComponent implements OnInit {
     /** El conjuro con el que ya ha vuelto jugando; 0, por elegir. */
     @Input() idConjuro = 0;
     @Input() causa: string | null = null;
+    /** El cuerpo con el que ya ha vuelto jugando: sale puesto, y solo lo cambia quien decide la ficha. */
+    @Input() cuerpo: CuerpoDeLaPartida | null = null;
     @Input() alTerminar: () => void = () => undefined;
 
     conjuros: ConjuroVueltaALaVida[] = [];
@@ -59,9 +62,31 @@ export class VolverALaVidaComponent implements OnInit {
     constructor(private sesionesSvc: SesionesService, private razaSvc: RazaService, private puerta: SubidaNivelPuertaService,
         private toasts: AppToastService) { }
 
-    ngOnInit(): void {
+    private empezada = false;
+
+    /** Al abrirlo, y al pedirlo desde un cambio pendiente con el formulario ya abierto. */
+    ngOnChanges(changes: SimpleChanges): void {
+        if (this.empezada && !changes['idConjuro'] && !changes['cuerpo'])
+            return;
+        this.empezada = true;
         this.conjuroFijo = this.idConjuro > 0;
+        this.hecho = null;
+        this.conserva.clear();
+        this.sinAjusteDeNivel = false;
         void this.cargar();
+    }
+
+    /** Si el cuerpo lo pone quien tiene el formulario: no, si ya salió en la partida y no decide la ficha. */
+    get eligeCuerpo(): boolean {
+        return this.cuerpo === null || this.decideLaFicha;
+    }
+
+    /** Lo que salió en la partida, como queda puesto: por su tirada o, si la tabla no da esa raza, por la raza. */
+    private puesto: { tirada: number | null; idRaza: number; } = { tirada: null, idRaza: 0 };
+
+    /** Si vuelve con el que le tocó en la partida, que la API ya sabe. */
+    private get comoSalio(): boolean {
+        return !!this.cuerpo?.raza && this.idRaza === this.puesto.idRaza && this.tirada === this.puesto.tirada;
     }
 
     get conjuro(): ConjuroVueltaALaVida | null {
@@ -91,6 +116,8 @@ export class VolverALaVidaComponent implements OnInit {
 
     /** Lo que dice la tirada, o por qué no vale. */
     get queSale(): string {
+        if (!this.eligeCuerpo)
+            return this.cuerpo?.raza ? `${vuelveEnUnCuerpo(this.cuerpo.raza.nombre, this.cuerpo.tirada)}.` : 'El cuerpo lo elige el máster.';
         if (this.idRaza > 0)
             return '';
         const elige = this.decideLaFicha ? 'elige tú el cuerpo.' : 'el cuerpo lo elige el máster.';
@@ -98,11 +125,13 @@ export class VolverALaVidaComponent implements OnInit {
             return `La tabla es para otro tipo de criatura: ${elige}`;
         if (!this.tiradaValida)
             return '';
-        return this.razaDeLaTirada ? `Vuelve en un cuerpo de ${this.razaDeLaTirada.nombre.toLocaleLowerCase('es')}.` : `Con un ${this.tirada}, ${elige}`;
+        return this.razaDeLaTirada ? `${vuelveEnUnCuerpo(this.razaDeLaTirada.nombre)}.` : `Con un ${this.tirada}, ${elige}`;
     }
 
     get puedeGuardar(): boolean {
-        return !this.guardando && !!this.version && !!this.conjuro && (!this.conjuro.cuerpo || this.idRaza > 0 || this.razaDeLaTirada !== null);
+        if (this.guardando || !this.version || !this.conjuro)
+            return false;
+        return !this.conjuro.cuerpo || this.comoSalio || this.eligeCuerpo && (this.idRaza > 0 || this.razaDeLaTirada !== null);
     }
 
     private async cargar(): Promise<void> {
@@ -117,11 +146,24 @@ export class VolverALaVidaComponent implements OnInit {
             // Un cuerpo no es de una raza mutada ni de una que cambia con la edad; lo demás lo comprueba la API.
             this.razas = razas.filter((raza) => !esRazaMutada(raza) && !razaPorEdades(raza) && categoriasEdadOrdenadas(raza).length < 1
                 && motivoRazaSoloPnj(raza, this.pj?.tipo) === null).sort((a, b) => a.Nombre.localeCompare(b.Nombre, 'es'));
+            this.ponerElDeLaPartida();
         } catch (error: any) {
             this.error = mensajeDeError(error, 'No se han podido cargar los conjuros que devuelven la vida.');
         } finally {
             this.cargando = false;
         }
+    }
+
+    private ponerElDeLaPartida(): void {
+        const raza = this.cuerpo?.raza ?? null;
+        this.tirada = this.cuerpo?.tirada ?? null;
+        this.idRaza = 0;
+        if (raza && this.razaDeLaTirada?.id !== raza.id) {
+            this.idRaza = raza.id;
+            if (!this.razas.some((r) => r.Id === raza.id))
+                this.razas = [{ Id: raza.id, Nombre: raza.nombre } as Raza, ...this.razas];
+        }
+        this.puesto = { tirada: this.tirada, idRaza: this.idRaza };
     }
 
     tirar(): void {
@@ -145,10 +187,11 @@ export class VolverALaVidaComponent implements OnInit {
         this.faltan = [];
         try {
             const id = toInt(this.pj?.Id);
+            const pedido = conjuro.cuerpo ? this.cuerpoPedido() : {};
             const { cuerpo, texto } = await this.sesionesSvc.volverALaVida(id, {
                 conjuro: conjuro.nombre, version: this.version,
                 ...conceptoDeLaVuelta(conjuro.nombre, this.causa),
-                ...(conjuro.cuerpo ? { cuerpo: this.cuerpoPedido() } : {}),
+                ...(Object.keys(pedido).length > 0 ? { cuerpo: pedido } : {}),
             });
             this.hecho = cuerpo;
             this.puerta.subidaHecha(id);
@@ -168,7 +211,7 @@ export class VolverALaVidaComponent implements OnInit {
 
     private cuerpoPedido(): NonNullable<VolverALaVidaDto['cuerpo']> {
         return {
-            ...(this.idRaza > 0 ? { raza: this.idRaza } : { tirada: this.tirada! }),
+            ...(this.comoSalio ? {} : this.idRaza > 0 ? { raza: this.idRaza } : { tirada: this.tirada! }),
             ...(this.decideLaFicha && this.conserva.size > 0 ? { conserva: [...this.conserva] } : {}),
             ...(this.decideLaFicha && this.sinAjusteDeNivel ? { sinAjusteDeNivel: true } : {}),
         };

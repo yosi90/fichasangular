@@ -105,6 +105,11 @@ export function cambiosSesion(resumen: ResumenSesion): string {
     ].filter(Boolean).join(' · ');
 }
 
+/** «Vuelve en un cuerpo de orco (96)», con su tirada si se sabe. */
+export function vuelveEnUnCuerpo(raza: string, tirada: number | null = null): string {
+    return `Vuelve en un cuerpo de ${raza.toLocaleLowerCase('es')}${tirada ? ` (${tirada})` : ''}`;
+}
+
 /** La etiqueta corta de cada tipo de evento, delante de su frase en la lista de la sesión. */
 export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     alta: 'Creación',

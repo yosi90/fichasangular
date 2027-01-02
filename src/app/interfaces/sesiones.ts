@@ -390,19 +390,28 @@ export interface CosteCobrado {
     poPagadasPorOtro: boolean;
 }
 
-/** Lo que puede pedir un cambio pendiente (`CambioPendiente.que`), lo que esta web conoce. */
-export const QUE_CAMBIA_LA_FICHA = ['adquiere_plantilla', 'pierde_plantilla', 'adquiere_raza', 'deja_de_jugarse', 'sube_caracteristica', 'vuelve_a_la_vida', 'recupera_nivel', 'recibe_objeto'] as const;
+/** Lo que puede pedir un cambio pendiente, lo que esta web conoce; uno de otro tipo llega igual y solo se puede descartar. */
+export type QueCambiaLaFicha = 'adquiere_plantilla' | 'pierde_plantilla' | 'adquiere_raza' | 'deja_de_jugarse' | 'sube_caracteristica' | 'vuelve_a_la_vida' | 'recupera_nivel' | 'recibe_objeto'
+    | 'recupera_cuerpo';
+
+/** El cuerpo con el que ha vuelto a la vida en la partida: `raza` nula, falta que la elija quien decide la ficha; `tirada`, el d100, si se tiró. */
+export interface CuerpoDeLaPartida {
+    raza: { id: number; nombre: string } | null;
+    tirada: number | null;
+}
 
 /** Lo que le ha pasado jugando y falta aceptar en su ficha (`GET /personajes/{id}/cambios-pendientes`). */
 export interface CambioPendiente {
     idCambio: number;
-    que: typeof QUE_CAMBIA_LA_FICHA[number];
+    que: QueCambiaLaFicha;
     /** La plantilla, la raza mutada o la característica que pide, o el conjuro con el que ha vuelto a la vida o recupera un nivel; `null` si deja de ser un personaje (`criatura`) o recibe un objeto. */
     en: { id: number; nombre: string } | null;
     /** Como qué se levanta quien deja de ser un personaje. */
     criatura: string | null;
     /** El bonificador inherente con el que se queda la característica que sube, o lo más que puede valer, en po, el objeto que recibe. */
     valor: number | null;
+    /** Con un conjuro que da otro cuerpo, el que le tocó (API 1.125.0); `null` en lo demás y si la API no lo dice. */
+    cuerpo: CuerpoDeLaPartida | null;
     /** El objeto que recibe puede ser mágico: lo ha dicho quien dirige (API 1.121.0). */
     conMagia: boolean;
     /** `incuba`: aún puede evitarse, y el personaje no lo sabe. */
@@ -434,7 +443,7 @@ export interface VolverALaVidaDto {
     conjuro: string;
     version: string;
     concepto?: string;
-    /** Con un conjuro que cambia el cuerpo: `tirada` o `raza`, una de las dos; todo menos la tirada, solo quien decide la ficha. */
+    /** Con un conjuro que cambia el cuerpo: `tirada` o `raza`, una de las dos, o ninguna si es el que le tocó en la partida; todo menos la tirada, solo quien decide la ficha. */
     cuerpo?: { tirada?: number; raza?: number; conserva?: number[]; sinAjusteDeNivel?: boolean; };
 }
 

@@ -122,6 +122,67 @@ describe('VolverALaVidaComponent', () => {
         expect(terminar).toHaveBeenCalled();
     });
 
+    describe('ya ha vuelto en la partida', () => {
+        const ORCO = { raza: { id: 8, nombre: 'Orco' }, tirada: 96 };
+        const pedido = (): any => sesiones.volverALaVida.calls.mostRecent().args[1];
+        const volver = async (): Promise<void> => {
+            await pintar();
+            expect(enviar().disabled).toBeFalse();
+            await component.guardar();
+        };
+
+        it('quien juega lo ve puesto, no lo cambia y lo acepta sin repetirlo', async () => {
+            await crear({ idConjuro: 2, cuerpo: ORCO });
+            expect(elemento().querySelector('input[name=tirada], select[name=raza]')).toBeNull();
+            expect(elemento().querySelector('.vuelta__sale')?.textContent).toBe('Vuelve en un cuerpo de orco (96).');
+            await volver();
+            expect(pedido()).toEqual({ conjuro: 'Reencarnar', version: 'aa' });
+        });
+
+        it('si falta elegirlo, a quien juega se le dice y no puede; quien decide elige la raza', async () => {
+            await crear({ idConjuro: 2, cuerpo: { raza: null, tirada: 100 } });
+            expect(elemento().querySelector('.vuelta__sale')?.textContent).toBe('El cuerpo lo elige el máster.');
+            expect(enviar().disabled).toBeTrue();
+            fixture.componentRef.setInput('decideLaFicha', true);
+            fixture.componentRef.setInput('cuerpo', { raza: null, tirada: 100 });
+            await pintar();
+            expect(enviar().disabled).toBeTrue();
+            component.idRaza = 30;
+            await volver();
+            expect(pedido().cuerpo).toEqual({ raza: 30 });
+        });
+
+        it('quien decide: tal cual, solo lo que añade; cambiado, la tirada o la raza', async () => {
+            await crear({ idConjuro: 2, cuerpo: ORCO, decideLaFicha: true });
+            expect(component.tirada).toBe(96);
+            component.conservar(9, true);
+            await volver();
+            expect(pedido().cuerpo).toEqual({ conserva: [9] });
+            component.hecho = null;
+            component.conservar(9, false);
+            component.tirada = 10;
+            await volver();
+            expect(pedido().cuerpo).toEqual({ tirada: 10 });
+            component.hecho = null;
+            component.idRaza = 30;
+            await volver();
+            expect(pedido().cuerpo).toEqual({ raza: 30 });
+        });
+
+        it('una raza que no sale de la tabla queda elegida, también si el formulario ya estaba abierto', async () => {
+            await crear({ decideLaFicha: true });
+            component.idConjuro = 1;
+            fixture.componentRef.setInput('idConjuro', 2);
+            fixture.componentRef.setInput('cuerpo', { raza: { id: 99, nombre: 'Kóbold' }, tirada: null });
+            await pintar();
+            expect(component.conjuroFijo).toBeTrue();
+            expect(component.idRaza).toBe(99);
+            expect(component.razas.map((r) => r.Nombre)).toEqual(['Kóbold', 'Trol']);
+            await volver();
+            expect(pedido()).toEqual({ conjuro: 'Reencarnar', version: 'aa' });
+        });
+    });
+
     it('si no se puede calcular, lo que falta, una cosa por línea', async () => {
         await crear({ idConjuro: 2 });
         sesiones.volverALaVida.and.rejectWith(new ProfileApiError('No se puede.', 'cuerpo_sin_calcular', 409, 'cuerpo', ['Un rasgo a elegir.', 'Su edad.']));

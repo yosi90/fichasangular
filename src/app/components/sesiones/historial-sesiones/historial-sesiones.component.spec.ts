@@ -170,6 +170,11 @@ describe('HistorialSesionesComponent', () => {
         await fixture.whenStable();
         expect(sesiones.recuperarSuCuerpo).toHaveBeenCalledOnceWith(129, { version: component.abiertaDeJuego!.version, concepto: 'Un deseo' });
         expect(hechas).toEqual([129]);
+
+        // Desde un cambio pendiente, con lo que lo causó ya puesto.
+        await component.recuperarSuCuerpo('Deseo');
+        expect(((Swal.fire as unknown as jasmine.Spy).calls.mostRecent().args[0] as any).inputValue).toBe('Deseo');
+        expect(hechas).toEqual([129, 129]);
     });
 
     it('sin sesión de juego abierta: «Nueva sesión» y «Reabrir» solo en la última', async () => {

@@ -18,14 +18,14 @@
                     </ul>
                 }
                 <div class="historial__acciones">
-                    @if (queHace(cambio)) {
+                    @if (cambio.que !== 'deja_de_jugarse') {
                         <button type="button" mat-button (click)="descartar(cambio)" [disabled]="ocupado">Descartar</button>
                     } @else {
                         <button type="button" mat-raised-button color="primary" (click)="cerrar(cambio)" [disabled]="ocupado">Entendido</button>
                     }
                     @if (cambio.sePuedeAceptar && queHace(cambio)) {
-                        <button type="button" mat-raised-button color="primary" (click)="aceptar(cambio)" [disabled]="ocupado || !version"
-                            [disabledInteractive]="!version" [matTooltip]="version ? '' : 'Abre antes una sesión: el cambio queda en ella'">
+                        <button type="button" mat-raised-button color="primary" (click)="aceptar(cambio)" [disabled]="ocupado || !!porQueNo(cambio)"
+                            [disabledInteractive]="!!porQueNo(cambio)" [matTooltip]="porQueNo(cambio)">
                             {{queHace(cambio)}}
                         </button>
                     }
