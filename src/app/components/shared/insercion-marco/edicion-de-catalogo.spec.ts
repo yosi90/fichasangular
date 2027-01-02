@@ -105,6 +105,23 @@ describe('EdicionDeCatalogo (el modo «Modificar» común de las inserciones)', 
         expect(await edicion.confirmarSalida()).toBeTrue();
     });
 
+    it('en un alta pregunta si ha cambiado algo desde que se empezó a tocar; ya creada, no', async () => {
+        const swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        modo = 'crear';
+        // Un valor por defecto que llega antes de tocar nada no es un cambio.
+        valor = 'Por defecto';
+        edicion.empezar();
+        expect(await edicion.confirmarSalida()).toBeTrue();
+        valor = 'Algo';
+        edicion.empezar();
+        expect(await edicion.confirmarSalida()).toBeFalse();
+        expect(edicion.hayCambios).toBeFalse();
+        valor = '';
+        edicion.olvidar();
+        expect(await edicion.confirmarSalida()).toBeTrue();
+        expect(swal).toHaveBeenCalledTimes(1);
+    });
+
     it('si no se puede traer, avisa y deja de cargar', () => {
         obtener.and.returnValue(throwError(() => new Error('caída')));
 

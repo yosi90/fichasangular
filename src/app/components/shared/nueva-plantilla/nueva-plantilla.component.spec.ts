@@ -189,6 +189,14 @@ describe('NuevaPlantillaComponent', () => {
             expect(component.tamanos.map((t) => t.id)).toEqual([0, 5, 6]);
         });
 
+        it('pregunta antes de cerrar si se ha escrito algo', async () => {
+            component.edicion.empezar();
+            expect(await component.confirmarSalidaSiHayCambios()).toBeTrue();
+            component.form.controls.nombre.setValue('Espectral');
+            swal.and.resolveTo({ isConfirmed: false } as any);
+            expect(await component.confirmarSalidaSiHayCambios()).toBeFalse();
+        });
+
         it('lee los requisitos como en la creación: frase provisional para lo nuevo', () => {
             component.anadirRequisito('criaturas_compatibles');
             component.alCambiarRequisitos(component.listas.prerrequisitos.map((fila) => ({ ...fila, id: 5 })));

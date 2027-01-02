@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild, forwardRef } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, Output, ViewChild, forwardRef } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { TipoEdicion } from 'src/app/services/utils/catalogos-editables';
@@ -20,7 +20,6 @@ import { NuevaMonstruoComponent } from '../nueva-monstruo/nueva-monstruo.compone
 import { NuevaPlantillaComponent } from '../nueva-plantilla/nueva-plantilla.component';
 import { NuevaRacialComponent } from '../nueva-racial/nueva-racial.component';
 import { NuevaRazaComponent } from '../nueva-raza/nueva-raza.component';
-import type { NuevaRazaComponent as FormularioDeRaza } from '../nueva-raza/nueva-raza.component';
 import { NuevaVentajaComponent } from '../nueva-ventaja/nueva-ventaja.component';
 import { NuevoChakraComponent } from '../nuevo-chakra/nuevo-chakra.component';
 import { NuevoEquipoComponent } from '../nuevo-equipo/nuevo-equipo.component';
@@ -99,9 +98,11 @@ export class FormularioDeCatalogoComponent implements EditorDeCatalogo {
         return this.editor ? this.editor.confirmarSalidaSiHayCambios() : Promise.resolve(true);
     }
 
-    /** La pestaña de «Nueva raza», al cerrarse: los raciales que quedaron a medias (`NuevaRazaComponent`). */
-    confirmarSalidaConRacialesPendientes(): Promise<boolean> {
-        const raza = this.editor as Partial<Pick<FormularioDeRaza, 'confirmarSalidaConRacialesPendientes'>> | undefined;
-        return raza?.confirmarSalidaConRacialesPendientes ? raza.confirmarSalidaConRacialesPendientes() : Promise.resolve(true);
+    /** Lo primero que se toca: a partir de ahí, lo que cambie en un alta se pierde al cerrarla. */
+    @HostListener('pointerdown')
+    @HostListener('focusin')
+    @HostListener('keydown')
+    alTocar(): void {
+        this.editor?.edicion?.empezar();
     }
 }

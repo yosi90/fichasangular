@@ -54,7 +54,7 @@ import {
 import { GrupoPrerrequisitos, agruparPrerrequisitos, nombreTipoPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 import { ModoInsercion, confirmarCierreConCambios, detalleDeManual } from '../insercion-marco/insercion-marco.component';
 import { avisarGuardado, avisarSinPermisos, textoSinPermisos } from '../insercion-marco/avisos-insercion';
-import { cargadorDeCatalogos } from '../insercion-marco/edicion-de-catalogo';
+import { cargadorDeCatalogos, PartidaDelAlta } from '../insercion-marco/edicion-de-catalogo';
 import { PLANTILLA } from 'src/app/services/utils/nombres-de-catalogo';
 import { EDITOR_DE_CATALOGO, EditorDeCatalogo } from '../insercion-marco/editor-de-catalogo';
 import { ErrorDeCampo, ErroresDeFormulario, entero } from '../insercion-marco/errores-de-formulario';
@@ -179,6 +179,8 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     // Modificar
     plantillaCargada: Plantilla | null = null;
     private cuerpoInicial: PlantillaCreateRequest | null = null;
+    /** Cómo estaba el alta al empezar a tocarla. */
+    readonly edicion = new PartidaDelAlta(() => JSON.stringify(this.cuerpoActual()));
     private conDgLicInicial = false;
     /** Las frases de la API de los requisitos tal como llegaron, por `uid` (con la firma de la fila). */
     private frasesApi = new Map<string, string>();
@@ -544,7 +546,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
     }
 
     async confirmarSalidaSiHayCambios(): Promise<boolean> {
-        if (!this.esEdicion || !this.hayCambios)
+        if (!(this.esEdicion ? this.hayCambios : this.edicion.hayCambios))
             return true;
         return confirmarCierreConCambios('de la plantilla');
     }
@@ -683,6 +685,7 @@ export class NuevaPlantillaComponent implements OnInit, OnChanges, OnDestroy, Ed
         this.prerrequisitosTipos = [];
         this.frasesApi = new Map();
         this.pasoActual = 0;
+        this.edicion.olvidar();
         this.alCambiar();
     }
 

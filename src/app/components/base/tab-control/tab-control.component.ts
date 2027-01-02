@@ -2730,13 +2730,12 @@ export class TabControlComponent implements OnInit, OnDestroy {
     }
 
     private async puedeCerrarListado(tab: ListadoTabAbierto): Promise<boolean> {
-        if (tab.tipo !== 'razas' || tab.operacion !== 'insertar')
+        if (tab.operacion !== 'insertar')
             return true;
-        // La de «Nueva raza»: las de «Modificar» preguntan desde su pestaña (`quitarEdicion`).
-        const formulario = this.formulariosDeCatalogo?.find((item) => item.tipo === 'raza' && item.modo !== 'editar');
-        if (!formulario)
-            return true;
-        return formulario.confirmarSalidaConRacialesPendientes();
+        // El alta: las de «Modificar» preguntan desde su pestaña (`quitarEdicion`).
+        const tipo = tipoEdicionDeListado(tab.tipo);
+        const formulario = this.formulariosDeCatalogo?.find((item) => item.tipo === tipo && item.modo !== 'editar');
+        return formulario ? formulario.confirmarSalidaSiHayCambios() : true;
     }
 
     /** Un nombre vacío no abre nada. Los nombres de relleno («No aplica», «Nada») ya llegan a `null` de la API. */

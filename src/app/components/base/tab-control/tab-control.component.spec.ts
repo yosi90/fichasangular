@@ -705,32 +705,25 @@ describe('TabControlComponent navegación por origen', () => {
         expect((component as any).activeTabKey).toBe('clase:15');
     }));
 
-    it('avisa antes de cerrar insertar razas si hay raciales pendientes', async () => {
+    it('cerrar un alta, con Esc o con el ratón, pregunta a su formulario', async () => {
         const component = crearComponente();
-        component.abrirListadoTab('razas', 'insertar');
-        const insercion = {
-            tipo: 'raza',
-            modo: 'crear',
-            confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(false),
-        };
-        const modificacion = {
-            tipo: 'raza',
-            modo: 'editar',
-            confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(true),
-        };
-        const otraInsercion = {
-            tipo: 'clase',
-            modo: 'crear',
-            confirmarSalidaConRacialesPendientes: jasmine.createSpy('confirmarSalidaConRacialesPendientes').and.resolveTo(true),
-        };
-        // La de «Modificar» y la de otro catálogo pueden ir antes en las pestañas: pregunta la de «Nueva raza».
-        (component as any).formulariosDeCatalogo = { find: (fn: (c: any) => boolean) => [modificacion, otraInsercion, insercion].find(fn) };
+        const formulario = (tipo: string, modo: string, puede: boolean) => ({ tipo, modo, confirmarSalidaSiHayCambios: jasmine.createSpy().and.resolveTo(puede) });
+        const insercion = formulario('clase', 'crear', false);
+        const otros = [formulario('clase', 'editar', true), formulario('raza', 'crear', true)];
+        // La de «Modificar» y la de otro catálogo pueden ir antes en las pestañas.
+        (component as any).formulariosDeCatalogo = { find: (fn: (c: any) => boolean) => [...otros, insercion].find(fn) };
+        component.abrirListadoTab('clases', 'insertar');
+        await new Promise((r) => setTimeout(r, 120));
 
-        const cerrado = await component.quitarListado('listado:insertar:razas');
-
-        expect(cerrado).toBeFalse();
-        expect(insercion.confirmarSalidaConRacialesPendientes).toHaveBeenCalled();
+        component.onEscPressed();
+        expect(await component.quitarListado('listado:insertar:clases')).toBeFalse();
+        expect(insercion.confirmarSalidaSiHayCambios).toHaveBeenCalledTimes(2);
+        otros.forEach((otro) => expect(otro.confirmarSalidaSiHayCambios).not.toHaveBeenCalled());
         expect(component.listadoTabsAbiertos.length).toBe(1);
+
+        insercion.confirmarSalidaSiHayCambios.and.resolveTo(true);
+        expect(await component.quitarListado('listado:insertar:clases')).toBeTrue();
+        expect(component.listadoTabsAbiertos.length).toBe(0);
     });
 
     it('abre mi perfil como tab dinamica y la puede cerrar con ESC', fakeAsync(() => {

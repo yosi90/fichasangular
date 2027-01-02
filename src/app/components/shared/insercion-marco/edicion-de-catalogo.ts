@@ -29,6 +29,38 @@ export interface OpcionesEdicionDeCatalogo<T> {
 }
 
 /**
+ * Cómo estaba un alta cuando se empezó a tocar, para saber si se pierde algo al cerrarla. Se toma al primer toque y no al
+ * abrirla: hasta entonces, los catálogos que van llegando ponen sus valores por defecto.
+ */
+export class PartidaDelAlta {
+    private inicial: string | null = null;
+
+    constructor(private readonly foto: () => string) { }
+
+    empezar(): void {
+        this.inicial ??= this.ahora();
+    }
+
+    /** Ya está creada: el formulario vuelve a estar vacío. */
+    olvidar(): void {
+        this.inicial = null;
+    }
+
+    get hayCambios(): boolean {
+        return this.inicial !== null && this.ahora() !== this.inicial;
+    }
+
+    /** A medias, un formulario puede no tener aún un cuerpo que mandar. */
+    private ahora(): string {
+        try {
+            return this.foto();
+        } catch {
+            return '';
+        }
+    }
+}
+
+/**
  * Lo común del modo «Modificar» de una inserción (guía de modificaciones de catálogo): la misma pantalla que el alta,
  * con la entrada cargada por su `GET`, «Guardar cambios», saber si hay cambios sin guardar y preguntar antes de cerrar
  * la pestaña con cambios. También los textos del marco que cambian entre crear y modificar.
@@ -41,8 +73,11 @@ export class EdicionDeCatalogo<T> {
     cargando = false;
     private fotoInicial = '';
     private ultimoIdCargado = 0;
+    private readonly alta: PartidaDelAlta;
 
-    constructor(private readonly opciones: OpcionesEdicionDeCatalogo<T>) { }
+    constructor(private readonly opciones: OpcionesEdicionDeCatalogo<T>) {
+        this.alta = new PartidaDelAlta(() => opciones.foto());
+    }
 
     get editando(): boolean {
         return this.opciones.modo() === 'editar';
@@ -113,8 +148,16 @@ export class EdicionDeCatalogo<T> {
     olvidar(): void {
         this.fotoInicial = '';
         this.ultimoIdCargado = 0;
+        this.alta.olvidar();
     }
 
+    /** Se va a tocar el formulario: en un alta, cómo está ahora es de lo que se parte. */
+    empezar(): void {
+        if (!this.editando)
+            this.alta.empezar();
+    }
+
+    /** Si se ha cambiado algo de la entrada que se modifica. */
     get hayCambios(): boolean {
         if (!this.editando || this.cargando)
             return false;
@@ -123,7 +166,7 @@ export class EdicionDeCatalogo<T> {
 
     /** Antes de cerrar la pestaña: con cambios, la pregunta de siempre. `true` si se puede cerrar. */
     async confirmarSalida(): Promise<boolean> {
-        if (!this.editando || !this.hayCambios)
+        if (!(this.editando ? this.hayCambios : this.alta.hayCambios))
             return true;
         return confirmarCierreConCambios(delCatalogo(this.opciones.nombre));
     }

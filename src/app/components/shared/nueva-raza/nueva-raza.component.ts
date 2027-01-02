@@ -780,6 +780,9 @@ export class NuevaRazaComponent implements OnInit, OnDestroy, OnChanges, EditorD
     async confirmarSalidaSiHayCambios(): Promise<boolean> {
         if (!(await this.confirmarSalidaConRacialesPendientes()))
             return false;
+        // El alta queda en su borrador: al volver a abrirla, se ofrece seguir.
+        if (!this.edicion.editando && this.draftUidActivo !== '')
+            return true;
         return this.edicion.confirmarSalida();
     }
 

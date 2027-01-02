@@ -1360,6 +1360,19 @@ describe('NuevaRazaComponent', () => {
         }));
     });
 
+    it('al cerrar el alta no pregunta si queda en su borrador; sin borrador, sí', async () => {
+        const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        component.edicion.empezar();
+        component.form.controls.nombre.setValue('Sin sesión');
+        expect(await component.confirmarSalidaSiHayCambios()).toBeFalse();
+        expect(fire).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Hay cambios sin guardar' }));
+
+        await recrearComponenteConUid('uid-cierra-raza');
+        component.edicion.empezar();
+        component.form.controls.nombre.setValue('Con borrador');
+        expect(await component.confirmarSalidaSiHayCambios()).toBeTrue();
+    });
+
     it('limpia borrador tras crear raza correctamente', async () => {
         const uid = 'uid-creada-raza';
         await recrearComponenteConUid(uid);

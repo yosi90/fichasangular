@@ -20,12 +20,9 @@ class RazaDobleComponent implements EditorDeCatalogo {
     @Output() cerrar = new EventEmitter<void>();
     @Output() razaActualizada = new EventEmitter<{ Id: number; Nombre: string; }>();
     hayCambios = false;
-    racialesPendientes = false;
+    readonly edicion = { empezar: jasmine.createSpy('empezar') };
     confirmarSalidaSiHayCambios(): Promise<boolean> {
         return Promise.resolve(!this.hayCambios);
-    }
-    confirmarSalidaConRacialesPendientes(): Promise<boolean> {
-        return Promise.resolve(!this.racialesPendientes);
     }
 }
 
@@ -92,13 +89,20 @@ describe('FormularioDeCatalogoComponent', () => {
         const raza = fixture.debugElement.query(By.directive(RazaDobleComponent)).componentInstance as RazaDobleComponent;
 
         raza.hayCambios = true;
-        raza.racialesPendientes = true;
         expect(await fixture.componentInstance.confirmarSalidaSiHayCambios()).toBeFalse();
-        expect(await fixture.componentInstance.confirmarSalidaConRacialesPendientes()).toBeFalse();
         raza.hayCambios = false;
-        raza.racialesPendientes = false;
         expect(await fixture.componentInstance.confirmarSalidaSiHayCambios()).toBeTrue();
-        expect(await fixture.componentInstance.confirmarSalidaConRacialesPendientes()).toBeTrue();
+    });
+
+    it('al tocar algo, el formulario de dentro toma nota de cómo estaba', async () => {
+        const fixture = await montar({ tipo: 'raza' });
+        const raza = fixture.debugElement.query(By.directive(RazaDobleComponent));
+        const { empezar } = (raza.componentInstance as RazaDobleComponent).edicion;
+
+        expect(empezar).not.toHaveBeenCalled();
+        for (const evento of ['pointerdown', 'focusin', 'keydown'])
+            raza.nativeElement.dispatchEvent(new Event(evento, { bubbles: true }));
+        expect(empezar).toHaveBeenCalledTimes(3);
     });
 
     it('mientras llega su código, «Cargando el formulario…» y nada que perder al cerrar', async () => {
@@ -108,7 +112,6 @@ describe('FormularioDeCatalogoComponent', () => {
         await bloque.render(DeferBlockState.Loading);
         expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cargando el formulario…');
         expect(await fixture.componentInstance.confirmarSalidaSiHayCambios()).toBeTrue();
-        expect(await fixture.componentInstance.confirmarSalidaConRacialesPendientes()).toBeTrue();
 
         await bloque.render(DeferBlockState.Complete);
         expect(fixture.debugElement.query(By.directive(RazaDobleComponent))).not.toBeNull();
