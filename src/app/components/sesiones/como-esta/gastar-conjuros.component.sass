@@ -1,0 +1,142 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use './como-esta' as como
+
+:host
+    display: flex
+    flex-direction: column
+    gap: $ficha-hueco
+    min-width: 0
+    container: gastar / inline-size
+
+@include como.comun
+
+.gastar
+    gap: 4px
+
+.gastar__cabecera, .gastar__vacio
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 6px 16px
+    min-height: 40px
+
+    p
+        margin: 0
+        font-size: 14px
+        color: $ficha-texto
+
+.nivel
+    display: grid
+    grid-template-columns: 96px minmax(0, 1fr)
+    align-items: start
+    gap: 4px 16px
+    padding: 10px 0
+    border-bottom: 1px solid $ficha-separador
+
+    &:last-child
+        border-bottom: 0
+
+.nivel__nombre
+    display: flex
+    flex-direction: column
+    padding-top: 5px
+    font-size: 14px
+
+    b
+        font-weight: 500
+        color: $ficha-blanco
+
+    small
+        font-size: 12.5px
+        color: $ficha-texto-suave
+
+.nivel__conjuros
+    display: flex
+    flex-wrap: wrap
+    gap: 6px
+
+.nivel__plegar
+    display: none
+
+.conjuro
+    display: inline-flex
+    align-items: center
+    gap: 6px
+    min-height: 36px
+    padding: 4px 12px
+    border: 1px solid con-alfa(var(--rol-tinta), .35)
+    border-radius: 4px
+    background: $ficha-fila-alterna
+    color: $ficha-blanco
+    font: inherit
+    font-size: 14px
+    text-align: left
+    overflow-wrap: anywhere
+    cursor: pointer
+
+    small
+        font-size: 12px
+        color: $ficha-texto-suave
+
+    &:hover:not(:disabled)
+        border-color: $active
+
+    &:focus-visible
+        outline: 2px solid $active
+        outline-offset: 2px
+
+    &:disabled
+        cursor: default
+
+    &[aria-pressed="true"]
+        border-style: dashed
+        background: none
+        color: $ficha-texto-suave
+        text-decoration: line-through
+
+// En lo estrecho, los niveles van plegados, con lo que queda de cada uno.
+@container gastar (max-width: 520px)
+    .nivel
+        display: block
+        padding: 0
+
+    .nivel__nombre
+        display: none
+
+    .nivel__plegar
+        display: flex
+        align-items: center
+        gap: 8px
+        width: 100%
+        min-height: 48px
+        padding: 0
+        border: 0
+        background: none
+        color: $ficha-blanco
+        font: inherit
+        font-size: 14px
+        font-weight: 500
+        text-align: left
+        cursor: pointer
+
+        small
+            margin-left: auto
+            font-size: 13px
+            font-weight: 400
+            color: $ficha-texto-suave
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: -2px
+
+    .nivel__conjuros
+        display: none
+        padding: 4px 0 12px 32px
+
+    .nivel__conjuros--abiertos
+        display: flex
+
+    .conjuro
+        min-height: 44px

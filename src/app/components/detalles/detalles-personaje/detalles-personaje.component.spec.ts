@@ -23,6 +23,7 @@ import { ArmaduraService } from 'src/app/services/armadura.service';
 import { ConjuroService } from 'src/app/services/conjuro.service';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { respuestaSesiones } from 'src/testing/sesiones-api';
+import { PALADIN_API } from 'src/testing/como-esta';
 import { crearEquipoFichaApi } from 'src/testing/equipo-api';
 import { lectorFicha, limpio } from 'src/testing/ficha-detalle';
 import { crearDetalleApi } from 'src/testing/personaje-detalle-api';
@@ -113,7 +114,7 @@ describe('DetallesPersonajeComponent', () => {
         regionSvcMock = { getRegiones: () => of([]) };
         userSvcMock = { CurrentUserUid: 'test-uid', IsLoggedIn: true };
         sesion = { cuenta: { id: 'cuenta-a' }, estado$: new BehaviorSubject<unknown>({ tipo: 'con_sesion' }) };
-        sesionesSvcMock = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'sesion']);
+        sesionesSvcMock = jasmine.createSpyObj<SesionesService>('SesionesService', ['historial', 'sesion', 'abrir', 'apuntar', 'comoEsta']);
         botinSvcMock = jasmine.createSpyObj<BotinService>('BotinService', ['botin', 'devolver']);
         personajeSvcMock = {
             actualizarVisibilidadPersonaje: async () => ({ idPersonaje: 1, visible_otros_usuarios: false }),
@@ -1588,6 +1589,47 @@ describe('DetallesPersonajeComponent', () => {
         component.conjuroDetallesId.subscribe((id) => abiertos.push(id));
         seccion.querySelector<HTMLButtonElement>('.ficha-lista .ficha-enlace')!.click();
         expect(abiertos).toEqual([9001]);
+    });
+
+    describe('la franja de cómo está', () => {
+        const api = (con: Record<string, unknown> = {}) => fichaDeLaApi({ ...crearEquipoFichaApi(), experiencia: { px: 78000, nivel: 13, pxNivelActual: 78000, pxSiguienteNivel: 91000, sesionAbierta: null, puedeApuntar: true }, comoEsta: PALADIN_API, ...con });
+        const conFicha = async (pj: Personaje): Promise<void> => {
+            sesionesSvcMock.historial.and.resolveTo({ sesiones: [] } as never);
+            crear();
+            component.pj = pj;
+            fixture.detectChanges();
+            // Las piezas llegan con carga diferida.
+            await import('src/app/components/sesiones/como-esta/piezas');
+            await fixture.whenStable();
+            fixture.detectChanges();
+        };
+
+        it('con ella, los puntos de golpe no se repiten; lo que gasta está en Capacidades', async () => {
+            await conFicha(api());
+            expect(elemento().querySelector('app-franja-como-esta')!.textContent).toContain('86');
+            expect(component.m.franja.map((d) => d.etiqueta)).not.toContain('Puntos de golpe');
+            abrirPestana('Capacidades');
+            expect(elemento().querySelector('app-gastar-usos')!.textContent).toContain('Castigar al mal');
+        });
+
+        it('a quien no le llega, y en la vista previa, sigue como siempre', async () => {
+            await conFicha(api({ comoEsta: undefined }));
+            expect(elemento().querySelector('app-franja-como-esta')).toBeNull();
+            expect(component.m.franja.map((d) => d.etiqueta)).toContain('Puntos de golpe');
+        });
+
+        it('lo que se apunta pasa a la ficha, también si muere', async () => {
+            const pj = api();
+            await conFicha(pj);
+            sesionesSvcMock.historial.and.resolveTo({ sesiones: [{ numero: 3, estado: 'abierta', version: 'v1' }] } as never);
+            sesionesSvcMock.apuntar.and.resolveTo({
+                sesion: { numero: 3, version: 'v2', eventos: [] }, experiencia: null, comoEsta: { ...pj.ComoEsta!, pg: -10, situacion: 'muerto' },
+            } as never);
+            sesionesSvcMock.abrir.and.resolveTo({ sesion: { numero: 3, version: 'v1', eventos: [] }, experiencia: null } as never);
+            await component.cuaderno!.apuntar(() => ({ cambio: { dano: 96 } }));
+            expect(component.pj.Muerto).toBeTrue();
+            expect(component.pj.ComoEsta!.pg).toBe(-10);
+        });
     });
 
     describe('los dominios de su raza que faltan (tanda 8p, A1 del lienzo «dominios raciales y coste en po»)', () => {

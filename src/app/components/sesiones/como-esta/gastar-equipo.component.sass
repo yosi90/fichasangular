@@ -1,0 +1,47 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use './como-esta' as como
+
+:host
+    display: block
+    min-width: 0
+
+    &:empty
+        display: none
+
+@include como.comun
+
+.equipo
+    gap: 4px
+
+    ul
+        margin: 0
+        padding: 0
+        list-style: none
+
+    li
+        display: flex
+        align-items: center
+        gap: 12px
+        min-height: 52px
+        border-bottom: 1px solid $ficha-separador
+        font-size: 14px
+
+        &:last-child
+            border-bottom: 0
+
+.equipo__nombre
+    flex: 1
+    min-width: 0
+    overflow-wrap: anywhere
+    color: $ficha-blanco
+
+    small
+        display: block
+        font-size: 12.5px
+        color: $ficha-aviso
+
+.equipo__queda
+    white-space: nowrap
+    color: $ficha-texto
+    font-variant-numeric: tabular-nums

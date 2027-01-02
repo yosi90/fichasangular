@@ -701,10 +701,21 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     /** La franja y lo que gasta, con carga diferida. */
     piezasComoEsta: PiezasDeComoEsta | null = null;
     entradasDeLaFranja: Record<string, unknown> = {};
+    entradasDeGastar: Record<string, unknown> = {};
+    entradasDelEquipo: Record<string, unknown> = {};
 
     /** Solo en la ficha de ahora, a quien le llega cómo está: sin la franja, los puntos de golpe siguen con el combate. */
     get conFranja(): boolean {
         return this.muestraSesiones && this.cuaderno !== null;
+    }
+
+    /** Si hay algo que gastar cada día, y dónde se enseña. */
+    get gastaUsos(): boolean {
+        return !!this.cuaderno?.como.usos?.some((u) => u.de);
+    }
+
+    get gastaMagia(): boolean {
+        return !!this.cuaderno && ((this.cuaderno.como.conjurosAlDia?.length ?? 0) > 0 || !!this.cuaderno.como.usos?.some((u) => !u.de));
     }
 
     private ponerCuaderno(): void {
@@ -725,6 +736,8 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
                 void this.cuaderno.prepararSesion();
         }
         this.entradasDeLaFranja = { cuaderno: this.cuaderno, puede, desglose: desgloseDeLaVida(pj as Personaje), alIr: this.irALoGastado };
+        this.entradasDeGastar = { cuaderno: this.cuaderno, puede };
+        this.entradasDelEquipo = { ...this.entradasDeGastar, equipo: pj?.Equipo ?? [] };
         if (!this.piezasComoEsta)
             void import('src/app/components/sesiones/como-esta/piezas').then(({ PIEZAS_DE_COMO_ESTA }) => this.piezasComoEsta = PIEZAS_DE_COMO_ESTA);
     }
@@ -2305,8 +2318,8 @@ ${envejecimiento}` : edades;
         const visibles: Record<PestanaFicha, boolean> = {
             combate: true,
             habilidades: m.verHabilidades,
-            capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros, m.monturas),
-            magia: !!m.lanzamientoRacial || !!m.epicos || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
+            capacidades: !!m.aptitudesEdad || this.conFranja && this.gastaUsos || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros, m.monturas),
+            magia: !!m.lanzamientoRacial || this.conFranja && this.gastaMagia || !!m.epicos || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
             incarnum: !!m.incarnum,
             equipo: this.tieneDatos(m.equipo) || this.tieneDatos(m.carga) || hay(m.piezas, m.modificadoresEquipo) || m.sinEquipo,
             historia: true,

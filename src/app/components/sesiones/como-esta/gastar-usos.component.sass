@@ -1,0 +1,13 @@
+@use './como-esta' as como
+
+:host
+    display: block
+    min-width: 0
+
+    &:empty
+        display: none
+
+@include como.comun
+
+.usos
+    gap: 4px

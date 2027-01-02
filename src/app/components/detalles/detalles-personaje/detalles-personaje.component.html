@@ -116,7 +116,7 @@
                 <div class="personaje-rejilla">
                     <ng-container *ngTemplateOutlet="combateTpl; context: { $implicit: false }"></ng-container>
                 </div>
-                <div class="personaje-rejilla" *ngIf="m.dotes.length > 0 || m.aptitudes.length > 0 || m.gradosSumados.length > 0 || m.armasNaturales.length > 0">
+                <div class="personaje-rejilla" *ngIf="m.dotes.length > 0 || m.aptitudes.length > 0 || m.gradosSumados.length > 0 || m.armasNaturales.length > 0 || conFranja && gastaUsos">
                     <ng-container *ngTemplateOutlet="dotesTpl"></ng-container>
                     <ng-container *ngTemplateOutlet="aptitudesTpl"></ng-container>
                     <ng-container *ngTemplateOutlet="armasNaturalesTpl"></ng-container>
@@ -344,6 +344,8 @@
 </ng-template>
 
 <ng-template #aptitudesTpl>
+    <!-- Lo que gasta cada día y lo que le queda, con la API que lo dice -->
+    <ng-container *ngIf="conFranja && piezasComoEsta as piezas"><div data-gastado="capacidades" *ngIf="gastaUsos"><ng-container *ngComponentOutlet="piezas.usos; inputs: entradasDeGastar"></ng-container></div></ng-container>
     <app-ficha-lateral titulo="Aptitudes de clase" *ngIf="m.aptitudes.length > 0 || m.gradosSumados.length > 0">
         <!-- Los especiales que se suman entre clases, con su total: «Ataque furtivo 5d6 (Pícaro 3, Asesino 2)» -->
         <ng-container *ngIf="m.gradosSumados.length > 0">
@@ -367,6 +369,7 @@
 </ng-template>
 
 <ng-template #magiaTpl>
+    <ng-container *ngIf="conFranja && piezasComoEsta as piezas"><div data-gastado="magia" *ngIf="gastaMagia"><ng-container *ngComponentOutlet="piezas.conjuros; inputs: entradasDeGastar"></ng-container></div></ng-container>
     <!-- Lanzamiento racial (dragones jugables, lienzo, tablero 3): el nivel de su raza o su edad más sus niveles de la clase -->
     <app-ficha-lateral titulo="Lanzamiento racial" *ngIf="m.lanzamientoRacial as lanzamiento">
         <p class="ficha-texto">{{lanzamiento.texto}}</p>
@@ -462,6 +465,7 @@
             <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.modificadoresEquipo }"></ng-container>
         </div>
     </app-ficha-lateral>
+    <ng-container *ngIf="conFranja && piezasComoEsta as piezas"><ng-container *ngComponentOutlet="piezas.equipo; inputs: entradasDelEquipo"></ng-container></ng-container>
     <ng-container *ngIf="botinEntradas as entradas"><ng-container *ngComponentOutlet="botinComponente; inputs: entradas"></ng-container></ng-container>
 </ng-template>
 
