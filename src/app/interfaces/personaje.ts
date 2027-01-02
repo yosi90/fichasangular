@@ -255,6 +255,28 @@ export interface LanzamientoRacialPersonaje {
     listasAElegir: ListasAElegirPersonaje | null;
 }
 
+/** `conjurosEpicos` de la ficha (*Manual de niveles épicos*, págs. 63 y 74; API 1.107.0). */
+export interface ConjurosEpicosPersonaje {
+    /** Los que tiene al día de cada tipo de magia. */
+    espacios: Record<TipoMagiaEpica, number>;
+    /** De dónde salen, uno por cada Saber que cuenta; `falta`, por qué no le da ninguno. */
+    porSaber: { saber: { id: number; nombre: string; }; tipo: TipoMagiaEpica; rangos: number; espacios: number; falta: 'rangos' | 'conjuros' | null; }[];
+    conjuros: ConjuroEpicoDesarrollado[];
+}
+
+export type TipoMagiaEpica = 'arcano' | 'divino';
+
+/** Un conjuro épico que ha desarrollado: con qué magia y lo que cuesta lanzarlo. */
+export interface ConjuroEpicoDesarrollado {
+    id: number;
+    nombre: string;
+    divino: boolean;
+    cd: number;
+    costePx: number | null;
+    retrocesoD6: number;
+    ritual: { lanzadores: number; nivel: number | null; } | null;
+}
+
 /**
  * `lanzamientoRacial.listasAElegir` de la ficha: cuántos elige, sus candidatas, los que eligió y los que le faltan. Desde la
  * tanda 8p, las candidatas son las de su raza y, si `deLaDeidad`, los dominios de su deidad (`deLaDeidad` en cada una), solo
@@ -326,6 +348,8 @@ export interface Personaje extends PersonajeSimple {
     CategoriaEdad?: CategoriaEdadPersonaje | null;
     /** Solo en la ficha de la API: si su raza lanza conjuros como una clase; `null` si no. */
     LanzamientoRacial?: LanzamientoRacialPersonaje | null;
+    /** Solo en la ficha de la API, y solo de lectura: sus espacios épicos y los conjuros épicos que ha desarrollado. */
+    ConjurosEpicos?: ConjurosEpicosPersonaje | null;
     Id_region?: number;
     Region?: { Id: number; Nombre: string; } | null;
     ProgresionLanzador?: PersonajeProgresionLanzadorDto;

@@ -589,6 +589,72 @@ describe('SesionPanelComponent', () => {
         });
     });
 
+    describe('«Conjuro épico» (API 1.107.0)', () => {
+        const conjurosEpicos = (falta: 'rangos' | 'conjuros' = 'rangos') => ({
+            espacios: { arcano: 3, divino: 0 },
+            porSaber: [
+                { saber: { id: 41, nombre: 'Arcano' }, tipo: 'arcano', rangos: 30, espacios: 3, falta: null },
+                { saber: { id: 47, nombre: 'Religión' }, tipo: 'divino', rangos: 0, espacios: 0, falta },
+            ],
+            conjuros: [{ id: 9001, nombre: 'Ruina', divino: false, cd: 27, costePx: 2000, retrocesoD6: 10, ritual: { lanzadores: 1, nivel: 9 } }],
+        });
+        const epico = (Id: number, Nombre: string, Po: number, Px: number, Solo_divino = false) =>
+            ({ Id, Nombre, Oficial: true, Epico: { Cd: 27, Desarrollo: { Po, Dias: 5, Px }, Retroceso_d6: 0, Ritual: null, Solo_divino, Partes: [] } });
+        const CATALOGO = [BOLA_DE_FUEGO, epico(9001, 'Ruina', 10, 1), epico(9002, 'Peripecia', 10, 1), epico(9003, 'Carísimo', 99999999, 1),
+            epico(9004, 'Agotador', 10, 99999999), epico(9005, 'Milagro', 10, 1, true)];
+        function abrir(pj: Personaje, cambios: Partial<SesionPanelComponent> = {}): void {
+            crear({ pj, ...cambios });
+            (component as any).conjurosCatalogo = CATALOGO;
+            boton('Conjuro épico')!.click();
+            fixture.detectChanges();
+        }
+        const elegir = (nombre: string) => {
+            Array.from(elemento().querySelectorAll<HTMLButtonElement>('.sesion__conjuro')).find((b) => limpio(b).startsWith(nombre))!.click();
+            fixture.detectChanges();
+        };
+        const nombres = () => component.conjurosEpicos.map((conjuro) => conjuro.Nombre);
+
+        it('sin la dote no sale; con ella, los que le faltan, con lo que cuestan antes de apuntarlo', async () => {
+            crear();
+            expect(boton('Conjuro épico')).toBeUndefined();
+
+            abrir(ficha(0, { conjurosEpicos: conjurosEpicos() }));
+            // Ni los normales, ni el que ya tiene, ni el que solo es divino.
+            expect(nombres()).toEqual(['Agotador', 'Carísimo', 'Peripecia']);
+            expect(elemento().querySelector('[aria-label="Con qué magia"]')).toBeNull();
+            expect(elemento().querySelector('[name="epicoSinCoste"]')).toBeNull();
+
+            elegir('Carísimo');
+            expect(component.motivoNoApuntar).toContain('No le llega el dinero');
+            elegir('Agotador');
+            expect(component.motivoNoApuntar).toContain('No le llegan los PX');
+            elegir('Peripecia');
+            expect(component.motivoNoApuntar).toBeNull();
+            expect(limpio(elemento())).toContain('Peripecia: gasta 10 po, 1 PX y 5 días.');
+            sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('venta')));
+            await component.apuntar();
+            expect(sesiones.apuntar.calls.mostRecent().args[2]).toEqual({ tipo: 'conjuro_epico_desarrollado', idConjuro: 9002, divino: false });
+        });
+
+        it('con las dos magias se elige con cuál, y el máster puede no cobrarlo', async () => {
+            abrir(ficha(0, { conjurosEpicos: conjurosEpicos('conjuros') }), { controlaAlineamiento: true });
+            expect(nombres()).not.toContain('Milagro');
+            boton('Divino')!.click();
+            fixture.detectChanges();
+            elegir('Milagro');
+            component.elegirTipoEpico('arcano');
+            expect(component.epicoElegido).toBeNull();
+            component.elegirTipoEpico('divino');
+            fixture.detectChanges();
+            elegir('Carísimo');
+            component.epicoSinCoste = true;
+            expect(component.motivoNoApuntar).toBeNull();
+            sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('venta')));
+            await component.apuntar();
+            expect(sesiones.apuntar.calls.mostRecent().args[2]).toEqual({ tipo: 'conjuro_epico_desarrollado', idConjuro: 9003, divino: true, sinCoste: true });
+        });
+    });
+
     it('el botín: un evento por pieza, cada uno con la versión de la respuesta anterior', async () => {
         crear();
         const primera = leerRespuestaSesion(respuestaSesiones('botin'));

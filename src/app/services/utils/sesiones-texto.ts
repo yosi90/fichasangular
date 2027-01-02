@@ -125,6 +125,7 @@ export const ETIQUETA_EVENTO: Record<TipoEventoSesion, string> = {
     encargo_recogido: 'Encargo recogido',
     conjuro_lanzado: 'Conjuro',
     conjuro_copiado: 'Libro',
+    conjuro_epico_desarrollado: 'Conjuro épico',
     subida_nivel: 'Nivel',
     modificacion: 'Corrección',
     correccion_master: 'Corrección del máster',

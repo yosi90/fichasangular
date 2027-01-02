@@ -1568,6 +1568,28 @@ describe('DetallesPersonajeComponent', () => {
         });
     });
 
+    it('«Conjuros épicos», en «Magia»: de qué Saber salen sus espacios y los desarrollados, que abren su detalle por su id', () => {
+        component.pj = fichaDeLaApi({ conjurosEpicos: {
+            espacios: { arcano: 3, divino: 0 },
+            porSaber: [
+                { saber: { id: 41, nombre: 'Arcano' }, tipo: 'arcano', rangos: 30, espacios: 3, falta: null },
+                { saber: { id: 47, nombre: 'Religión' }, tipo: 'divino', rangos: 0, espacios: 0, falta: 'rangos' },
+            ],
+            conjuros: [{ id: 9001, nombre: 'Ruina', divino: false, cd: 27, costePx: 2000, retrocesoD6: 10, ritual: { lanzadores: 1, nivel: 9 } }],
+        } });
+        fixture.detectChanges();
+        abrirPestana('Magia');
+        const seccion = Array.from(elemento().querySelectorAll('app-ficha-lateral')).find((s) => limpio(s).startsWith('Conjuros épicos'))!;
+        expect(limpio(seccion)).toContain('Saber (arcano)');
+        expect(limpio(seccion)).toContain('3 al día');
+        expect(limpio(seccion)).not.toContain('religión');
+        expect(limpio(seccion)).toContain('Ruina (CD 27, arcano');
+        const abiertos: number[] = [];
+        component.conjuroDetallesId.subscribe((id) => abiertos.push(id));
+        seccion.querySelector<HTMLButtonElement>('.ficha-lista .ficha-enlace')!.click();
+        expect(abiertos).toEqual([9001]);
+    });
+
     describe('los dominios de su raza que faltan (tanda 8p, A1 del lienzo «dominios raciales y coste en po»)', () => {
         const lanzamientoRacial = (elegidas: number[]) => ({
             clase: { id: 3, nombre: 'Clérigo', conDominios: true },

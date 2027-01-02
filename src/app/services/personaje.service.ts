@@ -76,6 +76,7 @@ import { esSinDeidad } from 'src/app/services/utils/deidad-seleccion';
 import { experienciaParaNivel } from './utils/experiencia-nivel';
 import { getAlineamientoBasicoIdPorNombre } from './utils/alineamiento-contrato';
 import { modificadoresDePartes, normalizarTotal, totalVacio } from './utils/personaje-totales';
+import { leerConjurosEpicosDeLaFicha } from 'src/app/services/utils/conjuro-epico';
 import { normalizarResistenciaConjurosTotal } from 'src/app/services/utils/resistencia-conjuros';
 import { normalizarReservaPsionica } from './utils/reserva-psionica';
 import { leerSinIdentificarDeFicha } from './utils/botin-mapper';
@@ -1276,6 +1277,7 @@ export class PersonajeService {
             ResistenciasEnergia: normalizarResistenciasEnergiaTotales(element?.resistenciasEnergia),
             VulnerabilidadesEnergia: normalizarVulnerabilidadesEnergiaTotales(element?.vulnerabilidadesEnergia),
             LanzamientoRacial: normalizarLanzamientoRacial(element?.lanzamientoRacial),
+            ConjurosEpicos: leerConjurosEpicosDeLaFicha(element?.conjurosEpicos),
             // Los dominios que eligió para su lanzamiento racial (tanda 8o): vuelven en el cuerpo de la subida y la corrección.
             ...dominiosRacialesDeLaFicha(normalizarLanzamientoRacial(element?.lanzamientoRacial)),
             Id_region: idRegion,

@@ -44,6 +44,8 @@ export type TipoEventoSesion =
     | 'encargo_recogido'
     | 'conjuro_lanzado'
     | 'conjuro_copiado'
+    /** Un conjuro épico que desarrolla con su oro y sus PX (API 1.107.0). */
+    | 'conjuro_epico_desarrollado'
     | 'subida_nivel'
     /** La corrección de la ficha del jugador o del máster (fase 6, `PUT /personajes/{id}/ficha`). */
     | 'modificacion'
@@ -811,6 +813,8 @@ export type EventoSesionDto =
     | { tipo: 'encargo_recogido'; idEncargo: number; permitir?: boolean; }
     | { tipo: 'conjuro_lanzado'; idPoblacion: number; idConjuro: number; nivelLanzador?: number; concepto?: string; permitir?: boolean; }
     | { tipo: 'conjuro_copiado'; idConjuro: number; idClase: number; }
+    /** `divino`, con su magia divina; `sinCoste`, sin cobrarlo: solo el máster (sin campaña, el dueño). */
+    | { tipo: 'conjuro_epico_desarrollado'; idConjuro: number; divino?: boolean; sinCoste?: boolean; }
     /** Al menos uno de los dos; `idAlineamiento` es el básico y `deidad` el id (0, sin deidad). */
     | { tipo: 'cambio_alineamiento'; idAlineamiento?: number; deidad?: number; concepto?: string; }
     | { tipo: 'caida'; clases: number[]; motivo: string; dotesElevadas?: boolean; }

@@ -61,6 +61,7 @@
         <app-detalles-personaje 
             [pj]="detallesPersonajeAbiertos[index]" 
             (conjuroDetalles)="abrirDetallesConjuro($event);"
+            (conjuroDetallesId)="abrirDetallesConjuroPorId($event);"
             (sortilegaDetalles)="abrirDetallesSortilega($event, pj.Nombre);"
             (razaDetalles)="abrirDetallesRazaPorId($event);"
             (tipoDetalles)="abrirDetallesTipoCriatura($event);"

@@ -394,6 +394,15 @@
     <app-ficha-lateral titulo="Conjuros conocidos" *ngIf="m.conjuros.length > 0">
         <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.conjuros, abrir: abrirConjuro, columnas: true }"></ng-container>
     </app-ficha-lateral>
+    <app-ficha-lateral titulo="Conjuros épicos" *ngIf="m.epicos as epicos">
+        <ng-container *ngIf="epicos.espacios.length > 0">
+            <ng-container *ngTemplateOutlet="paresTpl; context: { $implicit: epicos.espacios }"></ng-container>
+        </ng-container>
+        <ng-container *ngIf="epicos.conjuros.length > 0">
+            <h3 class="ficha-subtitulo">Desarrollados</h3>
+            <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: epicos.conjuros, abrir: abrirConjuroPorId }"></ng-container>
+        </ng-container>
+    </app-ficha-lateral>
     <app-ficha-lateral titulo="Aptitudes sortílegas" *ngIf="m.sortilegas.length > 0">
         <ng-container *ngTemplateOutlet="listaTpl; context: { $implicit: m.sortilegas, abrir: abrirSortilega }"></ng-container>
     </app-ficha-lateral>

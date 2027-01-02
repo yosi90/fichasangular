@@ -23,12 +23,13 @@ export class ListadoConjurosComponent implements OnDestroy, ListadoBuscable {
     Manuales: string[] = [];
     defaultManual: string = 'Cualquiera';
     conjurosDS = new MatTableDataSource(this.conjuros);
-    conjuroColumns = ['Nombre', 'Manual', 'Arcano', 'Divino', 'Psionico'];
+    conjuroColumns = ['Nombre', 'Manual', 'Arcano', 'Divino', 'Psionico', 'Epico'];
     /** Las columnas de casilla, con su nombre visible. */
     readonly disciplinas = [
         { columna: 'Arcano', etiqueta: 'Arcano' },
         { columna: 'Divino', etiqueta: 'Divino' },
         { columna: 'Psionico', etiqueta: 'Psiónico' },
+        { columna: 'Epico', etiqueta: 'Épico' },
     ];
     /** El buscador rápido de la cabecera. */
     textoBusqueda = '';

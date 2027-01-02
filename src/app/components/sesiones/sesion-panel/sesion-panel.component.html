@@ -172,6 +172,47 @@
                                 }
                                 <p class="sesion__nota">El precio es el del pergamino más escribirlo (la API pone el de verdad y comprueba que pueda lanzarlo y que no esté ya en el libro).</p>
                             }
+                            @case ('epico') {
+                                @if (tiposEpicos.length > 1) {
+                                    <div class="sesion__conmutador" role="group" aria-label="Con qué magia">
+                                        <button type="button" [attr.aria-pressed]="epicoTipo === 'arcano'" (click)="elegirTipoEpico('arcano')">Arcano</button>
+                                        <button type="button" [attr.aria-pressed]="epicoTipo === 'divino'" (click)="elegirTipoEpico('divino')">Divino</button>
+                                    </div>
+                                }
+                                <label class="sesion__campo sesion__campo--ancho">
+                                    <span>Conjuro épico que desarrolla</span>
+                                    <input type="search" name="epico" [(ngModel)]="busquedaConjuro" placeholder="Buscar" autocomplete="off">
+                                </label>
+                                @if (cargandoConjuros) {
+                                    <p class="sesion__nota" role="status">Cargando los conjuros…</p>
+                                } @else {
+                                    <ul class="sesion__conjuros" aria-label="Conjuros épicos que puede desarrollar">
+                                        @for (conjuro of conjurosEpicos; track conjuro.Id) {
+                                            <li>
+                                                <button type="button" class="sesion__conjuro" [attr.aria-pressed]="epicoElegido?.Id === conjuro.Id"
+                                                    (click)="epicoElegido = conjuro">
+                                                    <span>{{conjuro.Nombre}}</span>
+                                                    <span class="sesion__conjuro-dato">{{(conjuro | marcaManual: manuales) ? (conjuro | marcaManual: manuales) + ' · ' : ''}}CD {{conjuro.Epico!.Cd}} · {{textoDelDesarrollo(conjuro.Epico!.Desarrollo)}}</span>
+                                                </button>
+                                            </li>
+                                        } @empty {
+                                            <li class="sesion__nota">Ningún conjuro épico que pueda desarrollar.</li>
+                                        }
+                                    </ul>
+                                }
+                                @if (controlaAlineamiento) {
+                                    <label class="sesion__campo">
+                                        <span>No lo paga</span>
+                                        <input type="checkbox" name="epicoSinCoste" [(ngModel)]="epicoSinCoste">
+                                    </label>
+                                }
+                                @if (epicoElegido?.Epico; as epico) {
+                                    <p class="sesion__nota"><strong>{{epicoElegido!.Nombre}}</strong>: {{epicoSinCoste ? 'no gasta oro ni PX.' : 'gasta ' + textoDelDesarrollo(epico.Desarrollo) + '.'}}</p>
+                                    @if (motivoNoApuntar) {
+                                        <p class="sesion__nota">{{motivoNoApuntar}}</p>
+                                    }
+                                }
+                            }
                             @case ('alineamiento') {
                                 <div class="sesion__conmutador" role="group" aria-label="Qué se apunta">
                                     <button type="button" [attr.aria-pressed]="alineamientoModo === 'cambio'" (click)="elegirModoAlineamiento('cambio')">Cambio</button>

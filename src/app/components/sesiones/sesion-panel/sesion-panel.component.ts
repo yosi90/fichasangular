@@ -15,7 +15,7 @@ import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Dote } from 'src/app/interfaces/dote';
 import { Manual } from 'src/app/interfaces/manual';
 import { CompaneroMonstruoDetalle } from 'src/app/interfaces/monstruo';
-import { Personaje } from 'src/app/interfaces/personaje';
+import { Personaje, TipoMagiaEpica } from 'src/app/interfaces/personaje';
 import { ConsumoDePieza, PersonajeCompraRequestDto, PersonajeEquipoPiezaDto } from 'src/app/interfaces/personajes-api';
 import {
     EventoSesionDto,
@@ -55,6 +55,7 @@ import { leFaltaAlgoAlCompanero } from 'src/app/services/utils/completar-compane
 import { recordarFoco } from 'src/app/services/utils/dialogo';
 import { esDoteSuspendida } from 'src/app/services/utils/dote-mapper';
 import { nombreConConjuro, textoConSigno, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoDelDesarrollo, tiposParaDesarrollar } from 'src/app/services/utils/conjuro-epico';
 import { conjuroVetado, LanzadorDeConjuros, lanzadorDeConjuros } from 'src/app/services/utils/conjuros-vetados';
 import { buildIdentidadPrerrequisitos } from 'src/app/services/utils/identidad-prerrequisitos';
 import { nivelLanzadorMinimo, precioCopiaLibro } from 'src/app/services/utils/libro-conjuros';
@@ -74,7 +75,7 @@ import {
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 
 /** Los tipos de lo que se apunta (lienzo de sesiones, pantalla 2), cada uno con su formulario corto; `comprar` abre las tiendas y `tesoro`, el tesoro nuevo. */
-export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'tesoro' | 'comprar' | 'usar' | 'libro' | 'alineamiento' | 'cumpleanos' | 'truco'
+export type TipoApunte = 'experiencia' | 'dinero' | 'objeto' | 'tesoro' | 'comprar' | 'usar' | 'libro' | 'epico' | 'alineamiento' | 'cumpleanos' | 'truco'
     | 'mascota' | 'nota';
 
 /** Lo que apunta el máster en «Alineamiento y expiación»: el cambio en juego, la caída por conducta o la expiación. */
@@ -129,7 +130,7 @@ export function notaDelCumpleanos(pj: Pick<Personaje, 'Edad' | 'CategoriaEdad'> 
 /** Los eventos que cambian la ficha: al apuntarlos o deshacerlos, se vuelven a leer ella, su historial y sus cambios pendientes. */
 const CAMBIAN_LA_FICHA: ReadonlySet<TipoEventoSesion> = new Set<TipoEventoSesion>(['subida_nivel', 'modificacion', 'correccion_master', 'plantilla_adquirida',
     'plantilla_perdida', 'raza_mutada_adquirida', 'conversion_muerto_viviente', 'nivel_perdido', 'niveles_intercambiados', 'vuelta_a_la_vida', 'nivel_restablecido', 'cuerpo_nuevo',
-    'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'mascota_perdida',
+    'cambio_alineamiento', 'caida', 'expiacion', 'truco_ensenado', 'conjuro_epico_desarrollado', 'mascota_perdida',
     'mascota_obtenida', 'mascota_revivida', 'mascota_plazo_cumplido', 'objeto_consumido', 'bonificador_inherente', 'cumpleanos', 'nivel_dragon', 'dgs_raciales_anadidos', 'estado', 'descanso']);
 /** Uno que esta web no conoce también puede cambiarla. */
 const cambiaLaFicha = (tipo: TipoEventoSesion): boolean => CAMBIAN_LA_FICHA.has(tipo) || !(tipo in ETIQUETA_EVENTO);
@@ -174,6 +175,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     readonly maximoNota = MAXIMO_TEXTO_NOTA;
     readonly etiquetaEvento = ETIQUETA_EVENTO;
     readonly textoPrecio = textoPrecio;
+    readonly textoDelDesarrollo = textoDelDesarrollo;
     readonly nombreConConjuro = nombreConConjuro;
 
     actual!: SesionPersonaje;
@@ -205,6 +207,10 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     idLibro: number | null = null;
     busquedaConjuro = '';
     conjuroElegido: ConjuroLibroPanel | null = null;
+    /** El conjuro épico que desarrolla, con qué magia (si puede con las dos) y si no lo paga. */
+    epicoElegido: Conjuro | null = null;
+    epicoTipo: TipoMagiaEpica | null = null;
+    epicoSinCoste = false;
     notaTexto = '';
     alineamientoModo: ModoAlineamiento = 'cambio';
     /** El básico nuevo (o el de la redención de la expiación); `null`, no cambia. */
@@ -356,6 +362,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             { id: 'comprar', nombre: 'Comprar, vender o encargar' },
             { id: 'usar', nombre: 'Usar o perder' },
             ...(this.libros.length > 0 && this.politica.copiarConjuros ? [{ id: 'libro' as const, nombre: 'Conjuro al libro' }] : []),
+            ...(this.tiposEpicos.length > 0 ? [{ id: 'epico' as const, nombre: 'Conjuro épico' }] : []),
             ...(this.controlaAlineamiento ? [{ id: 'alineamiento' as const, nombre: 'Alineamiento y expiación' }] : []),
             // El cumpleaños de una raza por edades (un dragón): lo apunta quien lleva el tiempo de la partida, como el alineamiento.
             ...(this.controlaAlineamiento && this.pj?.CategoriaEdad ? [{ id: 'cumpleanos' as const, nombre: 'Cumpleaños' }] : []),
@@ -387,6 +394,11 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         return toInt(this.pj?.Penalizacion_experiencia?.porcentaje);
     }
 
+    /** Los que le quedan sin bajar de su nivel. */
+    private get pxQuePuedeGastar(): number {
+        return Math.max(0, toInt(this.exp?.px) - toInt(this.exp?.pxNivelActual));
+    }
+
     /** Lo que se dice bajo la edad del cumpleaños. */
     get notaCumpleanos(): string {
         return notaDelCumpleanos(this.pj);
@@ -396,8 +408,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
     get notaExperiencia(): string {
         const px = toInt(this.px);
         if (this.pxModo === 'gasta') {
-            const margen = Math.max(0, toInt(this.exp?.px) - toInt(this.exp?.pxNivelActual));
-            return `No puede bajar de los PX de su nivel: puede gastar hasta ${formatoPx(margen)} PX.`;
+            return `No puede bajar de los PX de su nivel: puede gastar hasta ${formatoPx(this.pxQuePuedeGastar)} PX.`;
         }
         if (px < 1)
             return '';
@@ -492,6 +503,41 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 ...item,
                 precio: precioCopiaLibro(item.nivel, nivelLanzadorMinimo(libro.clase, item.nivel) ?? 1, item.conjuro.Coste_material, item.conjuro.Coste_px).total,
             }));
+    }
+
+    /** Con qué magia puede desarrollar conjuros épicos; ninguna, sin la dote o sin los rangos que pide. */
+    get tiposEpicos(): TipoMagiaEpica[] {
+        return tiposParaDesarrollar(this.pj?.ConjurosEpicos);
+    }
+
+    /** Los conjuros épicos que le quedan por desarrollar con la magia elegida y encajan con la búsqueda. */
+    get conjurosEpicos(): Conjuro[] {
+        const busqueda = normalizarTexto(this.busquedaConjuro, true);
+        const suyos = new Set((this.pj?.ConjurosEpicos?.conjuros ?? []).map((conjuro) => conjuro.id));
+        return (this.conjurosCatalogo ?? [])
+            .filter((conjuro) => !!conjuro.Epico && !suyos.has(conjuro.Id) && (this.epicoTipo === 'divino' || !conjuro.Epico.Solo_divino))
+            .filter((conjuro) => (!this.soloOficial || conjuro.Oficial) && this.manuales?.ofrece(conjuro) !== false)
+            .filter((conjuro) => normalizarTexto(conjuro.Nombre ?? '', true).includes(busqueda))
+            .sort((a, b) => `${a.Nombre}`.localeCompare(`${b.Nombre}`, 'es'));
+    }
+
+    /** Otra magia: el elegido se queda si también vale con ella. */
+    elegirTipoEpico(tipo: TipoMagiaEpica): void {
+        this.epicoTipo = tipo;
+        if (tipo === 'arcano' && this.epicoElegido?.Epico?.Solo_divino)
+            this.epicoElegido = null;
+    }
+
+    private motivoNoDesarrollar(): string | null {
+        const desarrollo = this.epicoElegido?.Epico?.Desarrollo;
+        if (!desarrollo)
+            return 'Elige el conjuro.';
+        if (this.epicoSinCoste)
+            return null;
+        if (desarrollo.Po > this.saldo)
+            return `No le llega el dinero: tiene ${textoPrecio(this.saldo)}.`;
+        return desarrollo.Px > this.pxQuePuedeGastar
+            ? `No le llegan los PX: puede gastar ${formatoPx(this.pxQuePuedeGastar)} sin bajar de su nivel.` : null;
     }
 
     /**
@@ -689,7 +735,7 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 const px = Number(this.px);
                 if (!Number.isInteger(px) || px < 1)
                     return 'Pon los PX (un número entero).';
-                if (this.pxModo === 'gasta' && px > Math.max(0, toInt(this.exp?.px) - toInt(this.exp?.pxNivelActual)))
+                if (this.pxModo === 'gasta' && px > this.pxQuePuedeGastar)
                     return 'No puede gastar tantos PX sin bajar de su nivel.';
                 return this.pxConcepto.length > MAXIMO_CONCEPTO_EVENTO ? `El concepto puede tener como mucho ${MAXIMO_CONCEPTO_EVENTO} caracteres.` : null;
             }
@@ -714,6 +760,8 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             }
             case 'libro':
                 return this.libroElegido && this.conjuroElegido ? null : 'Elige el libro y el conjuro.';
+            case 'epico':
+                return this.motivoNoDesarrollar();
             case 'alineamiento':
                 return this.motivoNoApuntarAlineamiento();
             case 'cumpleanos': {
@@ -774,8 +822,14 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
             return;
         }
         this.tipo = this.tipo === tipo ? null : tipo;
+        this.busquedaConjuro = '';
         if (this.tipo === 'libro') {
             this.idLibro ??= this.libros[0]?.clase.Id ?? null;
+            void this.cargarConjuros();
+        }
+        if (this.tipo === 'epico') {
+            if (!this.epicoTipo || !this.tiposEpicos.includes(this.epicoTipo))
+                this.epicoTipo = this.tiposEpicos[0] ?? null;
             void this.cargarConjuros();
         }
         if (this.tipo === 'alineamiento')
@@ -1103,6 +1157,11 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
                 return this.libroElegido && this.conjuroElegido
                     ? { tipo: 'conjuro_copiado', idConjuro: this.conjuroElegido.conjuro.Id, idClase: this.libroElegido.clase.Id }
                     : null;
+            case 'epico':
+                return this.epicoElegido
+                    ? { tipo: 'conjuro_epico_desarrollado', idConjuro: this.epicoElegido.Id, divino: this.epicoTipo === 'divino',
+                        ...(this.epicoSinCoste ? { sinCoste: true } : {}) }
+                    : null;
             case 'alineamiento':
                 return this.eventoDeAlineamiento();
             case 'cumpleanos':
@@ -1203,6 +1262,9 @@ export class SesionPanelComponent implements OnChanges, OnDestroy {
         this.cumpleCondicion = false;
         this.busquedaConjuro = '';
         this.conjuroElegido = null;
+        this.epicoElegido = null;
+        this.epicoTipo = null;
+        this.epicoSinCoste = false;
         this.notaTexto = '';
         this.edadNueva = null;
         this.edadConcepto = '';

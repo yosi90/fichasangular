@@ -1,4 +1,4 @@
-import { leerEpico, lineasDeLaCd, textoRitual } from './conjuro-epico';
+import { filasDeEspaciosEpicos, leerConjurosEpicosDeLaFicha, leerEpico, lineasDeLaCd, notaDelConjuroEpico, textoDelDesarrollo, textoRitual, tiposParaDesarrollar } from './conjuro-epico';
 
 describe('conjuro-epico', () => {
     const parte = (extra: object) => ({ Tipo: 'factor', Simiente: null, Factor: null, Texto: null, Veces: 1, Cambio: null, Multiplica: null, ...extra });
@@ -11,6 +11,26 @@ describe('conjuro-epico', () => {
             parte({ Factor: { Id: 32, Nombre: 'Te hace 1d6 de daño' }, Veces: 10, Cambio: -1 }),
         ],
     };
+
+    it('los de la ficha: de qué Saber salen sus espacios, con qué magia puede desarrollar y lo que cuesta lanzar cada uno', () => {
+        const ficha = (falta: 'rangos' | 'conjuros', espacios = 3) => leerConjurosEpicosDeLaFicha({
+            espacios: { arcano: espacios, divino: 0 },
+            porSaber: [
+                { saber: { id: 41, nombre: 'Arcano' }, tipo: 'arcano', rangos: 30, espacios, falta: espacios > 0 ? null : 'rangos' },
+                { saber: { id: 47, nombre: 'Religión' }, tipo: 'divino', rangos: 24, espacios: 0, falta },
+            ],
+            conjuros: [{ id: 9001, nombre: 'Ruina', divino: false, cd: 27, costePx: 2000, retrocesoD6: 10, ritual: { lanzadores: 1, nivel: 9 } }],
+        })!;
+        expect(leerConjurosEpicosDeLaFicha(null)).toBeNull();
+        expect(tiposParaDesarrollar(null)).toEqual([]);
+        expect(tiposParaDesarrollar(ficha('rangos'))).toEqual(['arcano']);
+        // Con los rangos basta para desarrollarlos, aunque aún no tenga espacios.
+        expect(tiposParaDesarrollar(ficha('conjuros'))).toEqual(['arcano', 'divino']);
+        expect(filasDeEspaciosEpicos(ficha('rangos'))).toEqual([{ nombre: 'Saber (arcano)', valor: '3 al día', nota: 'Conjuros arcanos' }]);
+        expect(filasDeEspaciosEpicos(ficha('conjuros', 0)).map((fila) => fila.nota)).toEqual(['Le faltan rangos', 'No lanza conjuros divinos del nivel que hace falta']);
+        expect(notaDelConjuroEpico(ficha('rangos').conjuros[0])).toBe('CD 27, arcano, 2.000 PX y 10d6 de daño al lanzarlo, 1 lanzador más con un espacio de nivel 9');
+        expect(textoDelDesarrollo({ Po: 243000, Px: 9720, Dias: 1 })).toBe('243.000 po, 9.720 PX y 1 día');
+    });
 
     it('las partes de la CD, en su orden, con sus veces ya contadas (dos ×2 son un ×3)', () => {
         expect(lineasDeLaCd(leerEpico(bolaInfernal)!.Partes)).toEqual([

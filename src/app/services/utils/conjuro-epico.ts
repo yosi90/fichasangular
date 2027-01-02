@@ -1,6 +1,8 @@
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { ConjuroEpico, ParteConjuroEpico, RitualConjuroEpico } from 'src/app/interfaces/conjuro';
+import { ConjuroEpicoDesarrollado, ConjurosEpicosPersonaje, TipoMagiaEpica } from 'src/app/interfaces/personaje';
 import { formatoNumero, textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { toArray, toBoolean, toInt, toNullableText, toNumberOrNull, toPositiveInt, toText } from 'src/app/services/utils/normalizacion';
 
 /** El `Epico` de un conjuro (`ep` en el listado de la API), o `null`; en la caché no se escribe lo que sería `null`. */
@@ -32,6 +34,65 @@ function leerRitual(raw: any): RitualConjuroEpico | null {
         .map((espacio) => ({ Lanzadores: toInt(espacio?.Lanzadores), Nivel: toNumberOrNull(espacio?.Nivel) }))
         .filter((espacio) => espacio.Lanzadores > 0);
     return { Espacios: espacios.length > 0 ? espacios : [{ Lanzadores: lanzadores, Nivel: toNumberOrNull(raw.Nivel) }] };
+}
+
+/** `conjurosEpicos` de la ficha de la API, o `null`. */
+export function leerConjurosEpicosDeLaFicha(raw: any): ConjurosEpicosPersonaje | null {
+    if (!raw || typeof raw !== 'object')
+        return null;
+    return {
+        espacios: { arcano: toInt(raw.espacios?.arcano), divino: toInt(raw.espacios?.divino) },
+        porSaber: toArray<any>(raw.porSaber).map((fila) => ({
+            saber: { id: toInt(fila?.saber?.id), nombre: toText(fila?.saber?.nombre).trim() },
+            tipo: fila?.tipo === 'divino' ? 'divino' as const : 'arcano' as const,
+            rangos: toInt(fila?.rangos),
+            espacios: toInt(fila?.espacios),
+            falta: fila?.falta === 'rangos' || fila?.falta === 'conjuros' ? fila.falta : null,
+        })),
+        conjuros: toArray<any>(raw.conjuros).map((conjuro) => ({
+            id: toInt(conjuro?.id),
+            nombre: toText(conjuro?.nombre).trim(),
+            divino: toBoolean(conjuro?.divino),
+            cd: toInt(conjuro?.cd),
+            costePx: toPositiveInt(conjuro?.costePx),
+            retrocesoD6: toInt(conjuro?.retrocesoD6),
+            ritual: toInt(conjuro?.ritual?.lanzadores) > 0
+                ? { lanzadores: toInt(conjuro.ritual.lanzadores), nivel: toNumberOrNull(conjuro.ritual.nivel) }
+                : null,
+        })).filter((conjuro) => conjuro.id > 0),
+    };
+}
+
+/** Los tipos de magia con los que puede desarrollar conjuros épicos: los de un Saber que llega a los rangos que pide la dote. */
+export function tiposParaDesarrollar(epicos: ConjurosEpicosPersonaje | null | undefined): TipoMagiaEpica[] {
+    return (['arcano', 'divino'] as const).filter((tipo) => (epicos?.porSaber ?? []).some((fila) => fila.tipo === tipo && fila.falta !== 'rangos'));
+}
+
+/** De dónde salen sus espacios épicos («Saber (arcano)», «3 al día») o, si ningún Saber le da, qué le falta en cada uno. */
+export function filasDeEspaciosEpicos(epicos: ConjurosEpicosPersonaje): { nombre: string; valor: string; nota: string; }[] {
+    const conEspacios = epicos.porSaber.filter((fila) => fila.espacios > 0);
+    return (conEspacios.length > 0 ? conEspacios : epicos.porSaber).map((fila) => ({
+        nombre: `Saber (${fila.saber.nombre.toLocaleLowerCase('es')})`,
+        valor: fila.espacios > 0 ? `${fila.espacios} al día` : '—',
+        nota: fila.falta === 'rangos' ? 'Le faltan rangos'
+            : fila.falta === 'conjuros' ? `No lanza conjuros ${fila.tipo}s del nivel que hace falta`
+                : fila.tipo === 'divino' ? 'Conjuros divinos' : 'Conjuros arcanos',
+    }));
+}
+
+/** «CD 90, divino, 5.000 PX y 10d6 de daño al lanzarlo», con su ritual. */
+export function notaDelConjuroEpico(conjuro: ConjuroEpicoDesarrollado): string {
+    const alLanzarlo = unirLista([
+        ...(conjuro.costePx ? [`${formatoPx(conjuro.costePx)} PX`] : []),
+        ...(conjuro.retrocesoD6 > 0 ? [`${conjuro.retrocesoD6}d6 de daño`] : []),
+    ], 'y');
+    const ritual = conjuro.ritual ? textoRitual({ Espacios: [{ Lanzadores: conjuro.ritual.lanzadores, Nivel: conjuro.ritual.nivel }] }) : null;
+    return [`CD ${conjuro.cd}`, conjuro.divino ? 'divino' : 'arcano', ...(alLanzarlo ? [`${alLanzarlo} al lanzarlo`] : []), ...(ritual ? [ritual] : [])].join(', ');
+}
+
+/** Lo que cuesta desarrollarlo: «243.000 po, 9.720 PX y 5 días». */
+export function textoDelDesarrollo({ Po, Px, Dias }: ConjuroEpico['Desarrollo']): string {
+    return unirLista([`${formatoNumero(Po)} po`, `${formatoPx(Px)} PX`, `${formatoNumero(Dias)} ${Dias === 1 ? 'día' : 'días'}`], 'y');
 }
 
 function leerNombre(raw: any): string | null {

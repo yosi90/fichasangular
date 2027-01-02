@@ -120,6 +120,7 @@ import { ayudaEpico } from 'src/app/services/utils/niveles-epicos';
 import { infoDelMetodo } from 'src/app/services/utils/metodos-caracteristicas';
 import { asociadasTrasCambiar, difiereDeLosDatos } from 'src/app/services/utils/clases-asociadas';
 import { etiquetaPenalizacionExperiencia, textoPenalizacionExperiencia } from 'src/app/services/utils/penalizacion-experiencia';
+import { filasDeEspaciosEpicos, notaDelConjuroEpico } from 'src/app/services/utils/conjuro-epico';
 import { textoCdDeConjuros } from 'src/app/services/utils/reglas-magia';
 import { motivosHomebrewGuardado } from 'src/app/services/utils/personaje-oficialidad';
 import {
@@ -300,6 +301,8 @@ interface ModeloFicha {
     lanzadores: LanzadorFila[];
     /** Dragones jugables: el lanzamiento racial y las aptitudes con su cifra y su CD a su edad; `null` si no tiene. */
     lanzamientoRacial: LanzamientoRacialFicha | null;
+    /** De dónde salen sus espacios épicos y los conjuros épicos que ha desarrollado. */
+    epicos: { espacios: FilaPares[]; conjuros: EntradaLista<number>[]; } | null;
     aptitudesEdad: AptitudesDeEdadFicha | null;
     conjuros: EntradaLista<Conjuro>[];
     sortilegas: EntradaLista<AptitudSortilega>[];
@@ -781,6 +784,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     readonly abrirEspecial = (nombre: string) => this.verDetallesEspecialPorNombre(nombre);
     readonly abrirVentaja = (ventaja: VentajaVisible) => this.verDetallesVentajaPorNombre(ventaja);
     readonly abrirConjuro = (conjuro: Conjuro) => this.verDetallesConjuro(conjuro);
+    readonly abrirConjuroPorId = (id: number) => this.verDetallesConjuroPorId(id);
     readonly abrirSortilega = (sortilega: AptitudSortilega) => this.verDetallesSortilega(sortilega);
     readonly abrirMonstruo = (monstruo: MonstruoDetalle) => this.verDetallesMonstruo(monstruo);
     readonly abrirRacial = (racial: RacialReferencia) => this.verDetallesRacialPorNombre(racial);
@@ -1788,6 +1792,7 @@ ${envejecimiento}` : edades;
             })),
             magia: this.calcularMagia(),
             lanzamientoRacial: lanzamientoRacialPersonaje(pj),
+            epicos: this.calcularEpicos(),
             aptitudesEdad: aptitudesDeEdadPersonaje(pj),
             lanzadores: clases
                 .map((c) => ({
@@ -1830,7 +1835,7 @@ ${envejecimiento}` : edades;
             tipoPagina: '', tipoPestanas: '', etiquetas: [], motivosHomebrew: [], creador: null, datos: [], franja: [], caracteristicas: [], casillasPagina: [],
             salvaciones: [], defensa: [], bonificadoresCondicionales: [], presaIniciativa: [], defensasEspeciales: [], bonificadoresDotes: [], reservaPsionica: [], bonificadoresRasgos: [], bonificadoresEquipo: [], enemigos: [], habilidades: [],
             habilidadesConRangos: [], verHabilidades: false, dotes: [], aptitudes: [], gradosSumados: [], armasNaturales: [], raciales: [], rasgosTipo: [], plantillas: [],
-            clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
+            clasesAsociadas: [], ventajas: [], idiomas: [], magia: [], lanzadores: [], lanzamientoRacial: null, epicos: null, aptitudesEdad: null, conjuros: [], sortilegas: [],
             incarnum: null, piezas: [], equipo: [], carga: [],
             modificadoresEquipo: [], sinEquipo: false, familiares: [], companeros: [], monturas: [], tituloMontura: '', penalizacionesMascota: [], personalidad: '', contexto: '',
             multimedia: false, pestanas: [],
@@ -2227,13 +2232,23 @@ ${envejecimiento}` : edades;
             }));
     }
 
+    private calcularEpicos(): ModeloFicha['epicos'] {
+        const epicos = this.pj?.ConjurosEpicos;
+        if (!epicos || (epicos.porSaber.length < 1 && epicos.conjuros.length < 1))
+            return null;
+        return {
+            espacios: filasDeEspaciosEpicos(epicos),
+            conjuros: epicos.conjuros.map((conjuro) => ({ texto: conjuro.nombre, nota: `(${notaDelConjuroEpico(conjuro)})`, clave: `${conjuro.id}`, ref: conjuro.id })),
+        };
+    }
+
     private calcularPestanas(m: ModeloFicha): ModeloFicha['pestanas'] {
         const hay = (...listas: unknown[][]) => listas.some((lista) => lista.length > 0);
         const visibles: Record<PestanaFicha, boolean> = {
             combate: true,
             habilidades: m.verHabilidades,
             capacidades: !!m.aptitudesEdad || hay(m.dotes, m.aptitudes, m.gradosSumados, m.armasNaturales, m.raciales, m.rasgosTipo, m.plantillas, m.clasesAsociadas, m.ventajas, m.idiomas, m.familiares, m.companeros, m.monturas),
-            magia: !!m.lanzamientoRacial || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
+            magia: !!m.lanzamientoRacial || !!m.epicos || this.tieneDatos(m.magia) || hay(m.lanzadores, m.conjuros, m.sortilegas),
             incarnum: !!m.incarnum,
             equipo: this.tieneDatos(m.equipo) || this.tieneDatos(m.carga) || hay(m.piezas, m.modificadoresEquipo) || m.sinEquipo,
             historia: true,
@@ -2313,6 +2328,12 @@ ${envejecimiento}` : edades;
     @Output() conjuroDetalles: EventEmitter<Conjuro> = new EventEmitter<Conjuro>();
     verDetallesConjuro(value: Conjuro) {
         this.conjuroDetalles.emit(value);
+    }
+
+    @Output() conjuroDetallesId: EventEmitter<number> = new EventEmitter<number>();
+    verDetallesConjuroPorId(id: number): void {
+        if (Number(id) > 0)
+            this.conjuroDetallesId.emit(Number(id));
     }
 
     @Output() sortilegaDetalles: EventEmitter<AptitudSortilega> = new EventEmitter<AptitudSortilega>();
