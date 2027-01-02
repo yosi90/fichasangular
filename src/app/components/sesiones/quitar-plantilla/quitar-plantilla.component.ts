@@ -17,6 +17,7 @@ import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import { NOMBRES_CARACTERISTICAS } from 'src/app/services/utils/caracteristicas';
+import { costeDeLaPlantilla } from 'src/app/services/utils/coste-al-adquirir';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { textoDelManual } from 'src/app/services/utils/manual-mapper';
 import { dgsDePlantilla } from 'src/app/services/utils/nivel-personaje';
@@ -147,8 +148,7 @@ export class QuitarPlantillaComponent implements OnChanges, OnDestroy {
     }
 
     get conCoste(): boolean {
-        const coste = this.plantilla?.Coste_al_adquirir;
-        return !!coste && (coste.Px > 0 || coste.Po > 0 || coste.Niveles_perdidos > 0);
+        return costeDeLaPlantilla(this.plantilla) !== null;
     }
 
     get puedeGuardar(): boolean {

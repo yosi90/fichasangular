@@ -15,7 +15,7 @@ import { CuerpoCambiado, CuerpoCambiadoComponent } from 'src/app/components/sesi
 import { PasosSesionComponent } from 'src/app/components/sesiones/pasos-sesion/pasos-sesion.component';
 import { faltasDelCuerpo, PreguntasDelCuerpo } from 'src/app/components/sesiones/preguntas-del-cuerpo/preguntas-del-cuerpo';
 import { PreguntasDelCuerpoComponent } from 'src/app/components/sesiones/preguntas-del-cuerpo/preguntas-del-cuerpo.component';
-import { FilaRangos, puntosPorPagar, QuitarRangosComponent } from 'src/app/components/sesiones/quitar-rangos/quitar-rangos.component';
+import { FilaRangos, puntosPorPagar, QuitarRangosComponent, rangosQuePagan } from 'src/app/components/sesiones/quitar-rangos/quitar-rangos.component';
 import type { FaltaPaso } from 'src/app/components/nuevo-personaje/marco/creacion-falta.component';
 import { PiezasComunesModule } from 'src/app/components/piezas-comunes.module';
 import { textoPuntosPendientes } from 'src/app/services/utils/falta-habilidades';
@@ -42,7 +42,7 @@ import { conLaPedidaPrimera, pedidaEn } from 'src/app/services/utils/la-pedida';
 import { CambioPlantilla } from 'src/app/services/utils/adquirir-plantilla';
 import {
     cambiosDeLaMutacion, condicionesDelMaster, edadNoAdulta, esRazaMutadaAdquirible, fichaDeLaMutacion, loQuePierdeEnSuHueco, MOMENTO_DESPUES, nepTrasLaMutacion,
-    pagaLosPuntos, quitaDgRaciales, sobreSuRazaDeAhora, tipoQueNoCumpleLaMutacion,
+    quitaDgRaciales, sobreSuRazaDeAhora, tipoQueNoCumpleLaMutacion,
 } from 'src/app/services/utils/adquirir-raza-mutada';
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { dgsAvanzados } from 'src/app/services/utils/avance-dg';
@@ -367,7 +367,7 @@ export class AdquirirRazaMutadaComponent implements OnInit, OnDestroy {
     }
 
     get puedeCerrarHabilidades(): boolean {
-        return pagaLosPuntos(this.rangos.map((r) => ({ rangos: r.quitados, coste: r.coste })), this.pierde.puntos);
+        return rangosQuePagan(this.rangos, this.pierde.puntos);
     }
 
     /** Los puntos de habilidad de su raza de antes que aún tiene que quitar. */

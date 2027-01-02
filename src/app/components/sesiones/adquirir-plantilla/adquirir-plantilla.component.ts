@@ -31,6 +31,7 @@ import { evaluarAlineamientoClase } from 'src/app/services/utils/alineamiento-cl
 import { evaluarAlineamientoRaza } from 'src/app/services/utils/alineamiento-raza';
 import { getAlineamientoBasicoIdPorNombre } from 'src/app/services/utils/alineamiento-contrato';
 import { caracteristicasPerdidasDe, modConstitucionQueCuenta, modificadorCaracteristica } from 'src/app/services/utils/caracteristicas';
+import { costeDeLaPlantilla } from 'src/app/services/utils/coste-al-adquirir';
 import { ajusteDePlantillas, dgsDePlantilla } from 'src/app/services/utils/nivel-personaje';
 import { normalizarTexto, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { confirmarEleccionHomebrew } from 'src/app/services/utils/confirmar-homebrew';
@@ -125,8 +126,7 @@ export class AdquirirPlantillaComponent implements OnInit, OnDestroy {
 
     /** Lo que cuesta adquirir la elegida (los PX y las po se cobran al guardar; los niveles se pierden antes). */
     get coste(): { px: number; po: number; niveles: number; } | null {
-        const c = this.elegida?.Coste_al_adquirir;
-        return c && (c.Px > 0 || c.Po > 0 || c.Niveles_perdidos > 0) ? { px: c.Px, po: c.Po, niveles: c.Niveles_perdidos } : null;
+        return costeDeLaPlantilla(this.elegida);
     }
 
     /** No le llegan las po y no las paga otro: no se guarda (`faltanPo`). */

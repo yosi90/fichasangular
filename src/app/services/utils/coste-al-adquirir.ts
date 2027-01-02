@@ -1,4 +1,4 @@
-import { CosteAlAdquirir, PlantillaCosteAlAdquirir } from 'src/app/interfaces/plantilla';
+import { CosteAlAdquirir, Plantilla, PlantillaCosteAlAdquirir } from 'src/app/interfaces/plantilla';
 import { redondearCentesimas, toInt, toNumber } from './normalizacion';
 
 /**
@@ -15,6 +15,12 @@ export function leerCosteAlAdquirir(raw: any): CosteAlAdquirir {
 /** El de una plantilla: el de la raza mutada y los niveles que pierde antes (`Niveles_perdidos`). */
 export function leerCosteAlAdquirirPlantilla(raw: any): PlantillaCosteAlAdquirir {
     return { ...leerCosteAlAdquirir(raw), Niveles_perdidos: Math.max(0, toNumber(raw?.Niveles_perdidos)) };
+}
+
+/** Lo que cuesta adquirir una plantilla, o `null` si no cuesta nada. */
+export function costeDeLaPlantilla(plantilla: Pick<Plantilla, 'Coste_al_adquirir'> | null | undefined): { px: number; po: number; niveles: number; } | null {
+    const c = plantilla?.Coste_al_adquirir;
+    return c && (c.Px > 0 || c.Po > 0 || c.Niveles_perdidos > 0) ? { px: c.Px, po: c.Po, niveles: c.Niveles_perdidos } : null;
 }
 
 /** Como mucho, los niveles que una plantilla hace perder antes de adquirirla (la API, `MAXIMO_NIVELES_PERDIDOS`). */

@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { puntosDevueltos } from 'src/app/services/utils/adquirir-raza-mutada';
+import { pagaLosPuntos, puntosDevueltos } from 'src/app/services/utils/adquirir-raza-mutada';
 
 /** Una habilidad con rangos, de la que se pueden quitar para pagar los puntos que pierde. */
 export interface FilaRangos {
@@ -16,9 +16,17 @@ export interface FilaRangos {
     idExtra?: number;
 }
 
+/** Los rangos que quita de cada una y lo que costó cada uno. */
+const quitados = (filas: readonly FilaRangos[]) => filas.map((r) => ({ rangos: r.quitados, coste: r.coste }));
+
 /** Los puntos que aún le quedan por pagar con los rangos que quita. */
 export function puntosPorPagar(filas: readonly FilaRangos[], puntos: number): number {
-    return Math.max(0, puntos - puntosDevueltos(filas.map((r) => ({ rangos: r.quitados, coste: r.coste }))));
+    return Math.max(0, puntos - puntosDevueltos(quitados(filas)));
+}
+
+/** Si con los rangos que quita paga los puntos, sin quitar de más (`pagaLosPuntos`). */
+export function rangosQuePagan(filas: readonly FilaRangos[], puntos: number): boolean {
+    return pagaLosPuntos(quitados(filas), puntos);
 }
 
 /** La tabla en la que se eligen los rangos que pierde, cada uno por lo que costó: con una raza mutada o con un cuerpo nuevo. */

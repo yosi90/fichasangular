@@ -2,9 +2,8 @@ import { Personaje } from 'src/app/interfaces/personaje';
 import { GrupoRacialesRaza } from 'src/app/interfaces/raza';
 import { RespuestasDelCuerpo } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
-import { FilaRangos } from 'src/app/components/sesiones/quitar-rangos/quitar-rangos.component';
+import { FilaRangos, rangosQuePagan } from 'src/app/components/sesiones/quitar-rangos/quitar-rangos.component';
 import { SIN_TIRADAS, tiradaElegidaDe, TiradasDeDgs } from 'src/app/components/sesiones/tirada-de-dgs/tirada-de-dgs.component';
-import { pagaLosPuntos } from 'src/app/services/utils/adquirir-raza-mutada';
 import { nombreDeHabilidadConExtra } from 'src/app/services/utils/habilidad-extra-visible';
 import { toArray, toInt, toText } from 'src/app/services/utils/normalizacion';
 import { doteDeLaClave, dotesQuePuedePerder } from 'src/app/services/utils/perder-nivel';
@@ -143,7 +142,7 @@ export class PreguntasDelCuerpo {
             case 'tiradas': return tiradaElegidaDe(this.dados).length === falta.dados;
             case 'pg': return this.deSusDados.every((t) => Number.isInteger(t) && t! >= 1 && t! <= falta.caras);
             case 'dotes': return this.dejadas === falta.cuantas;
-            case 'rangos': return pagaLosPuntos(this.rangos.map((r) => ({ rangos: r.quitados, coste: r.coste })), falta.puntos);
+            case 'rangos': return rangosQuePagan(this.rangos, falta.puntos);
             case 'rasgos': return this.grupos.length > 0 && this.grupos.every((g) => this.elegidosDe(g) === g.elecciones);
             // Los niveles se pierden antes, y lo demás no se arregla aquí.
             default: return false;
