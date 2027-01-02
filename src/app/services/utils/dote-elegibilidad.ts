@@ -9,7 +9,7 @@ import {
     existeCoincidenciaClaveEntidad,
 } from './identidad-prerrequisitos';
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from './alineamiento-contrato';
-import { extraComparable, normalizarTexto, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { extraComparable, normalizarTexto, pick, primerEntero, primerIdPositivo, primerTexto, textosUnicos, toArray, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { leerComodin } from './comodin';
 import { FRASE_SER_PSIONICO, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { AptitudParaPrerrequisitos, ClaseConNivel, ConjuroParaPrerrequisitos, DeidadDelPersonaje, EscuelaEspecialistaDelPersonaje, SalvacionesBase, compararDeidad, compararEscuelaEspecialista, evaluarDeidadPatrona, evaluarNarrativo, compararSalvacionMinima, HabilidadParaPrerrequisitos, MotivosPrerrequisitos, compararActitud, compararAlineamientoBasico, compararGenero, compararNivelDeClase, compararRangosHabilidad, compararSubtipo, compararTamano, compararTipoCriatura, cumpleExtraPedido, evaluarAptitudEspecial, evaluarClaseEspecial, vecesQueTieneLaDote } from './prerrequisitos-evaluacion';
@@ -184,16 +184,8 @@ export interface DoteEvaluacionResultado {
     advertencias: string[];
 }
 
-function pick(entry: Record<string, any>, keys: string[]): any {
-    for (const key of keys) {
-        if (Object.prototype.hasOwnProperty.call(entry, key))
-            return entry[key];
-    }
-    return undefined;
-}
-
 function parseNumber(entry: Record<string, any>, keys: string[]): number {
-    const value = pick(entry, keys);
+    const value = pick(entry, ...keys);
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : Number.NaN;
 }
@@ -204,7 +196,7 @@ function normalizarClavePrerrequisito(key: string): string {
 
 function buildEvaluacionAtaqueBase(entry: Record<string, any>, ataqueBase: number): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = toNumber(pick(entry, ['Ataque_base', 'ataque_base', 'Cantidad', 'cantidad', 'Valor', 'valor']));
+    const requerido = toNumber(pick(entry, 'Ataque_base', 'ataque_base', 'Cantidad', 'cantidad', 'Valor', 'valor'));
     const evaluable = Number.isFinite(requerido) && requerido > 0;
     return {
         grupoOpcional,
@@ -217,9 +209,9 @@ function buildEvaluacionAtaqueBase(entry: Record<string, any>, ataqueBase: numbe
 function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: DoteEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const idCaracteristica = primerIdPositivo(entry, ['Id_caracteristica', 'id_caracteristica', 'Id', 'id']);
-    const minimo = toNumber(pick(entry, ['Cantidad', 'cantidad', 'Valor', 'valor']));
+    const minimo = toNumber(pick(entry, 'Cantidad', 'cantidad', 'Valor', 'valor'));
     // Con `Maximo`, la puntuación entre los dos («Int 1 a 2», Truco adicional); sin él (`null`), sin tope.
-    const maximo = toNumber(pick(entry, ['Maximo', 'maximo']));
+    const maximo = toNumber(pick(entry, 'Maximo', 'maximo'));
     const actual = valorCaracteristicaPorId(ctx.caracteristicas, idCaracteristica);
     const evaluable = idCaracteristica > 0 && minimo > 0 && Number.isFinite(actual);
     return {
@@ -412,7 +404,7 @@ function buildEvaluacionLanzador(
     tipo: 'arcano' | 'divino'
 ): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const nivelRequerido = toNumber(pick(entry, ['Nivel', 'nivel', 'Cantidad', 'cantidad']));
+    const nivelRequerido = toNumber(pick(entry, 'Nivel', 'nivel', 'Cantidad', 'cantidad'));
     const evaluable = nivelRequerido > 0;
     return {
         grupoOpcional,
@@ -427,7 +419,7 @@ function buildEvaluacionConjuroEscuela(entry: Record<string, any>, ctx: DoteEval
     const idEscuela = primerIdPositivo(entry, ['Id_escuela', 'id_escuela', 'IdEscuela', 'idEscuela']);
     const escuela = primerTexto(entry, ['Escuela', 'escuela', 'Nombre', 'nombre']);
     const escuelaNorm = normalizarTexto(escuela);
-    const cantidad = Math.max(1, toInt(pick(entry, ['Cantidad', 'cantidad', 'Nivel', 'nivel'])));
+    const cantidad = Math.max(1, toInt(pick(entry, 'Cantidad', 'cantidad', 'Nivel', 'nivel')));
     const evaluable = (idEscuela > 0 || escuelaNorm.length > 0) && cantidad > 0;
     const fuenteConjuros = ctx.conjurosAccesibles !== undefined
         ? ctx.conjurosAccesibles
@@ -540,7 +532,7 @@ function buildEvaluacionDote(
     const idDoteReq = primerIdPositivo(entry, ['Id_dote_prerrequisito', 'id_dote_prerrequisito', 'Id_dote', 'id_dote', 'Id', 'id']);
     const nombreDoteReq = primerTexto(entry, ['Dote_prerrequisito', 'dote_prerrequisito', 'Dote', 'dote', 'Nombre', 'nombre']);
     const nombreNorm = normalizarTexto(nombreDoteReq);
-    const repetidoReq = Math.max(0, toInt(pick(entry, ['Repetido', 'repetido', 'r'])));
+    const repetidoReq = Math.max(0, toInt(pick(entry, 'Repetido', 'repetido', 'r')));
     const cantidadReq = repetidoReq > 0 ? repetidoReq : 1;
     const evaluable = idDoteReq > 0 || nombreNorm.length > 0;
     const seleccion = { idExtra: idExtraSeleccionado, extra: extraSeleccionado };
@@ -664,7 +656,7 @@ function evaluateFamily(
     if (keyNorm === 'lanzar_nivel_maximo') {
         return entries.map((entry) => {
             // De una clase psiónica (Manifestación mejorada, Manual de psiónica expandido; API 1.86.0).
-            if (normalizarTexto(`${pick(entry, ['Tipo', 'tipo']) ?? ''}`) === 'psionico')
+            if (normalizarTexto(`${pick(entry, 'Tipo', 'tipo') ?? ''}`) === 'psionico')
                 return evaluarSiNo(entry, ctx.manifiestaSuNivelMaximo === true);
             const { pedido, evaluable } = tipoDeLanzadorPedido(entry);
             return {

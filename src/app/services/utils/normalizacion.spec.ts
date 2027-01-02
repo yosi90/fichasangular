@@ -1,4 +1,4 @@
-import { enteroEntre, idNombres, idsUnicosOrdenados, normalizarTexto, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre, idNombreFicha } from './normalizacion';
+import { enteroEntre, idNombres, idsUnicosOrdenados, normalizarTexto, pick, redondearCentesimas, textosUnicos, toBoolean, toInt, toIntOrNull, toPositiveInt, idNombre, idNombreFicha } from './normalizacion';
 
 describe('toBoolean', () => {
     it('es sí con true, 1 y los textos de sí, sin distinguir mayúsculas ni espacios alrededor', () => {
@@ -184,5 +184,15 @@ describe('idNombres', () => {
     it('sin lista, una lista vacía', () => {
         for (const valor of [null, undefined, '', 0, 'texto'])
             expect(idNombres(valor)).withContext(JSON.stringify(valor)).toEqual([]);
+    });
+});
+
+describe('pick', () => {
+    it('da el valor de la primera clave que exista, aunque sea null; sin ninguna o sin objeto, undefined', () => {
+        expect(pick({ nombre: 'b', Nombre: 'a' }, 'Nombre', 'nombre')).toBe('a');
+        expect(pick({ Nombre: null, nombre: 'b' }, 'Nombre', 'nombre')).toBeNull();
+        expect(pick({ otra: 1 }, 'Nombre')).toBeUndefined();
+        for (const valor of [null, undefined, 'texto', 3])
+            expect(pick(valor, 'length')).toBeUndefined();
     });
 });

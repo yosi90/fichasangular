@@ -24,7 +24,7 @@ import { toDoteContextualArray } from './utils/dote-mapper';
 import { normalizeRaciales } from './utils/racial-mapper';
 import { normalizeSubtipoRefArray } from './utils/subtipo-mapper';
 import { cabeceraApiConFirebase } from './platform-session.service';
-import { toArray, toBoolean, toInt, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
+import { pick, toArray, toBoolean, toInt, toNumber, idNombre } from 'src/app/services/utils/normalizacion';
 import { cacheRtdbOApi, escucharRtdb } from './catalogo-api';
 import { errorDeCatalogo } from 'src/app/services/utils/error-catalogo';
 import { RAZA } from 'src/app/services/utils/nombres-de-catalogo';
@@ -38,16 +38,6 @@ function parseIdExtra(value: any): number {
         return -1;
     const parsed = Number(value);
     return Number.isFinite(parsed) ? parsed : -1;
-}
-
-function pick(source: any, ...keys: string[]): any {
-    if (!source || typeof source !== 'object')
-        return undefined;
-    for (const key of keys) {
-        if (Object.prototype.hasOwnProperty.call(source, key))
-            return source[key];
-    }
-    return undefined;
 }
 
 export function normalizeIdiomasRaza(raw: any) {

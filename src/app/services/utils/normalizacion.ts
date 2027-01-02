@@ -139,6 +139,14 @@ export function primerIdPositivo(entry: Record<string, any> | null | undefined, 
     return 0;
 }
 
+/** El valor de la primera clave de `claves` que `entry` tenga, aunque sea `null` (un campo con varios nombres); si no tiene ninguna, `undefined`. */
+export function pick(entry: any, ...claves: string[]): any {
+    if (!entry || typeof entry !== 'object')
+        return undefined;
+    const clave = claves.find((una) => Object.prototype.hasOwnProperty.call(entry, una));
+    return clave === undefined ? undefined : entry[clave];
+}
+
 /** El primer texto no vacío (sin espacios a los lados) de `claves` en `entry` (un nombre con varios nombres de campo); si no hay, «». */
 export function primerTexto(entry: Record<string, any> | null | undefined, claves: readonly string[]): string {
     for (const clave of claves) {

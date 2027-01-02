@@ -4,7 +4,7 @@ import {
     IdentidadPrerrequisitos,
     existeCoincidenciaClaveEntidad,
 } from './identidad-prerrequisitos';
-import { primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean } from 'src/app/services/utils/normalizacion';
+import { pick, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean } from 'src/app/services/utils/normalizacion';
 import { getClaveSeleccionRacial } from './racial-opcionales';
 import type { GrupoRacialOpcionalModal } from 'src/app/components/nuevo-personaje/selector-raciales-opcionales-modal/selector-raciales-opcionales-modal.component';
 
@@ -38,16 +38,6 @@ interface EstadoGrupoOpcional {
     cumple: boolean;
     falla: boolean;
     unknown: boolean;
-}
-
-function pick(raw: any, ...keys: string[]): any {
-    if (!raw || typeof raw !== 'object')
-        return undefined;
-    for (const key of keys) {
-        if (Object.prototype.hasOwnProperty.call(raw, key))
-            return raw[key];
-    }
-    return undefined;
 }
 
 function parseOpcional(entry: Record<string, any>): { grupo: number; unknown: boolean } {

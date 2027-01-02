@@ -2,7 +2,7 @@ import { modificadoresDeCaracteristicaDe } from 'src/app/services/utils/modifica
 import { normalizarRcFormulas } from 'src/app/services/utils/resistencia-conjuros';
 import { Conjuro } from "src/app/interfaces/conjuro";
 import { RacialBonificadorCondicional, RacialBonificadorContra, RacialCuentaComo, RacialDetalle, RacialProgresion, RacialProgresionVelocidad } from "src/app/interfaces/racial";
-import { toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
+import { pick, toArray, toBoolean, toInt, toNullableText, toNumber, toNumberOrNull, idNombre, idNombres, toText } from 'src/app/services/utils/normalizacion';
 import { normalizeConjuroLegacy } from './conjuro-mapper';
 import { cifraFichaObjetivo, normalizeTipoBonificador } from './equipo-mapper';
 import { normalizarEsenciaRasgo, normalizarRacialMoldeado } from './incarnum-mapper';
@@ -15,16 +15,6 @@ function toOptionalNumber(value: any): number {
     if (!Number.isFinite(n))
         return 0;
     return Math.max(0, Math.trunc(n));
-}
-
-function pick(raw: any, ...keys: string[]): any {
-    if (!raw || typeof raw !== "object")
-        return undefined;
-    for (const key of keys) {
-        if (Object.prototype.hasOwnProperty.call(raw, key))
-            return raw[key];
-    }
-    return undefined;
 }
 
 /**

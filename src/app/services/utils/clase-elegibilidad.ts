@@ -4,7 +4,7 @@ import { Clase } from "src/app/interfaces/clase";
 import { valorCaracteristicaPorId } from './caracteristicas';
 import { ClaveEntidadPrerrequisito, IdentidadPrerrequisitos, existeCoincidenciaClaveEntidad } from "./identidad-prerrequisitos";
 import { getAlineamientoBasicoIdPorNombre, idBasicoDePrerrequisitoAlineamiento } from "./alineamiento-contrato";
-import { normalizarTexto, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
+import { normalizarTexto, pick, primerIdPositivo, primerTexto, textosUnicos, toArray, toBoolean, toInt, toNumber } from 'src/app/services/utils/normalizacion';
 import { avisoSinComprobar, frasePrerrequisito, grupoOpcionalPrerrequisito } from './prerrequisito-frase';
 import { CLAVES_PRERREQUISITOS_COMPARTIDOS, ContextoPrerrequisitosCompartidos, EvaluacionItem, evaluarPorId, evaluarPrerrequisitoCompartido } from './prerrequisitos-compartidos';
 import { esClaseDeLinea, esClasePorPasos } from './clase-niveles';
@@ -196,16 +196,8 @@ export function esClaseCompatibleConRestringida(
         && ((familia?.Arcanos === true && otra.Conjuros?.Arcanos === true) || (familia?.Divinos === true && otra.Conjuros?.Divinos === true)));
 }
 
-function pick(entry: Record<string, any>, keys: string[]): any {
-    for (const key of keys) {
-        if (Object.prototype.hasOwnProperty.call(entry, key))
-            return entry[key];
-    }
-    return undefined;
-}
-
 function parseNumber(entry: Record<string, any>, keys: string[]): number {
-    return toNumber(pick(entry, keys), Number.NaN);
+    return toNumber(pick(entry, ...keys), Number.NaN);
 }
 
 function buildEvaluacionRaza(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
@@ -304,9 +296,9 @@ function buildEvaluacionTipoCriatura(entry: Record<string, any>, ctx: ClaseEvalu
 function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
     const idCaracteristica = primerIdPositivo(entry, ["Id_caracteristica", "id_caracteristica", "c", "Id", "id"]);
-    const cantidad = toNumber(pick(entry, ["Cantidad", "cantidad", "Valor", "valor", "d"]), Number.NaN);
+    const cantidad = toNumber(pick(entry, "Cantidad", "cantidad", "Valor", "valor", "d"), Number.NaN);
     // El máximo, opcional (`Maximo`; `null` o sin él, sin tope).
-    const maximo = toNumber(pick(entry, ["Maximo", "maximo"]), 0);
+    const maximo = toNumber(pick(entry, "Maximo", "maximo"), 0);
     const actual = valorCaracteristicaPorId(ctx.caracteristicas, idCaracteristica);
     const evaluable = idCaracteristica > 0 && Number.isFinite(cantidad) && Number.isFinite(actual);
     const cumple = evaluable ? actual >= cantidad && (maximo <= 0 || actual <= maximo) : false;
@@ -320,7 +312,7 @@ function buildEvaluacionCaracteristica(entry: Record<string, any>, ctx: ClaseEva
 
 function buildEvaluacionAtaqueBase(entry: Record<string, any>, ctx: ClaseEvaluacionContexto): EvaluacionItem {
     const grupoOpcional = grupoOpcionalPrerrequisito(entry);
-    const requerido = toNumber(pick(entry, ["Cantidad", "cantidad", "Valor", "valor", "Ataque_base", "ataque_base", "d"]), Number.NaN);
+    const requerido = toNumber(pick(entry, "Cantidad", "cantidad", "Valor", "valor", "Ataque_base", "ataque_base", "d"), Number.NaN);
     const evaluable = Number.isFinite(requerido);
     const cumple = evaluable ? ctx.ataqueBase >= requerido : false;
     return {
@@ -357,7 +349,7 @@ function buildEvaluacionDote(entry: Record<string, any>, ctx: ClaseEvaluacionCon
     const idDote = primerIdPositivo(entry, ["Id_dote_prerrequisito", "Id_dote", "id_dote", "Id", "id", "i"]);
     const nombreDote = primerTexto(entry, ["Dote_prerrequisito", "Dote", "dote", "Nombre", "nombre"]);
     const nombreNorm = normalizarTexto(nombreDote);
-    const repetidoReq = Math.max(0, toInt(pick(entry, ["Repetido", "repetido", "r"]), 0));
+    const repetidoReq = Math.max(0, toInt(pick(entry, "Repetido", "repetido", "r"), 0));
     const cantidadReq = repetidoReq > 0 ? repetidoReq : 1;
     // Con `Extra_arma_deidad`, el extra es el arma predilecta de su deidad (el cruzado divino, El divino completo, pág. 30):
     // con una deidad sin arma, no la cumple; sin deidad no se sabe el arma, y si tiene la dote con algún arma se avisa
