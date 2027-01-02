@@ -9,7 +9,7 @@
         <input #cantidad type="text" inputmode="numeric" autocomplete="off" maxlength="5" name="cantidad" [(ngModel)]="valor">
     </label>
     @if (queda !== null) {
-        <output class="apuntar__queda"><small>Puntos de golpe</small>{{cifra(cuaderno.como.pg)}} → <b>{{cifra(queda)}}</b></output>
+        <output class="apuntar__queda"><small>Puntos de golpe</small>{{textoTotal(cuaderno.como.pg)}} → <b>{{textoTotal(queda)}}</b></output>
     }
     <label class="comercio-campo apuntar__concepto">
         <span>De qué (opcional)</span>

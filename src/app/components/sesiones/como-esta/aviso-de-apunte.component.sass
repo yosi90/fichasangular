@@ -1,3 +1,4 @@
+@use '../../comercio/comercio' as comercio
 @use './como-esta' as como
 
 :host
@@ -7,5 +8,6 @@
     &:empty
         display: none
 
+@include comercio.piezas
 @include como.boton
 @include como.avisos

@@ -188,18 +188,8 @@
             color: $ficha-blanco
             font-variant-numeric: tabular-nums
 
-// Lo que ha fallado o ha cambiado, y la sesión que se abre.
+// Lo que ha cambiado mientras se apuntaba.
 @mixin avisos
-    .como-error
-        display: flex
-        flex-wrap: wrap
-        align-items: center
-        justify-content: space-between
-        gap: 8px 16px
-        margin: 0
-        padding: 8px 14px
-        font-size: 14px
-
     .como-aviso
         margin: 0
         padding: 8px 12px
@@ -208,11 +198,6 @@
         background: $ficha-fila-alterna
         font-size: 14px
         color: $ficha-texto
-
-    .como-nota
-        margin: 0
-        font-size: 13px
-        color: $ficha-texto-suave
 
 // Un formulario de apuntar: sus campos en fila y sus botones al final; en lo estrecho, a todo el ancho.
 @mixin formulario

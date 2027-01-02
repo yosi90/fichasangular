@@ -2,7 +2,8 @@ import { AfterViewInit, Component, ElementRef, Input, OnInit, ViewChild } from '
 import { FormsModule } from '@angular/forms';
 import { CambioDePuntos } from 'src/app/interfaces/como-esta';
 import { MAXIMO_CONCEPTO_EVENTO } from 'src/app/interfaces/sesiones';
-import { cifra, enCuantosQueda } from 'src/app/services/utils/como-esta';
+import { enCuantosQueda } from 'src/app/services/utils/como-esta';
+import { textoTotal } from 'src/app/services/utils/dados';
 import { enteroEscrito } from 'src/app/services/utils/normalizacion';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FormularioDeApunte } from './formulario-de-apunte';
@@ -25,7 +26,7 @@ export class ApuntarPuntosComponent extends FormularioDeApunte implements OnInit
 
     readonly cambios = CAMBIOS_DE_PUNTOS;
     readonly maximoConcepto = MAXIMO_CONCEPTO_EVENTO;
-    readonly cifra = cifra;
+    readonly textoTotal = textoTotal;
     que: keyof CambioDePuntos = 'dano';
     valor = '';
     concepto = '';

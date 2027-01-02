@@ -1,4 +1,4 @@
-<app-ventana-apuntar titulo="Descansar" [ocupada]="cuaderno.guardando" (cerrada)="cerrar()">
+<app-ventana-apuntar titulo="Descansar" [ocupada]="cuaderno.guardando" (cerrada)="cancelar()">
     <div class="descansar">
         <div class="descansar__fila">
             <div class="comercio-conmutador" role="group" aria-label="Cuánto">
@@ -16,7 +16,7 @@
             }
         </div>
         @if (fallo) {
-            <div class="bloque-error como-error" role="alert"><span>{{fallo}}</span>
+            <div class="bloque-error comercio-error" role="alert"><span>{{fallo}}</span>
                 @if (!noPuede) { <button type="button" class="como-boton" (click)="calcular()">Reintentar</button> }</div>
         } @else if (trae) {
             <div class="descansar__trae" aria-live="polite" [attr.aria-busy]="calculando">
@@ -25,7 +25,7 @@
                         <h3 class="comercio-titulo">{{g.titulo}}</h3>
                         @for (l of g.lineas; track $index) { <div class="descansar__linea"><span>{{l.que}}</span><b>{{l.cuanto}}</b></div> }
                     </section>
-                } @empty { <p class="como-nota">No tiene nada que recuperar.</p> }
+                } @empty { <p class="comercio-nota">No tiene nada que recuperar.</p> }
             </div>
         } @else if (calculando) {
             <div class="comercio-esqueleto" aria-busy="true" aria-label="Calculando qué recupera"><i></i><i></i></div>
@@ -39,7 +39,7 @@
         <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="reintentar()"></app-aviso-de-apunte>
     </div>
     <ng-container ngProjectAs="[pie]">
-        <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
         <button type="button" class="como-boton como-boton--principal" [disabled]="noPuede || cuaderno.guardando" (click)="descansar()">{{cuaderno.guardando ? 'Apuntando…' : 'Descansar'}}</button>
     </ng-container>
 </app-ventana-apuntar>

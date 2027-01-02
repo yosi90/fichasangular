@@ -68,7 +68,7 @@
 @if (ventana === 'volver' && pj) {
     <app-ventana-apuntar titulo="Volver a la vida" (cerrada)="cerrarVentana()">
         <app-volver-a-la-vida [pj]="pj" [enSuSesion]="cuaderno.enSuSesion" [decideLaFicha]="cuaderno.decideLaFicha === true" [alTerminar]="cerrarVentana"></app-volver-a-la-vida>
-        @if (cuaderno.avisoDeSesion) { <p class="como-nota">{{cuaderno.avisoDeSesion}}</p> }
+        @if (cuaderno.avisoDeSesion) { <p class="comercio-nota">{{cuaderno.avisoDeSesion}}</p> }
     </app-ventana-apuntar>
 }
 

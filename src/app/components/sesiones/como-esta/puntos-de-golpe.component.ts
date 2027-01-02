@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { ComoEsta } from 'src/app/interfaces/como-esta';
-import { cifra, partesDeLaBarra, textoDeSituacion } from 'src/app/services/utils/como-esta';
+import { partesDeLaBarra, textoDeSituacion } from 'src/app/services/utils/como-esta';
+import { textoTotal } from 'src/app/services/utils/dados';
 
 /** Los puntos de golpe de ahora: la cifra, su situación y la barra, con el daño no letal rayado. */
 @Component({
@@ -9,15 +10,15 @@ import { cifra, partesDeLaBarra, textoDeSituacion } from 'src/app/services/utils
         <div class="como-puntos" [class.como-puntos--pequenos]="pequenos">
             <ng-content></ng-content>
             <div class="como-puntos__cifra">
-                <b>{{cifra(como.pg)}}</b><span>/ {{como.pgMaximos}}</span>
+                <b>{{textoTotal(como.pg)}}</b><span>/ {{como.pgMaximos}}</span>
                 @if (situacion) { <span class="comercio-etiqueta comercio-etiqueta--aviso">{{situacion}}</span> }
             </div>
             <div class="como-barra" role="progressbar" aria-label="Puntos de golpe" aria-valuemin="0" [attr.aria-valuemax]="como.pgMaximos"
-                [attr.aria-valuenow]="enLaBarra" [attr.aria-valuetext]="cifra(como.pg) + ' de ' + como.pgMaximos">
+                [attr.aria-valuenow]="enLaBarra" [attr.aria-valuetext]="textoTotal(como.pg) + ' de ' + como.pgMaximos">
                 <i [style.width.%]="partes.vida"></i><i class="como-barra__no-letal" [style.width.%]="partes.noLetal"></i>
             </div>
             @if (como.noLetal > 0 || como.temporales > 0) {
-                <small class="como-nota">{{resto}}</small>
+                <small class="comercio-nota">{{resto}}</small>
             }
         </div>`,
     styleUrls: ['./puntos-de-golpe.component.sass'],
@@ -25,7 +26,7 @@ import { cifra, partesDeLaBarra, textoDeSituacion } from 'src/app/services/utils
 export class PuntosDeGolpeComponent {
     @Input({ required: true }) como!: ComoEsta;
     @Input() pequenos = false;
-    readonly cifra = cifra;
+    readonly textoTotal = textoTotal;
 
     get situacion(): string {
         return textoDeSituacion(this.como.situacion);

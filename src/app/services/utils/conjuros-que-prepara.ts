@@ -1,7 +1,7 @@
-import { ComoEsta, ConjurosDelDia, ConjurosPreparados } from 'src/app/interfaces/como-esta';
+import { ComoEsta, ConjurosDelDia } from 'src/app/interfaces/como-esta';
 import { Conjuro } from 'src/app/interfaces/conjuro';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { preparadosDeLaClase } from './como-esta';
+import { clasesQueLanzan } from './como-esta';
 import { normalizarTexto, toInt } from './normalizacion';
 
 /*
@@ -34,17 +34,8 @@ export function candidatosDeDominio(deDonde: DeDondePrepara, nivel: number, yaLl
     ]);
 }
 
-/** Una copia de lo que lleva preparado, para cambiarla. */
-export function copiaDeLosPreparados(como: ComoEsta, clase: string): ConjurosPreparados {
-    const suyos = preparadosDeLaClase(como, clase);
-    return {
-        niveles: Object.fromEntries(Object.entries(suyos?.niveles ?? {}).map(([nivel, lista]) => [nivel, [...lista]])),
-        dominio: { ...suyos?.dominio },
-    };
-}
-
 /** Las clases que preparan y tienen sitio para algún conjuro. */
-export const clasesQuePreparan = (como: ComoEsta): ConjurosDelDia[] => (como.conjurosAlDia ?? []).filter((c) => c.prepara && c.niveles.some((n) => n.alDia > 0 || n.dominio));
+export const clasesQuePreparan = (como: ComoEsta): ConjurosDelDia[] => clasesQueLanzan(como).filter((c) => c.prepara);
 
 const ULTIMO_NIVEL = 9;
 

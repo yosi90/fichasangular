@@ -55,7 +55,7 @@ import { PlatformSessionService } from 'src/app/services/platform-session.servic
 import { RegionService } from 'src/app/services/region.service';
 import { UserService } from 'src/app/services/user.service';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
-import { estaMuerto } from 'src/app/services/utils/como-esta';
+import { clasesQueLanzan, estaMuerto, reservas, usosDeLoSuyo } from 'src/app/services/utils/como-esta';
 import type { PiezasDeComoEsta } from 'src/app/components/sesiones/como-esta/piezas';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
@@ -712,11 +712,11 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
 
     /** Si hay algo que gastar cada día, y dónde se enseña. */
     get gastaUsos(): boolean {
-        return !!this.cuaderno?.como.usos?.some((u) => u.de);
+        return !!this.cuaderno && usosDeLoSuyo(this.cuaderno.como).length > 0;
     }
 
     get gastaMagia(): boolean {
-        return !!this.cuaderno && ((this.cuaderno.como.conjurosAlDia?.length ?? 0) > 0 || !!this.cuaderno.como.usos?.some((u) => !u.de));
+        return !!this.cuaderno && (clasesQueLanzan(this.cuaderno.como).length > 0 || reservas(this.cuaderno.como).length > 0);
     }
 
     private ponerCuaderno(): void {

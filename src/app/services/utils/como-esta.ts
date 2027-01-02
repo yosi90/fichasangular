@@ -2,6 +2,10 @@ import {
     CambioDePuntos, ComoEsta, ComoEstaDelGrupo, ConjurosDelDia, ConjurosGastados, ConjurosPreparados, ConsultaDeDescanso, EstadoDelCatalogo, LoRecuperado,
     NoGastado, UsoDelDia, UsoGastado,
 } from 'src/app/interfaces/como-esta';
+import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
+import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
+import { textoTotal } from './dados';
+import { mayusculaInicial } from './formato-registros';
 import { normalizarTexto, textosNoVacios, toArray, toInt, toIntOrNull, toNullableText, toText } from './normalizacion';
 
 /*
@@ -129,9 +133,6 @@ export const UNIDADES_DE_TIEMPO = [
     { clave: 'dias', nombre: 'Días', segundos: DIA },
 ] as const;
 
-/** La cifra con su menos tipográfico: «−4». */
-export const cifra = (n: number): string => n < 0 ? `−${Math.abs(n)}` : `${n}`;
-
 const cuantos = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`;
 
 /** «1 h 20 min», «3 días 4 h», «5 asaltos»: con dos unidades como mucho. */
@@ -153,17 +154,12 @@ export function enSuUnidad(segundos: number): { unidad: string; cuantas: number;
     return { unidad: unidad.clave, cuantas: Math.max(1, Math.floor(segundos / unidad.segundos)) };
 }
 
-export const CARACTERISTICAS_QUE_SE_PIERDEN = [
-    { clave: 'fuerza', nombre: 'Fuerza' }, { clave: 'destreza', nombre: 'Destreza' }, { clave: 'constitucion', nombre: 'Constitución' },
-    { clave: 'inteligencia', nombre: 'Inteligencia' }, { clave: 'sabiduria', nombre: 'Sabiduría' }, { clave: 'carisma', nombre: 'Carisma' },
-] as const;
+export const CARACTERISTICAS_QUE_SE_PIERDEN = CARACTERISTICAS.map((clave) => ({ clave: clave.toLowerCase(), nombre: NOMBRES_CARACTERISTICAS[clave] }));
 
 export const nombreDeCaracteristica = (clave: string): string => CARACTERISTICAS_QUE_SE_PIERDEN.find((c) => c.clave === clave)?.nombre ?? clave;
 
-const conMayuscula = (texto: string): string => texto.charAt(0).toUpperCase() + texto.slice(1);
-
 /** «Moribundo», «Estable»…; vacío, si está activo. */
-export const textoDeSituacion = (situacion: string): string => situacion === 'activo' ? '' : conMayuscula(situacion);
+export const textoDeSituacion = (situacion: string): string => situacion === 'activo' ? '' : mayusculaInicial(situacion);
 
 export const estaMuerto = (como: ComoEsta): boolean => como.situacion === 'muerto';
 /** Se desangra: no puede descansar hasta que lo estabilicen. */
@@ -262,7 +258,7 @@ export interface LineaDeDescanso {
 
 /** Lo que trae un descanso, antes de apuntarlo: lo que recupera, lo que se le acaba o le sigue durando y lo que no se cura así. */
 export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): { recupera: LineaDeDescanso[]; pasa: LineaDeDescanso[]; noSeCura: LineaDeDescanso[]; } {
-    const deUnoAOtro = (a: number, b: number) => `${cifra(a)} → ${cifra(b)}`;
+    const deUnoAOtro = (a: number, b: number) => `${textoTotal(a)} → ${textoTotal(b)}`;
     const conjuros = conjurosQueHaGastado(recupera.conjuros);
     const nombreDelEstado = (clave: string) => luego.estados.find((e) => e.estado === clave)?.nombre ?? clave;
     const dura = [...luego.encima.map((e) => ({ que: e.conjuro, s: e.quedanSegundos })), ...luego.estados.map((e) => ({ que: e.nombre, s: e.quedanSegundos })),
@@ -381,6 +377,17 @@ export function conConjuroGastado(como: ComoEsta, clase: ConjurosDelDia, nivel: 
     const nuevo: ConjurosGastados = { ...resto, niveles: limpios, ...(Object.keys(dominio).length > 0 ? { dominio } : {}) };
     return [...como.conjurosGastados.filter((g) => !es(g)), ...(Object.keys(limpios).length > 0 || nuevo.dominio ? [nuevo] : [])];
 }
+
+// Lo que tiene para gastar
+
+/** Sus clases con sitio para algún conjuro cada día. */
+export const clasesQueLanzan = (como: ComoEsta): ConjurosDelDia[] => (como.conjurosAlDia ?? []).filter((c) => c.niveles.some((n) => n.alDia > 0 || n.dominio));
+
+/** Lo que gasta de algo suyo: una aptitud, un rasgo, una dote o una pieza. */
+export const usosDeLoSuyo = (como: ComoEsta): UsoDelDia[] => (como.usos ?? []).filter((u) => u.de);
+
+/** Las reservas que no salen de nada suyo: los puntos de poder. */
+export const reservas = (como: ComoEsta): UsoDelDia[] => (como.usos ?? []).filter((u) => !u.de);
 
 // Los usos
 

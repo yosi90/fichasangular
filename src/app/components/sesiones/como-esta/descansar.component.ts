@@ -1,12 +1,12 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { ComoEsta, DescansoDto } from 'src/app/interfaces/como-esta';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
-import { leDevuelveElDescanso, LineaDeDescanso } from 'src/app/services/utils/como-esta';
+import { clasesQueLanzan, leDevuelveElDescanso, LineaDeDescanso } from 'src/app/services/utils/como-esta';
 import { clasesQuePreparan } from 'src/app/services/utils/conjuros-que-prepara';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { ContadorComponent } from './contador.component';
+import { FormularioDeApunte } from './formulario-de-apunte';
 import { PrepararConjurosComponent } from './preparar-conjuros.component';
 import { VentanaApuntarComponent } from './ventana-apuntar.component';
 
@@ -21,10 +21,8 @@ const ESPERA = 250;
     styleUrls: ['./descansar.component.sass'],
     imports: [AvisoDeApunteComponent, ContadorComponent, PrepararConjurosComponent, VentanaApuntarComponent],
 })
-export class DescansarComponent implements OnInit, OnDestroy {
-    @Input({ required: true }) cuaderno!: CuadernoComoEsta;
+export class DescansarComponent extends FormularioDeApunte implements OnInit, OnDestroy {
     @Input() pj: Personaje | null = null;
-    @Output() readonly cerrado = new EventEmitter<void>();
 
     readonly maximo = MAXIMO;
     en: 'noches' | 'horas' = 'noches';
@@ -65,7 +63,7 @@ export class DescansarComponent implements OnInit, OnDestroy {
 
     /** Si lanza conjuros: con unas horas, puede recuperarlos o no. */
     get lanza(): boolean {
-        return (this.cuaderno.como.conjurosAlDia?.length ?? 0) > 0 || this.cuaderno.como.conjurosGastados.length > 0;
+        return clasesQueLanzan(this.cuaderno.como).length > 0 || this.cuaderno.como.conjurosGastados.length > 0;
     }
 
     get descanso(): DescansoDto {
@@ -132,15 +130,5 @@ export class DescansarComponent implements OnInit, OnDestroy {
     async descansar(): Promise<void> {
         if (await this.cuaderno.descansar(this.descanso) === 'hecho')
             this.cerrado.emit();
-    }
-
-    async reintentar(): Promise<void> {
-        if (await this.cuaderno.reintentar() === 'hecho')
-            this.cerrado.emit();
-    }
-
-    cerrar(): void {
-        this.cuaderno.limpiar();
-        this.cerrado.emit();
     }
 }

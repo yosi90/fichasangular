@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelDia, NivelDelDia, UsoDelDia } from 'src/app/interfaces/como-esta';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
-import { conConjuroGastado, ConjuroPreparado, conjurosDelNivel, conUsoGastado, preparadosDeLaClase } from 'src/app/services/utils/como-esta';
+import { clasesQueLanzan, conConjuroGastado, ConjuroPreparado, conjurosDelNivel, conUsoGastado, preparadosDeLaClase, reservas } from 'src/app/services/utils/como-esta';
 import { nombreDelNivelDeConjuro } from 'src/app/services/utils/conjuros-que-prepara';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FilaDeUsoComponent } from './fila-de-uso.component';
@@ -40,12 +40,12 @@ export class GastarConjurosComponent {
     tocada = '';
 
     get clases(): ConjurosDelDia[] {
-        return (this.cuaderno.como.conjurosAlDia ?? []).filter((c) => c.niveles.some((n) => n.alDia > 0 || n.dominio));
+        return clasesQueLanzan(this.cuaderno.como);
     }
 
     /** Los puntos de poder: el uso que no sale de nada suyo. */
     get reservas(): UsoDelDia[] {
-        return (this.cuaderno.como.usos ?? []).filter((u) => !u.de);
+        return reservas(this.cuaderno.como);
     }
 
     readonly nombreDelNivel = nombreDelNivelDeConjuro;
@@ -100,9 +100,5 @@ export class GastarConjurosComponent {
     async gastarReserva(reserva: UsoDelDia, cuantos: number): Promise<void> {
         this.tocada = reserva.nombre;
         await this.cuaderno.apuntar((como) => ({ usosGastados: conUsoGastado(como, reserva, cuantos) }));
-    }
-
-    conAviso(clase: string): boolean {
-        return this.puede && (this.tocada === clase && !!(this.cuaderno.error || this.cuaderno.aviso) || !this.cuaderno.haySesion);
     }
 }

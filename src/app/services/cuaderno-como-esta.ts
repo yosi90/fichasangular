@@ -1,7 +1,8 @@
 import { ComoEsta, ComoEstaDto, ConsultaDeDescanso, DescansoDto, NoGastado } from 'src/app/interfaces/como-esta';
 import { EventoSesionDto, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { esSesionDesactualizada, SesionesService } from './sesiones.service';
-import { admiteCambios, cifra } from './utils/como-esta';
+import { admiteCambios } from './utils/como-esta';
+import { textoTotal } from './utils/dados';
 import { mensajeDeError } from './utils/error-api';
 import { ultimaSesion } from './utils/sesiones-texto';
 
@@ -244,7 +245,7 @@ export class CuadernoComoEsta {
                     return null;
                 }
                 if (haCambiado(evento, antes, this.como)) {
-                    this.aviso = `Ha cambiado mientras tanto: ahora tiene ${cifra(this.como.pg)}.`;
+                    this.aviso = `Ha cambiado mientras tanto: ahora tiene ${textoTotal(this.como.pg)}.`;
                     return null;
                 }
             }
@@ -271,7 +272,7 @@ export class CuadernoComoEsta {
         if (estado >= 400 && estado < 500) {
             this.error = mensajeDeError(error, 'No se ha podido apuntar.');
         } else {
-            this.error = `No se ha podido apuntar. Sigue en ${cifra(this.como.pg)}.`;
+            this.error = `No se ha podido apuntar. Sigue en ${textoTotal(this.como.pg)}.`;
             this.reintentable = envio;
         }
         return 'error';

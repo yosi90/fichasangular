@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { ComoEsta, ConjurosDelDia, ConjurosPreparados, NivelDelDia } from 'src/app/interfaces/como-esta';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
-import { conLosPreparados } from 'src/app/services/utils/como-esta';
+import { conLosPreparados, preparadosDeLaClase } from 'src/app/services/utils/como-esta';
 import {
-    candidatosDeDominio, candidatosDelNivel, clasesQuePreparan, copiaDeLosPreparados, DeDondePrepara, nombreDelNivelDeConjuro,
+    candidatosDeDominio, candidatosDelNivel, clasesQuePreparan, DeDondePrepara, nombreDelNivelDeConjuro,
 } from 'src/app/services/utils/conjuros-que-prepara';
 import { normalizarTexto } from 'src/app/services/utils/normalizacion';
 import { ContadorComponent } from './contador.component';
@@ -45,7 +45,7 @@ const MUCHOS = 12;
                             <div class="preparar__conjuro"><span>{{c}}</span>
                                 <app-contador [de]="c" [valor]="veces(c)" [maximo]="veces(c) + quedan" (valorChange)="poner(c, $event)"></app-contador></div>
                         } @empty {
-                            <p class="como-nota">{{busca ? 'Ninguno se llama así.' : 'No tiene conjuros de este nivel en su ficha.'}}</p>
+                            <p class="comercio-nota">{{busca ? 'Ninguno se llama así.' : 'No tiene conjuros de este nivel en su ficha.'}}</p>
                         }
                     </div>
                     @if (nivel.dominio) {
@@ -133,7 +133,7 @@ export class PrepararConjurosComponent implements OnInit {
     elegirClase(clase: ConjurosDelDia): void {
         this.clase = clase;
         if (!this.porClase.has(clase.clase))
-            this.porClase.set(clase.clase, copiaDeLosPreparados(this.como, clase.clase));
+            this.porClase.set(clase.clase, preparadosDeLaClase(this.como, clase.clase) ?? { niveles: {}, dominio: {} });
         this.elegirNivel(clase.niveles.find((n) => n.nivel > 0) ?? clase.niveles[0]);
     }
 

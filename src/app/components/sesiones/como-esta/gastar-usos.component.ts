@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { UsoDelDia } from 'src/app/interfaces/como-esta';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
-import { conUsoGastado } from 'src/app/services/utils/como-esta';
+import { conUsoGastado, usosDeLoSuyo } from 'src/app/services/utils/como-esta';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FilaDeUsoComponent } from './fila-de-uso.component';
 
@@ -31,7 +31,7 @@ export class GastarUsosComponent {
     tocado = false;
 
     get usos(): UsoDelDia[] {
-        return (this.cuaderno.como.usos ?? []).filter((u) => u.de);
+        return usosDeLoSuyo(this.cuaderno.como);
     }
 
     async gastar(uso: UsoDelDia, cuantos: number): Promise<void> {

@@ -1612,6 +1612,14 @@ describe('DetallesPersonajeComponent', () => {
             expect(elemento().querySelector('app-gastar-usos')!.textContent).toContain('Castigar al mal');
         });
 
+        it('sin sitio para ningún conjuro, no hay nada que gastar en Magia', async () => {
+            const clase = (alDia: number) => ({ ...PALADIN_API, conjurosAlDia: [{ clase: 'Paladín', prepara: true, arcanos: false, niveles: [{ nivel: 1, alDia, gastados: 0 }] }] });
+            await conFicha(api({ comoEsta: clase(0) }));
+            expect(component.gastaMagia).toBeFalse();
+            await conFicha(api({ comoEsta: clase(1) }));
+            expect(component.gastaMagia).toBeTrue();
+        });
+
         it('a quien no le llega, y en la vista previa, sigue como siempre', async () => {
             await conFicha(api({ comoEsta: undefined }));
             expect(elemento().querySelector('app-franja-como-esta')).toBeNull();

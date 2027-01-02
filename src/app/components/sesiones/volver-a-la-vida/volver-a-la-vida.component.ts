@@ -11,8 +11,7 @@ import { AppToastService } from 'src/app/services/app-toast.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
-import { cifra } from 'src/app/services/utils/como-esta';
-import { tirarDado } from 'src/app/services/utils/dados';
+import { textoTotal, tirarDado } from 'src/app/services/utils/dados';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { conLaRaza, razasDeCuerpo } from 'src/app/services/utils/razas-de-cuerpo';
@@ -146,7 +145,7 @@ export class VolverALaVidaComponent implements OnChanges {
     /** Los que da el conjuro: «Todos», «1 por dado de golpe», «−1, estable». */
     get losDelConjuro(): string {
         const con = this.conjuro?.vuelveCon;
-        return !con ? '' : con.entero ? 'Todos' : con.porDadoDeGolpe ? '1 por dado de golpe' : `${cifra(con.pg ?? 0)}${con.estable ? ', estable' : ''}`;
+        return !con ? '' : con.entero ? 'Todos' : con.porDadoDeGolpe ? '1 por dado de golpe' : `${textoTotal(con.pg ?? 0)}${con.estable ? ', estable' : ''}`;
     }
 
     private get pgPedidos(): number | null {

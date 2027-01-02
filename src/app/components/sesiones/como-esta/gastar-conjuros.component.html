@@ -32,13 +32,13 @@
                 }
             </div>
         }
-        @if (conAviso(c.clase)) { <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
+        @if (puede) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === c.clase" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
     </section>
 }
 @for (r of reservas; track r.nombre) {
     <section class="comercio-tarjeta gastar" [attr.aria-label]="r.nombre">
         <app-fila-de-uso [uso]="r" [puede]="puede" (gastar)="gastarReserva(r, $event)"></app-fila-de-uso>
-        @if (conAviso(r.nombre)) { <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
+        @if (puede) { <app-aviso-de-apunte [cuaderno]="cuaderno" [suyo]="tocada === r.nombre" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
     </section>
 }
 @if (preparando && pj) {

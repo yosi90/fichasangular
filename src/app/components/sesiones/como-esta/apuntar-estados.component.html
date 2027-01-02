@@ -7,7 +7,7 @@
         <app-cuanto-dura [(segundos)]="segundos"></app-cuanto-dura>
     </div>
     @if (fallo) {
-        <div class="bloque-error como-error" role="alert"><span>{{fallo}}</span><button type="button" class="como-boton" (click)="cargar()">Reintentar</button></div>
+        <div class="bloque-error comercio-error" role="alert"><span>{{fallo}}</span><button type="button" class="como-boton" (click)="cargar()">Reintentar</button></div>
     } @else if (estados === null) {
         <div class="comercio-esqueleto" aria-busy="true" aria-label="Cargando los estados"><i></i></div>
     } @else {
@@ -15,14 +15,14 @@
             @for (e of aLaVista; track e.clave) {
                 <button type="button" class="como-chip" [attr.aria-pressed]="elegidos.has(e.clave)" [attr.title]="e.descripcion" (click)="marcar(e.clave)">{{e.nombre}}</button>
             } @empty {
-                <p class="como-nota">Ninguno se llama así.</p>
+                <p class="comercio-nota">Ninguno se llama así.</p>
             }
             @if (hayMas) { <button type="button" class="como-chip como-chip--mas" (click)="todos = true">Ver los {{encontrados.length}}</button> }
         </div>
     }
     <div class="como-formulario">
         <div class="estados__negativos">
-            <span class="como-nota">Niveles negativos</span>
+            <span class="comercio-nota">Niveles negativos</span>
             <app-contador de="Niveles negativos" [(valor)]="nivelesNegativos"></app-contador>
         </div>
         <label class="comercio-campo estados__caracteristica">
