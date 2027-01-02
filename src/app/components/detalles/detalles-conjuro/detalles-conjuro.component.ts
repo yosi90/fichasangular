@@ -10,7 +10,8 @@ import { UserService } from 'src/app/services/user.service';
 import { puedeModificarDesdeDetalle } from 'src/app/services/utils/permisos-catalogo';
 import { textoDias } from 'src/app/services/utils/comercio-texto';
 import { LineaCdEpica, lineasDeLaCd, textoRitual } from 'src/app/services/utils/conjuro-epico';
-import { formatoNumero, textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { textoPrecio } from 'src/app/services/utils/equipo-texto';
+import { formatoPx } from 'src/app/services/utils/sesiones-texto';
 import { toInt } from 'src/app/services/utils/normalizacion';
 import { frasesVisibles, tieneNumeroVisible, tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 
@@ -175,7 +176,7 @@ export class DetallesConjuroComponent {
             { etiqueta: 'Resistencia a poderes', valor: psionico || c?.Resistencia_poderes ? !!c?.Resistencia_poderes : null },
             { etiqueta: 'Puntos de poder', valor: psionico && tieneNumeroVisible(c?.Puntos_poder) ? Number(c.Puntos_poder) : null },
             { etiqueta: 'CD de Conocimiento de conjuros', valor: c?.Epico?.Cd },
-            { etiqueta: 'Coste al lanzarlo', valor: c?.Epico && c.Coste_px ? `${formatoNumero(c.Coste_px)} PX` : null },
+            { etiqueta: 'Coste al lanzarlo', valor: c?.Epico && c.Coste_px ? `${formatoPx(c.Coste_px)} PX` : null },
             { etiqueta: 'Daño al lanzador', valor: c?.Epico?.Retroceso_d6 ? `${c.Epico.Retroceso_d6}d6` : null },
             { etiqueta: 'Ritual', valor: textoRitual(c?.Epico?.Ritual) },
             { etiqueta: 'Listas comunes', valor: this.textoListasComunes() },
@@ -205,7 +206,7 @@ export class DetallesConjuroComponent {
         return [
             { etiqueta: 'Coste', valor: textoPrecio(desarrollo.Po) },
             { etiqueta: 'Tiempo', valor: textoDias(desarrollo.Dias) },
-            { etiqueta: 'Experiencia', valor: `${formatoNumero(desarrollo.Px)} PX` },
+            { etiqueta: 'Experiencia', valor: `${formatoPx(desarrollo.Px)} PX` },
         ];
     }
 

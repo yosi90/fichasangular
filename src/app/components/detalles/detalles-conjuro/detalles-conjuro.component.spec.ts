@@ -123,7 +123,7 @@ describe('DetallesConjuroComponent', () => {
 
         expect(tipoCabecera()).toBe('Conjuro épico arcano y divino · Abjuración');
         expect(datos()).toEqual(jasmine.arrayContaining([
-            ['CD de Conocimiento de conjuros', '38'], ['Coste al lanzarlo', '2000 PX'], ['Daño al lanzador', '10d6'],
+            ['CD de Conocimiento de conjuros', '38'], ['Coste al lanzarlo', '2.000 PX'], ['Daño al lanzador', '10d6'],
             ['Ritual', '6 lanzadores más con un espacio épico y 6 con uno de nivel 9'],
             ['Coste', '360.000 po'], ['Tiempo', '8 días'], ['Experiencia', '14.400 PX'],
         ]));
