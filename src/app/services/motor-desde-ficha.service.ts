@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { firstValueFrom, Observable, of, take } from 'rxjs';
+import { Conjuro } from 'src/app/interfaces/conjuro';
 import { MonstruoDetalle } from 'src/app/interfaces/monstruo';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
@@ -177,9 +178,10 @@ export class MotorDesdeFichaService {
 
     /**
      * Los conjuros que puede preparar, de la lista entera de cada clase suya que prepara de toda ella (el clérigo, el druida),
-     * con los filtros de la creación. Una clase que no lo hace (la que usa libro) no sale.
+     * con los filtros de la creación. Una clase que no lo hace (la que usa libro) no sale. `leerConjuros`, de dónde sale el catálogo.
      */
-    async conjurosDeSuLista(pj: Personaje, clases: readonly { clase: string; niveles: readonly number[]; }[]): Promise<Map<string, { Nombre: string; Nivel: number; }[]>> {
+    async conjurosDeSuLista(pj: Personaje, clases: readonly { clase: string; niveles: readonly number[]; }[],
+        leerConjuros: () => Promise<Conjuro[] | null> = () => this.primero(this.conjuroSvc.getConjuros())): Promise<Map<string, { Nombre: string; Nivel: number; }[]>> {
         const catalogo = await this.primero(this.claseSvc.getClases()) ?? [];
         const suyas = clases.map((c) => ({ ...c, datos: catalogo.find((una) => normalizarTexto(una.Nombre) === normalizarTexto(c.clase)) }))
             .filter((c) => preparaDeTodaSuLista(c.datos));
@@ -189,7 +191,7 @@ export class MotorDesdeFichaService {
         // Lo que eligió en sus niveles no lo dice la ficha: hace falta si cambia su lista (sustituciones, dominios de otra clase).
         const cambiaSuLista = suyas.some((c) => (c.datos?.Sustituciones ?? []).length > 0 || (!c.datos?.Conjuros?.Dominio && pj.Dominios.length > 0));
         const [conjuros, descriptores, deidades, dotes, dominios, manuales, entrada] = await Promise.all([
-            this.primero(this.conjuroSvc.getConjuros()), this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
+            leerConjuros(), this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
             this.primero(this.deidadSvc.getDeidades()), this.primero(this.doteSvc.getDotes()), this.primero(this.dominioSvc.getDominios()),
             this.manualesDeSuCampana(pj, false), cambiaSuLista ? this.ultimaEntrada(pj.Id) : null,
         ]);

@@ -17,8 +17,12 @@ describe('CatalogoTiendaService', () => {
         await servicio.articulos();
         expect(armas.getArmas).toHaveBeenCalledTimes(2);
 
-        await servicio.conjuros();
-        await servicio.conjuros();
-        expect(conjuros.getConjuros).toHaveBeenCalledTimes(1);
+        // Vacío, se vuelve a pedir; quien los pide a la vez comparte la lectura.
+        conjuros.getConjuros.and.returnValue(of([]));
+        expect(await servicio.conjuros()).toEqual([]);
+        conjuros.getConjuros.and.returnValue(of([{ Id: 1, Nombre: 'Luz' }]));
+        const [unos, otros] = await Promise.all([servicio.conjuros(), servicio.conjuros()]);
+        expect([unos.length, otros.length, (await servicio.conjuros()).length]).toEqual([1, 1, 1]);
+        expect(conjuros.getConjuros).toHaveBeenCalledTimes(2);
     });
 });

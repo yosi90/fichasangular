@@ -35,7 +35,8 @@ describe('CompletarCompaneroComponent (lo que le falta al compañero, fuera de u
         sesiones.corregirFicha.and.resolveTo({} as any);
         motor = jasmine.createSpyObj<MotorDesdeFichaService>('MotorDesdeFichaService', ['cargarSesionDeJuego', 'cargarSesion', 'hidratar', 'cuerpoDelMotor']);
         motor.cargarSesionDeJuego.and.callFake((...args) =>
-            MotorDesdeFichaService.prototype.cargarSesionDeJuego.apply({ sesionesSvc: sesiones, cargarSesion: motor.cargarSesion } as any, args));
+            MotorDesdeFichaService.prototype.cargarSesionDeJuego.apply(
+                Object.assign(Object.create(MotorDesdeFichaService.prototype), { sesionesSvc: sesiones, cargarSesion: motor.cargarSesion }), args));
         motor.cargarSesion.and.callFake(async (_motor, idPersonaje, numero) => {
             const { sesion, entrada } = await sesiones.sesion(idPersonaje, numero);
             return { sesion, entrada: entrada!, pj: { Nombre: 'Myra', Nivel_personaje: 4 } as any };

@@ -35,7 +35,8 @@ describe('CorregirFichaComponent (la corrección de la ficha, fase 6)', () => {
         motor.limiteDeSusMascotas.and.resolveTo(null);
         // El tramo común de la carga, el de verdad, con el historial de `sesiones` y la sesión de `cargarSesion` (abajo).
         motor.cargarSesionDeJuego.and.callFake((...args) =>
-            MotorDesdeFichaService.prototype.cargarSesionDeJuego.apply({ sesionesSvc: sesiones, cargarSesion: motor.cargarSesion } as any, args));
+            MotorDesdeFichaService.prototype.cargarSesionDeJuego.apply(
+                Object.assign(Object.create(MotorDesdeFichaService.prototype), { sesionesSvc: sesiones, cargarSesion: motor.cargarSesion }), args));
         motor.primero.and.callFake(async (origen: any) => {
             let valor: any = null;
             (await origen).subscribe((v: any) => valor = v);

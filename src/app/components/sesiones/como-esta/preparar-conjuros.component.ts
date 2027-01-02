@@ -48,6 +48,7 @@ const MUCHOS = 12;
                         } @empty {
                             <p class="comercio-nota" role="status">{{busca ? 'Ninguno se llama así.' : cargando ? 'Cargando los conjuros…' : 'No tiene conjuros de este nivel.'}}</p>
                         }
+                        @if (cargando && aLaVista.length > 0) { <p class="comercio-nota" role="status">Cargando los conjuros…</p> }
                     </div>
                     @if (error) { <p class="bloque-error" role="alert">{{error}}</p> }
                     @if (nivel.dominio) {
@@ -115,7 +116,7 @@ export class PrepararConjurosComponent implements OnInit {
         try {
             const { MotorDesdeFichaService } = await import('src/app/services/motor-desde-ficha.service');
             const deSuLista = await this.injector.get(MotorDesdeFichaService)
-                .conjurosDeSuLista(this.pj, this.clases.map((c) => ({ clase: c.clase, niveles: c.niveles.map((n) => n.nivel) })));
+                .conjurosDeSuLista(this.pj, this.clases.map((c) => ({ clase: c.clase, niveles: c.niveles.map((n) => n.nivel) })), () => this.catalogo.conjuros());
             this.deDonde = { ...this.deDonde, deSuLista };
             if (this.nivel && deSuLista.has(this.clase!.clase))
                 this.verCandidatos();

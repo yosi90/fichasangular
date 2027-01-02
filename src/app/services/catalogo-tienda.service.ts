@@ -14,7 +14,7 @@ import { ArticuloTienda, articulosDeCatalogo } from './utils/tienda-equipo';
 @Injectable({ providedIn: 'root' })
 export class CatalogoTiendaService {
     private articulosPedidos: ArticuloTienda[] | null = null;
-    private conjurosPedidos: Conjuro[] | null = null;
+    private conjurosPedidos: Promise<Conjuro[]> | null = null;
 
     constructor(private armas: ArmaService, private armaduras: ArmaduraService, private equipo: EquipoService, private conjuroSvc: ConjuroService) { }
 
@@ -33,9 +33,12 @@ export class CatalogoTiendaService {
     }
 
     async conjuros(): Promise<Conjuro[]> {
-        if (!this.conjurosPedidos?.length)
-            this.conjurosPedidos = await this.lista(this.conjuroSvc.getConjuros());
-        return this.conjurosPedidos;
+        // Quien los pide mientras se leen espera a la misma lectura; una que no trae nada no se guarda.
+        const pedidos = this.conjurosPedidos ??= this.lista(this.conjuroSvc.getConjuros());
+        const conjuros = await pedidos;
+        if (conjuros.length < 1 && this.conjurosPedidos === pedidos)
+            this.conjurosPedidos = null;
+        return conjuros;
     }
 
     private lista<T>(fuente: Observable<T[]>): Promise<T[]> {
