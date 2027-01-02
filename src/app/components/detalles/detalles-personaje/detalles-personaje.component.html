@@ -87,6 +87,14 @@
         </div>
     </section>
 
+    <!-- Cómo está ahora: sus puntos de golpe, sus estados y lo gastado, y apuntarlo -->
+    <ng-container *ngIf="conFranja">
+        <ng-container *ngIf="piezasComoEsta as piezas; else franjaCargando">
+            <ng-container *ngComponentOutlet="piezas.franja; inputs: entradasDeLaFranja"></ng-container>
+        </ng-container>
+        <ng-template #franjaCargando><section class="personaje-como-esta" aria-busy="true" aria-label="Cómo está"><i></i><i></i></section></ng-template>
+    </ng-container>
+
     <!-- Los dominios de su raza que faltan (tanda 8p, A1): bajo la experiencia, solo para quien corrige la ficha -->
     <section class="personaje-pendiente" *ngIf="avisoDominiosRaciales as a" [attr.aria-labelledby]="idFicha + '-dominios-raciales'">
         <mat-icon class="personaje-pendiente__icono" aria-hidden="true" data-icono="adorno">error_outline</mat-icon>

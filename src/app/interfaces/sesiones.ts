@@ -1,6 +1,7 @@
 import { PersonajeCompraConjuroLibroDto, PersonajeCompraPiezaDto, PersonajeCreateCompaneroDto, PersonajeCreateFamiliarDto, PersonajeCreateMonturaDto, PersonajeCreateRequestDto } from './personajes-api';
 import type { PedidoEncargo, QuienHace } from './comercio';
 import type { ReglaIgnorada } from '../services/utils/reglas-ignoradas';
+import type { ComoEsta, ComoEstaDto, DescansoDto, LoRecuperado, NoGastado } from './como-esta';
 import type { AvanceDgDisponiblePersonaje, NivelDeDragonPersonaje } from './personaje';
 
 /*
@@ -353,6 +354,12 @@ export interface RespuestaSesion {
     reglasIgnoradas?: ReglaIgnorada[];
     /** En deshacer. */
     deshecho?: { id: number; tipo: TipoEventoSesion; texto: string; } | null;
+    /** Cómo está ahora, en `estado` y `descanso`; `null`, si la respuesta no lo trae. */
+    comoEsta?: ComoEsta | null;
+    /** Las piezas que no se han podido gastar. */
+    noGastados?: NoGastado[];
+    /** Lo que le ha devuelto un descanso (API 1.134.0). */
+    recupera?: LoRecuperado | null;
 }
 
 /** El cuerpo de `PUT /personajes/{id}/ficha`: la ficha completa con lo corregido (fase 6). */
@@ -830,7 +837,9 @@ export type EventoSesionDto =
     /** Su edad nueva en años, mayor que la de ahora; solo el máster (sin campaña, el dueño) y en una raza por edades. */
     | { tipo: 'cumpleanos'; edad: number; concepto?: string; }
     /** Cómo queda (contrato, «Cómo está entre escenas»): lo que no va se queda como estaba. */
-    | { tipo: 'estado'; comoEsta: { muerto: boolean; }; concepto?: string; }
+    | { tipo: 'estado'; comoEsta: ComoEstaDto; concepto?: string; escena?: string; }
+    /** Una noche o más, o unas horas. `escena`, única, deja repetir el envío sin apuntarlo dos veces. */
+    | ({ tipo: 'descanso'; concepto?: string; escena?: string; } & DescansoDto)
     | { tipo: 'nota'; texto: string; };
 
 /** El cuerpo de `POST …/{numero}/compras` (sin la `version`): añade y cobra del saldo, sin `dineroInicial`. */

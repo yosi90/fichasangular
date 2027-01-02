@@ -1,0 +1,104 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use './como-esta' as como
+
+:host
+    display: block
+    min-width: 0
+    container: franja / inline-size
+
+@include como.comun
+
+.franja
+    display: flex
+    flex-direction: column
+    gap: 12px
+    padding: 14px 24px
+    @include ficha-tarjeta
+
+.franja__linea
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 14px 24px
+
+.franja__puntos
+    flex: 0 1 240px
+    min-width: 190px
+
+.franja__dos
+    display: flex
+    gap: 8px
+
+.franja__bloque
+    display: flex
+    flex-direction: column
+    gap: 6px
+    min-width: 0
+
+.franja__bloque--crece
+    flex: 1 1 200px
+
+.franja__gastado
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 14px
+    min-height: 32px
+
+    .comercio-enlace
+        font-weight: 400
+
+.franja__apuntar
+    padding-top: 12px
+    border-top: 1px solid $ficha-separador
+
+.franja__ultimo
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 4px 12px
+    padding-top: 10px
+    border-top: 1px solid $ficha-separador
+    font-size: 13px
+    color: $ficha-texto-suave
+
+    .comercio-enlace
+        font-size: 13px
+
+// Sigue en la página, vacío, para que se lea lo que se apunta.
+.franja__ultimo--vacio
+    margin-top: -12px
+    padding: 0
+    border: 0
+
+@container franja (max-width: 699px)
+    .franja
+        padding: 12px 14px
+
+    .franja__solo-ancho
+        display: none
+
+    .franja__puntos
+        flex: 1 1 150px
+        min-width: 0
+
+    .franja__dos .como-boton
+        width: 48px
+        min-height: 48px
+        padding: 0
+
+        span
+            display: none
+
+    .franja__bloque--crece
+        flex-basis: 100%
+
+    .franja__bloque--crece:empty
+        display: none
+
+    .como-chip, .franja__final, .franja__gastado
+        min-height: 44px
+
+    .franja__final
+        margin-left: auto

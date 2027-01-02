@@ -4,6 +4,7 @@ import { MovimientoFicha } from './movimiento-ficha';
 import { ResistenciaConjurosTotal } from "./resistencia-conjuros";
 import { ResistenciaEnergiaTotal, VulnerabilidadEnergiaTotal } from './resistencia-energia';
 import type { MetodoCaracteristicas } from 'src/app/services/utils/metodos-caracteristicas';
+import { ComoEsta } from './como-esta';
 import { ExperienciaPersonaje } from './sesiones';
 import type { CampaignPurchasePolicy } from './campaign-management';
 import { AptitudSortilega } from "./aptitud-sortilega";
@@ -508,6 +509,8 @@ export interface Personaje extends PersonajeSimple {
     ExperienciaSesiones?: ExperienciaPersonaje | null;
     /** Si ahora está muerto (`comoEsta.situacion` de `GET /personajes/{id}`): solo le llega a quien puede apuntar en su ficha. */
     Muerto?: boolean;
+    /** Cómo está entre escenas (`comoEsta` de `GET /personajes/{id}`): `null`, a quien no puede apuntar en su ficha. */
+    ComoEsta?: ComoEsta | null;
     /**
      * Solo en la ficha de la API (`idCampana` y `politicaCompra` de `GET /personajes/{id}`, desde el 2026-11-12): el id de su
      * campaña y lo que deja comprar u obtener en la tienda de sus sesiones. `null` sin campaña (se puede todo) o si la API

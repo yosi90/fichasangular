@@ -1,0 +1,223 @@
+@use '../../../../assets/css/variables' as *
+@use '../../../../assets/css/marco' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+
+// Lo común de apuntar cómo está un personaje (diseño «Cómo está el personaje», propuesta A): la cifra con su barra, los
+// estados, los contadores y lo que se ve al apuntar. Lo usan la franja, lo que se gasta, el descanso y la tabla del grupo.
+
+@mixin boton
+    .como-boton
+        display: inline-flex
+        align-items: center
+        justify-content: center
+        gap: 6px
+        box-sizing: border-box
+        min-height: 40px
+        padding: 0 16px
+        border: 1px solid con-alfa(var(--rol-tinta), .35)
+        border-radius: var(--rol-radio-boton)
+        background: none
+        color: $ficha-blanco
+        font: inherit
+        font-size: 14px
+        font-weight: 500
+        white-space: nowrap
+        cursor: pointer
+
+        .mat-icon
+            width: 18px
+            height: 18px
+            font-size: 18px
+            line-height: 18px
+
+        &:hover:not(:disabled)
+            background: con-alfa(var(--rol-tinta), .08)
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: 2px
+
+        &:disabled
+            opacity: .45
+            cursor: default
+
+    .como-boton--principal
+        border-color: $active
+        background: $active
+        color: $ficha-sobre-activo
+
+        &:hover:not(:disabled)
+            background: $active
+            filter: brightness(1.08)
+
+    .como-boton--icono
+        width: 40px
+        padding: 0
+        border-color: transparent
+
+@mixin puntos
+    .como-puntos
+        display: flex
+        flex-direction: column
+        gap: 5px
+        min-width: 0
+
+    .como-puntos__cifra
+        display: flex
+        flex-wrap: wrap
+        align-items: baseline
+        gap: 6px
+        font-variant-numeric: tabular-nums
+
+        b
+            font-size: 30px
+            line-height: 1.05
+            font-weight: 500
+            color: $ficha-blanco
+
+        span
+            font-size: 16px
+            color: $ficha-texto-suave
+
+        .comercio-etiqueta
+            align-self: center
+            margin-left: 4px
+            font-size: 12px
+            color: $ficha-aviso
+
+    .como-barra
+        display: flex
+        height: 10px
+        overflow: hidden
+        border-radius: 5px
+        background: con-alfa(var(--rol-tinta), .16)
+
+        i
+            display: block
+            background: $accent
+
+        .como-barra__no-letal
+            background: repeating-linear-gradient(135deg, #{$accent} 0 2px, transparent 2px 6px)
+
+@mixin chips
+    .como-chips
+        display: flex
+        flex-wrap: wrap
+        align-items: center
+        gap: 6px
+
+    .como-chip
+        display: inline-flex
+        align-items: center
+        gap: 6px
+        box-sizing: border-box
+        min-height: 32px
+        padding: 0 12px
+        border: 1px solid $accent
+        border-radius: 16px
+        background: none
+        color: $ficha-texto
+        font: inherit
+        font-size: 14px
+        text-align: left
+        cursor: pointer
+
+        small
+            font-size: 12.5px
+            color: $ficha-texto-suave
+
+        .mat-icon
+            width: 16px
+            height: 16px
+            font-size: 16px
+            line-height: 16px
+
+        &:hover:not(:disabled)
+            background: con-alfa(var(--rol-tinta), .08)
+
+        &:focus-visible
+            outline: 2px solid $active
+            outline-offset: 2px
+
+        &:disabled
+            cursor: default
+
+        &[aria-pressed="true"]
+            border-color: $active
+            background: $ficha-elegida
+            color: $ficha-blanco
+            font-weight: 500
+
+    .como-chip--mas
+        border-style: dashed
+        color: $ficha-texto-suave
+
+// Un número con su − y su +.
+@mixin contador
+    .como-contador
+        display: inline-flex
+        align-items: center
+        gap: 4px
+
+        button
+            display: inline-flex
+            align-items: center
+            justify-content: center
+            width: 40px
+            height: 40px
+            border: 1px solid con-alfa(var(--rol-tinta), .35)
+            border-radius: var(--rol-radio-boton)
+            background: none
+            color: $ficha-texto
+            cursor: pointer
+
+            &:focus-visible
+                outline: 2px solid $active
+                outline-offset: 2px
+
+            &:disabled
+                opacity: .35
+                cursor: default
+
+        b
+            min-width: 36px
+            text-align: center
+            font-size: 18px
+            font-weight: 500
+            color: $ficha-blanco
+            font-variant-numeric: tabular-nums
+
+// Lo que ha fallado o ha cambiado, y la sesión que se abre.
+@mixin avisos
+    .como-error
+        display: flex
+        flex-wrap: wrap
+        align-items: center
+        justify-content: space-between
+        gap: 8px 16px
+        margin: 0
+        padding: 8px 14px
+        font-size: 14px
+
+    .como-aviso
+        margin: 0
+        padding: 8px 12px
+        border-left: 3px solid $ficha-aviso
+        border-radius: 4px
+        background: $ficha-fila-alterna
+        font-size: 14px
+        color: $ficha-texto
+
+    .como-nota
+        margin: 0
+        font-size: 13px
+        color: $ficha-texto-suave
+
+@mixin comun
+    @include comercio.piezas
+    @include boton
+    @include puntos
+    @include chips
+    @include contador
+    @include avisos

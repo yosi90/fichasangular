@@ -1,0 +1,67 @@
+<section class="franja" aria-label="Cómo está">
+    <div class="franja__linea">
+        <app-puntos-de-golpe class="franja__puntos" [como]="como" [attr.title]="desglose || null"><h2 class="comercio-titulo franja__solo-ancho">Puntos de golpe</h2></app-puntos-de-golpe>
+        @if (puede && !muerto && cuaderno.admiteCambios) {
+            <div class="franja__dos">
+                <button type="button" class="como-boton" aria-label="Daño" [attr.aria-expanded]="abierto?.que === 'puntos'" (click)="puntos('dano')">
+                    <mat-icon aria-hidden="true">heart_broken</mat-icon><span>Daño</span></button>
+                <button type="button" class="como-boton" aria-label="Curar" [attr.aria-expanded]="abierto?.que === 'puntos'" (click)="puntos('cura')">
+                    <mat-icon aria-hidden="true">healing</mat-icon><span>Curar</span></button>
+            </div>
+        }
+        @if (!muerto && (puede || chips.length > 0)) {
+            <div class="franja__bloque franja__bloque--crece">
+                <h2 class="comercio-titulo franja__solo-ancho">Estados y efectos</h2>
+                <div class="como-chips">
+                    @for (c of chips; track c.id) {
+                        <button type="button" class="como-chip" [disabled]="!puede" [attr.title]="c.ayuda || null"
+                            [attr.aria-label]="puede ? 'Quitar o cambiar: ' + c.texto + (c.nota ? ', ' + c.nota : '') : null" (click)="estado(c)">{{c.texto}} @if (c.nota) { <small>{{c.nota}}</small> }</button>
+                    }
+                    @if (puede) {
+                        <button type="button" class="como-chip como-chip--mas" aria-label="Añadir un estado" [attr.aria-expanded]="abierto?.que === 'estados'" (click)="estados()">
+                            <mat-icon aria-hidden="true">add</mat-icon><span class="franja__solo-ancho">Añadir</span></button>
+                    }
+                </div>
+            </div>
+        } @else {
+            <div class="franja__bloque franja__bloque--crece"></div>
+        }
+        @if (!muerto && gastado.length > 0) {
+            <div class="franja__bloque">
+                <h2 class="comercio-titulo franja__solo-ancho">Gastado</h2>
+                <div class="franja__gastado">
+                    @for (g of gastado; track g.texto) { <button type="button" class="comercio-enlace" (click)="alIr(g.donde)">{{g.texto}}</button> }
+                </div>
+            </div>
+        }
+        @if (puede && desangrandose) {
+            <button type="button" class="como-boton franja__final" [disabled]="cuaderno.guardando" (click)="estabilizar()">Estabilizar</button>
+        }
+    </div>
+    @if (abierto && !enVentana) {
+        <div class="franja__apuntar"><ng-container [ngTemplateOutlet]="formulario"></ng-container></div>
+    }
+    @if (!abierto) {
+        @if (cuaderno.error || cuaderno.aviso) {
+            <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte>
+        }
+        <div class="franja__ultimo" role="status" [class.franja__ultimo--vacio]="!cuaderno.ultimo">
+            @if (cuaderno.ultimo; as u) {
+                <span>{{u.texto}}</span>
+                @if (u.deshacible && puede) { <button type="button" class="comercio-enlace" [disabled]="cuaderno.guardando" (click)="cuaderno.deshacer()">Deshacer</button> }
+            }
+        </div>
+    }
+</section>
+
+@if (abierto && enVentana) {
+    <app-ventana-apuntar [titulo]="tituloDeLaVentana" (cerrada)="cerrar()"><ng-container [ngTemplateOutlet]="formulario"></ng-container></app-ventana-apuntar>
+}
+
+<ng-template #formulario>
+    @switch (abierto?.que) {
+        @case ('puntos') { <app-apuntar-puntos [cuaderno]="cuaderno" [empiezaEn]="$any(abierto).empiezaEn" (cerrado)="cerrar()"></app-apuntar-puntos> }
+        @case ('estados') { <app-apuntar-estados [cuaderno]="cuaderno" (cerrado)="cerrar()"></app-apuntar-estados> }
+        @case ('estado') { <app-cambiar-estado [cuaderno]="cuaderno" [chip]="$any(abierto).chip" (cerrado)="cerrar()"></app-cambiar-estado> }
+    }
+</ng-template>

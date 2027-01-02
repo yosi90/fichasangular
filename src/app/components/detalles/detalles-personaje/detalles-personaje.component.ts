@@ -45,7 +45,7 @@ import { Rasgo } from 'src/app/interfaces/rasgo';
 import { RegionDetalle } from 'src/app/interfaces/region';
 import { SubtipoRef } from 'src/app/interfaces/subtipo';
 import { TipoCriatura } from 'src/app/interfaces/tipo_criatura';
-import { ExperienciaPersonaje } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, RespuestaSesion } from 'src/app/interfaces/sesiones';
 import { BotinService } from 'src/app/services/botin.service';
 import { ClaseService } from 'src/app/services/clase.service';
 import { FichasDescargaBackgroundService } from 'src/app/services/fichas-descarga-background.service';
@@ -54,6 +54,9 @@ import { PersonajeService } from 'src/app/services/personaje.service';
 import { PlatformSessionService } from 'src/app/services/platform-session.service';
 import { RegionService } from 'src/app/services/region.service';
 import { UserService } from 'src/app/services/user.service';
+import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
+import { estaMuerto } from 'src/app/services/utils/como-esta';
+import type { PiezasDeComoEsta } from 'src/app/components/sesiones/como-esta/piezas';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { BarraExperiencia, barraExperiencia, fechaSesion, tituloPropioSesion } from 'src/app/services/utils/sesiones-texto';
@@ -685,10 +688,64 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     private actualizarSesiones(): void {
         this.experiencia = this.fichaActual?.ExperienciaSesiones ?? null;
         this.barra = this.experiencia ? barraExperiencia(this.experiencia, this.conNivelDeDragon) : null;
+        this.ponerCuaderno();
         if (this.historialEntradas && this.fichaActual)
             this.historialEntradas = this.crearEntradasHistorial();
         void this.cargarBotin();
     }
+
+    // Cómo está: la franja y lo que se gasta
+
+    /** Lo que se apunta de él entre escenas; `null`, a quien no le llega (`comoEsta`). */
+    cuaderno: CuadernoComoEsta | null = null;
+    /** La franja y lo que gasta, con carga diferida. */
+    piezasComoEsta: PiezasDeComoEsta | null = null;
+    entradasDeLaFranja: Record<string, unknown> = {};
+
+    /** Solo en la ficha de ahora, a quien le llega cómo está: sin la franja, los puntos de golpe siguen con el combate. */
+    get conFranja(): boolean {
+        return this.muestraSesiones && this.cuaderno !== null;
+    }
+
+    private ponerCuaderno(): void {
+        const pj = this.fichaActual;
+        const id = toNumber(pj?.Id);
+        const como = pj?.ComoEsta ?? null;
+        if (this.esPreviewNuevoPersonaje || id <= 0 || !como) {
+            this.cuaderno = null;
+            return;
+        }
+        const abierta = this.experiencia?.sesionAbierta ?? null;
+        const puede = this.experiencia?.puedeApuntar === true;
+        if (this.cuaderno?.idPersonaje === id) {
+            this.cuaderno.poner(como, abierta?.numero ?? null);
+        } else {
+            this.cuaderno = new CuadernoComoEsta(this.sesionesSvc, id, como, abierta, (respuesta, ficha) => this.alApuntarComoEsta(respuesta, ficha));
+            if (puede)
+                void this.cuaderno.prepararSesion();
+        }
+        this.entradasDeLaFranja = { cuaderno: this.cuaderno, puede, desglose: desgloseDeLaVida(pj as Personaje), alIr: this.irALoGastado };
+        if (!this.piezasComoEsta)
+            void import('src/app/components/sesiones/como-esta/piezas').then(({ PIEZAS_DE_COMO_ESTA }) => this.piezasComoEsta = PIEZAS_DE_COMO_ESTA);
+    }
+
+    /** Lo apuntado, en la ficha; con piezas gastadas, una sesión nueva o el historial a la vista, se vuelve a leer. */
+    private alApuntarComoEsta(respuesta: RespuestaSesion | null, ficha: boolean): void {
+        const pj = this.fichaActual;
+        if (!pj || !this.cuaderno)
+            return;
+        pj.ComoEsta = this.cuaderno.como;
+        pj.Muerto = estaMuerto(this.cuaderno.como);
+        this.calcular();
+        if (respuesta && (ficha || this.historialComponente))
+            this.puertaSubida.subidaHecha(toNumber(pj.Id));
+    }
+
+    private readonly irALoGastado = (donde: 'magia' | 'capacidades'): void => {
+        if (this.vista === 'pestanas' && this.m.pestanas.some((p) => p.id === donde))
+            this.elegirPestana(donde);
+        setTimeout(() => this.hostElement.nativeElement.querySelector(`[data-gastado="${donde}"]`)?.scrollIntoView({ block: 'nearest' }));
+    };
 
     private crearEntradasHistorial(): EntradasHistorial {
         return {
@@ -1996,7 +2053,8 @@ ${envejecimiento}` : edades;
         const pj = this.pj;
         const defensa = pj.Defensa;
         return [
-            { etiqueta: 'Puntos de golpe', etiquetaCorta: 'PG', valor: this.positivo(pj.Vida) ? vidaConEquipo(pj) : null, ayuda: desgloseDeLaVida(pj) || null },
+            // Con la franja de cómo está, los puntos de golpe ya están en ella.
+            ...(this.conFranja ? [] : [{ etiqueta: 'Puntos de golpe', etiquetaCorta: 'PG', valor: this.positivo(pj.Vida) ? vidaConEquipo(pj) : null, ayuda: desgloseDeLaVida(pj) || null }]),
             {
                 etiqueta: 'Clase de armadura',
                 etiquetaCorta: 'CA',

@@ -1,0 +1,54 @@
+@use './como-esta' as como
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+    container-type: inline-size
+
+@include como.comun
+
+.estados
+    display: flex
+    flex-direction: column
+    gap: 14px
+
+.estados__fila
+    display: flex
+    flex-wrap: wrap
+    align-items: flex-end
+    gap: 12px 16px
+
+.estados__busca
+    flex: 1 1 220px
+
+.estados__negativos
+    display: flex
+    flex-direction: column
+    gap: 4px
+
+.estados__caracteristica
+    width: 190px
+
+.estados__otra
+    flex: 1 1 200px
+
+.estados__botones
+    display: flex
+    gap: 8px
+    margin-left: auto
+
+@container (max-width: 560px)
+    .como-chip
+        min-height: 44px
+
+    .estados__caracteristica
+        flex: 1 1 160px
+
+    .estados__botones
+        width: 100%
+
+        .como-boton
+            flex: 1
+            min-height: 44px

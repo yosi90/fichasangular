@@ -1,0 +1,23 @@
+<form class="apuntar" aria-label="Apuntar" (ngSubmit)="apuntar()">
+    <div class="comercio-conmutador apuntar__que" role="group" aria-label="Qué se apunta">
+        @for (c of cambios; track c.clave) {
+            <button type="button" [attr.aria-pressed]="que === c.clave" (click)="elegir(c.clave)">{{c.nombre}}</button>
+        }
+    </div>
+    <label class="comercio-campo apuntar__cifra">
+        <span>{{nombre}}</span>
+        <input #cantidad type="text" inputmode="numeric" autocomplete="off" maxlength="5" name="cantidad" [(ngModel)]="valor">
+    </label>
+    @if (queda !== null) {
+        <output class="apuntar__queda"><small>Puntos de golpe</small>{{cifra(cuaderno.como.pg)}} → <b>{{cifra(queda)}}</b></output>
+    }
+    <label class="comercio-campo apuntar__concepto">
+        <span>De qué (opcional)</span>
+        <input type="text" autocomplete="off" name="concepto" [attr.maxlength]="maximoConcepto" [(ngModel)]="concepto">
+    </label>
+    <div class="apuntar__botones">
+        <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
+        <button type="submit" class="como-boton como-boton--principal" [disabled]="cuantos < 1 || cuaderno.guardando">{{cuaderno.guardando ? 'Apuntando…' : 'Apuntar'}}</button>
+    </div>
+</form>
+<app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="reintentar()"></app-aviso-de-apunte>

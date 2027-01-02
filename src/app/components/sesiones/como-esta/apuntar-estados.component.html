@@ -1,0 +1,54 @@
+<form class="estados" aria-label="Añadir un estado" (ngSubmit)="apuntar()">
+    <div class="estados__fila">
+        <label class="comercio-campo estados__busca">
+            <span>Buscar un estado</span>
+            <input type="search" autocomplete="off" name="busca" [(ngModel)]="busca" (keydown.enter)="$event.preventDefault()">
+        </label>
+        <app-cuanto-dura [(segundos)]="segundos"></app-cuanto-dura>
+    </div>
+    @if (fallo) {
+        <div class="bloque-error como-error" role="alert"><span>{{fallo}}</span><button type="button" class="como-boton" (click)="cargar()">Reintentar</button></div>
+    } @else if (estados === null) {
+        <div class="comercio-esqueleto" aria-busy="true" aria-label="Cargando los estados"><i></i></div>
+    } @else {
+        <div class="como-chips" role="group" aria-label="Estados">
+            @for (e of aLaVista; track e.clave) {
+                <button type="button" class="como-chip" [attr.aria-pressed]="elegidos.has(e.clave)" [attr.title]="e.descripcion" (click)="marcar(e.clave)">{{e.nombre}}</button>
+            } @empty {
+                <p class="como-nota">Ninguno se llama así.</p>
+            }
+            @if (hayMas) { <button type="button" class="como-chip como-chip--mas" (click)="todos = true">Ver los {{encontrados.length}}</button> }
+        </div>
+    }
+    <div class="estados__fila">
+        <div class="estados__negativos">
+            <span class="como-nota">Niveles negativos</span>
+            <app-contador de="Niveles negativos" [(valor)]="nivelesNegativos"></app-contador>
+        </div>
+        <label class="comercio-campo estados__caracteristica">
+            <span>Característica dañada</span>
+            <select name="danada" [(ngModel)]="danada">
+                <option value="">Ninguna</option>
+                @for (c of caracteristicas; track c.clave) { <option [value]="c.clave">{{c.nombre}}</option> }
+            </select>
+        </label>
+        @if (danada) { <app-contador de="Puntos dañados" [minimo]="1" [(valor)]="cuantoDanada"></app-contador> }
+        <label class="comercio-campo estados__caracteristica">
+            <span>Característica consumida</span>
+            <select name="consumida" [(ngModel)]="consumida">
+                <option value="">Ninguna</option>
+                @for (c of caracteristicas; track c.clave) { <option [value]="c.clave">{{c.nombre}}</option> }
+            </select>
+        </label>
+        @if (consumida) { <app-contador de="Puntos consumidos" [minimo]="1" [(valor)]="cuantoConsumida"></app-contador> }
+        <label class="comercio-campo estados__otra">
+            <span>Otra cosa, a mano</span>
+            <input type="text" autocomplete="off" maxlength="150" name="otra" [(ngModel)]="otra">
+        </label>
+        <div class="estados__botones">
+            <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cancelar()">Cancelar</button>
+            <button type="submit" class="como-boton como-boton--principal" [disabled]="!puede">{{cuaderno.guardando ? 'Apuntando…' : 'Apuntar'}}</button>
+        </div>
+    </div>
+</form>
+<app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="reintentar()"></app-aviso-de-apunte>

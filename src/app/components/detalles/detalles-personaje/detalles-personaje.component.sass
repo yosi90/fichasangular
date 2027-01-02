@@ -284,6 +284,27 @@
 .personaje-experiencia__boton
     min-height: 44px
 
+// Lo que ocupa la franja de cómo está mientras llega.
+.personaje-como-esta
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: 14px 24px
+    padding: 14px 24px
+    background: $ficha-tarjeta
+    border-radius: $ficha-radio
+    box-shadow: $ficha-sombra
+
+    i
+        width: 220px
+        height: 62px
+        border-radius: 4px
+        background: con-alfa(var(--rol-tinta), .1)
+
+        + i
+            width: 190px
+            height: 40px
+
 // Los dominios de su raza que faltan (tanda 8p, A1 del lienzo «dominios raciales y coste en po»): una franja bajo la
 // experiencia, con su forma, el icono en ámbar, qué falta y qué dan, y el botón perfilado y neutro.
 .personaje-pendiente

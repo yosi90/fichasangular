@@ -56,11 +56,13 @@ import {
     ConjuroVueltaALaVida,
     VolverALaVidaDto,
 } from 'src/app/interfaces/sesiones';
+import { ComoEsta, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
 import { PersonajeCompraPiezaDto } from 'src/app/interfaces/personajes-api';
 import { environment } from 'src/environments/environment';
 import { AppToastService } from './app-toast.service';
 import { avisarReglasIgnoradas, leerReglasIgnoradas } from './utils/reglas-ignoradas';
 import { idNombreFicha, textosNoVacios, toArray, toBoolean, toInt, toIntOrNull, toNullableText, toNumberOrNull, toText } from './utils/normalizacion';
+import { leerComoEsta, leerConsultaDeDescanso, leerEstados, leerNoGastados, leerRecupera } from './utils/como-esta';
 import { pedirALaApi } from './utils/peticion-api';
 import { leerNivelDeDragon } from './utils/razas-por-edades';
 import { leerAvanceDgDisponible } from './utils/avance-dg';
@@ -341,6 +343,9 @@ export function leerRespuestaSesion(valor: any): RespuestaSesion {
         deshecho: deshecho && typeof deshecho === 'object'
             ? { id: toInt(deshecho.id), tipo: toText(deshecho.tipo) as TipoEventoSesion, texto: toText(deshecho.texto).trim() }
             : null,
+        comoEsta: leerComoEsta(valor?.comoEsta),
+        noGastados: leerNoGastados(valor?.noGastados),
+        recupera: leerRecupera(valor?.recupera),
     };
 }
 
@@ -703,6 +708,28 @@ export class SesionesService {
     async reabrir(idPersonaje: number, sesion: Pick<SesionPersonaje, 'numero' | 'version'>): Promise<RespuestaSesion> {
         return leerRespuestaSesion(await this.pedir('POST', `${this.ruta(idPersonaje, sesion.numero)}/reabrir`,
             { version: sesion.version }, 'No se ha podido reabrir la sesión.'));
+    }
+
+    // Cómo está entre escenas
+
+    /** Cómo está ahora, de su ficha; `null`, a quien no apunta en ella. */
+    async comoEsta(idPersonaje: number): Promise<ComoEsta | null> {
+        const ficha = await this.pedir<any>('GET', `${environment.apiUrl}personajes/${toInt(idPersonaje)}`, undefined, 'No se ha podido leer cómo está.');
+        return leerComoEsta(ficha?.comoEsta);
+    }
+
+    /** El catálogo de estados. */
+    async estados(): Promise<EstadoDelCatalogo[]> {
+        return leerEstados(await this.pedir<any>('GET', `${environment.apiUrl}estados`, undefined, 'No se han podido cargar los estados.'));
+    }
+
+    /** Qué recuperaría con ese descanso, sin apuntarlo (API 1.134.0). */
+    async consultarDescanso(idPersonaje: number, descanso: DescansoDto): Promise<ConsultaDeDescanso> {
+        const consulta = leerConsultaDeDescanso(await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/descanso/consulta`, descanso,
+            'No se ha podido calcular qué recupera.'));
+        if (!consulta)
+            throw new Error('No se ha podido calcular qué recupera.');
+        return consulta;
     }
 
     /** Las escrituras que comprueban la política de la campaña: si un PNJ se ha saltado alguna regla, el aviso. */

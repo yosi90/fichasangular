@@ -1,0 +1,22 @@
+@use './como-esta' as como
+
+:host
+    display: block
+    min-width: 0
+
+@include como.comun
+
+.como-puntos--pequenos
+    gap: 4px
+
+    .como-puntos__cifra b
+        font-size: 18px
+
+    .como-puntos__cifra span
+        font-size: 14px
+
+    .como-puntos__cifra .comercio-etiqueta
+        font-size: 12px
+
+    .como-barra
+        height: 6px

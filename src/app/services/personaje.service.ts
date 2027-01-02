@@ -1,6 +1,7 @@
 import { CambioDePieza } from 'src/app/interfaces/movimiento-ficha';
 import { normalizarMovimiento } from 'src/app/services/utils/movimiento-ficha';
 import { normalizarEquipoPuesto, normalizarInherentes } from 'src/app/services/utils/equipo-puesto';
+import { leerComoEsta } from './utils/como-esta';
 import { leerCuerpo, razaDelCuerpo } from './utils/cuerpo';
 import { normalizarResistenciasEnergiaTotales } from './utils/resistencias-energia';
 import { normalizarVulnerabilidadesEnergiaTotales } from './utils/vulnerabilidades-energia';
@@ -1332,6 +1333,7 @@ export class PersonajeService {
             ExperienciaSesiones: experienciaSesiones,
             // `situacion` y no `muerto`: también muere por sus puntos de golpe, su Constitución o sus niveles negativos.
             Muerto: element?.comoEsta?.situacion === 'muerto',
+            ComoEsta: leerComoEsta(element?.comoEsta),
             // La penalización de PX por multiclase, con la misma regla que la creación (MJ cap. 3): no se guarda. No cuentan
             // las de prestigio ni las que no penalizan la multiclase (las clases de monstruo), como en la creación.
             Penalizacion_experiencia: conLaPenalizacionDeLaLinea(penalizacionExperiencia(

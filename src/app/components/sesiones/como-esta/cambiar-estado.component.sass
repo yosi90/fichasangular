@@ -1,0 +1,41 @@
+@use '../../../../assets/css/variables' as *
+@use '../../detalles/ficha/ficha-tonos' as *
+@use './como-esta' as como
+
+:host
+    display: flex
+    flex-direction: column
+    gap: 10px
+    min-width: 0
+    container-type: inline-size
+
+@include como.comun
+
+.cambiar
+    display: flex
+    flex-wrap: wrap
+    align-items: flex-end
+    gap: 12px 16px
+
+.cambiar__nombre
+    align-self: center
+    font-size: 16px
+    font-weight: 500
+    color: $ficha-blanco
+
+.cambiar__botones
+    display: flex
+    flex-wrap: wrap
+    gap: 8px
+    margin-left: auto
+
+@container (max-width: 560px)
+    .cambiar__nombre
+        width: 100%
+
+    .cambiar__botones
+        width: 100%
+
+        .como-boton
+            flex: 1
+            min-height: 44px
