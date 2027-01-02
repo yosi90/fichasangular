@@ -14,11 +14,8 @@
         </div>
     }
     <ng-container ngProjectAs="[pie]">
-        <button type="button" class="como-boton" [disabled]="varios.enviando" (click)="cerrado.emit()">{{varios.aMedias ? 'Cerrar' : 'Cancelar'}}</button>
-        @if (varios.aMedias) {
-            <button type="button" class="como-boton como-boton--principal" (click)="reintentar()">Reintentar con {{varios.faltan.length === 1 ? varios.faltan[0].quien.nombre : 'los que faltan'}}</button>
-        } @else {
+        <app-pie-a-varios [varios]="varios" (cerrar)="cerrado.emit()" (reintentar)="reintentar()">
             <button type="button" class="como-boton como-boton--principal" [disabled]="quienes.length < 1 || varios.enviando" (click)="descansar()">{{varios.enviando ? 'Apuntando…' : 'Descansar (' + quienes.length + ')'}}</button>
-        }
+        </app-pie-a-varios>
     </ng-container>
 </app-ventana-apuntar>

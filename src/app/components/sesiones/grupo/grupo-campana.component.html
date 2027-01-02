@@ -26,7 +26,7 @@
         @if (t.titulo === 'PNJ') { <h3 class="comercio-titulo">PNJ</h3> }
         <div class="comercio-tabla__marco">
             <table class="comercio-tabla grupo" [attr.aria-label]="t.titulo">
-                <thead><tr><th scope="col">Personaje</th><th scope="col">Puntos de golpe</th><th scope="col">Estados</th><th scope="col">Gastado</th><th scope="col"><span class="grupo__oculto">Acciones</span></th></tr></thead>
+                <thead><tr><th scope="col">Personaje</th><th scope="col">Puntos de golpe</th><th scope="col">Estados</th><th scope="col">Gastado</th><th scope="col"><span class="solo-lectores">Acciones</span></th></tr></thead>
                 <tbody>
                     @for (p of t.quienes; track p.id) {
                         <tr [class.grupo__mal]="desangrandose(p.cuaderno.como)">

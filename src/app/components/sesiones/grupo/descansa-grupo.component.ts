@@ -1,15 +1,14 @@
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ConsultaDeDescanso, DescansoDto } from 'src/app/interfaces/como-esta';
-import { estaMuerto, resumenDelDescanso, seDesangra } from 'src/app/services/utils/como-esta';
+import { deUnoAOtro, lanzaConjuros, resumenDelDescanso, seDesangra } from 'src/app/services/utils/como-esta';
 import { textoTotal } from 'src/app/services/utils/dados';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import { CuantoDescansaComponent, UNA_NOCHE } from '../como-esta/cuanto-descansa.component';
 import { VentanaApuntarComponent } from '../como-esta/ventana-apuntar.component';
-import { AVarios, DelGrupo } from './a-varios';
+import { AVarios, DelGrupo, sesionQueSeAbre, VentanaAVarios } from './a-varios';
 import { ComoHaQuedadoComponent } from './como-ha-quedado.component';
-
-/** Lo que se espera a que deje de cambiar el descanso antes de preguntar qué recuperan. */
-const ESPERA = 250;
+import { PieAVariosComponent } from './pie-a-varios.component';
 
 /** Lo que trae el descanso a uno: lo que recupera o por qué no puede. */
 interface LoDeUno {
@@ -22,19 +21,15 @@ interface LoDeUno {
     selector: 'app-descansa-grupo',
     templateUrl: './descansa-grupo.component.html',
     styleUrls: ['./descansa-grupo.component.sass'],
-    imports: [ComoHaQuedadoComponent, CuantoDescansaComponent, VentanaApuntarComponent],
+    imports: [ComoHaQuedadoComponent, CuantoDescansaComponent, PieAVariosComponent, VentanaApuntarComponent],
 })
-export class DescansaGrupoComponent implements OnInit, OnDestroy {
-    @Input({ required: true }) grupo: readonly DelGrupo[] = [];
-    @Output() readonly cerrado = new EventEmitter<void>();
-
+export class DescansaGrupoComponent extends VentanaAVarios implements OnInit, OnDestroy {
     cuanto: DescansoDto = UNA_NOCHE;
-    readonly elegidos = new Set<number>();
     calculando = false;
     readonly varios = new AVarios((quien) => quien.cuaderno.descansar(this.cuanto));
     private readonly deCadaUno = new Map<number, LoDeUno>();
     private tanda = 0;
-    private reloj: ReturnType<typeof setTimeout> | undefined;
+    private readonly alDejarDeCambiar = new AlDejarDeEscribir();
 
     ngOnInit(): void {
         for (const p of this.vivos) {
@@ -47,16 +42,12 @@ export class DescansaGrupoComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        clearTimeout(this.reloj);
+        this.alDejarDeCambiar.cancelar();
         this.tanda++;
     }
 
-    get vivos(): DelGrupo[] {
-        return this.grupo.filter((p) => !estaMuerto(p.cuaderno.como));
-    }
-
     get lanzan(): boolean {
-        return this.vivos.some((p) => p.cuaderno.como.conjurosGastados.length > 0);
+        return this.vivos.some((p) => lanzaConjuros(p.cuaderno.como));
     }
 
     get quienes(): DelGrupo[] {
@@ -70,24 +61,18 @@ export class DescansaGrupoComponent implements OnInit, OnDestroy {
     /** «Recupera 7 conjuros · Se abre su sesión 4». */
     queTrae(p: DelGrupo): string {
         const consulta = this.deCadaUno.get(p.id)?.consulta;
-        return [consulta ? resumenDelDescanso(p.cuaderno.como, consulta) : '', p.cuaderno.haySesion ? '' : `Se abre su sesión ${p.cuaderno.siguiente ?? ''}`.trim()].filter(Boolean).join(' · ');
+        return [consulta ? resumenDelDescanso(p.cuaderno.como, consulta) : '', sesionQueSeAbre(p)].filter(Boolean).join(' · ');
     }
 
     puntos(p: DelGrupo): string {
         const ahora = p.cuaderno.como.pg;
         const luego = this.noPuede(p) ? ahora : this.deCadaUno.get(p.id)?.consulta?.comoEsta.pg ?? ahora;
-        return luego === ahora ? textoTotal(ahora) : `${textoTotal(ahora)} → ${textoTotal(luego)}`;
-    }
-
-    marcar(id: number): void {
-        if (!this.elegidos.delete(id))
-            this.elegidos.add(id);
+        return luego === ahora ? textoTotal(ahora) : deUnoAOtro(ahora, luego);
     }
 
     cambiado(cuanto: DescansoDto): void {
         this.cuanto = cuanto;
-        clearTimeout(this.reloj);
-        this.reloj = setTimeout(() => void this.calcular(), ESPERA);
+        this.alDejarDeCambiar.esperar(() => void this.calcular());
     }
 
     private async calcular(): Promise<void> {
@@ -104,12 +89,6 @@ export class DescansaGrupoComponent implements OnInit, OnDestroy {
     }
 
     async descansar(): Promise<void> {
-        if (await this.varios.enviar(this.quienes))
-            this.cerrado.emit();
-    }
-
-    async reintentar(): Promise<void> {
-        if (await this.varios.reintentar())
-            this.cerrado.emit();
+        await this.enviar(this.quienes);
     }
 }

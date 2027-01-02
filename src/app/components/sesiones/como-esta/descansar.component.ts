@@ -1,17 +1,15 @@
 import { Component, Input, OnDestroy, OnInit } from '@angular/core';
 import { ComoEsta, DescansoDto } from 'src/app/interfaces/como-esta';
 import { Personaje } from 'src/app/interfaces/personaje';
-import { clasesQueLanzan, leDevuelveElDescanso, LineaDeDescanso } from 'src/app/services/utils/como-esta';
+import { lanzaConjuros, leDevuelveElDescanso, LineaDeDescanso, sabeLosPreparados } from 'src/app/services/utils/como-esta';
 import { clasesQuePreparan } from 'src/app/services/utils/conjuros-que-prepara';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
+import { AlDejarDeEscribir } from 'src/app/services/utils/teclado';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { CuantoDescansaComponent, UNA_NOCHE } from './cuanto-descansa.component';
 import { FormularioDeApunte } from './formulario-de-apunte';
 import { PrepararConjurosComponent } from './preparar-conjuros.component';
 import { VentanaApuntarComponent } from './ventana-apuntar.component';
-
-/** Lo que se espera a que deje de cambiar el descanso antes de preguntar qué recupera. */
-const ESPERA = 250;
 
 /** Descansar unas noches o unas horas: antes de apuntarlo, lo que recupera, lo que se le acaba y lo que no se cura. Lo dice la API. */
 @Component({
@@ -36,7 +34,7 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     /** La API no lo deja descansar. */
     noPuede = false;
     private consulta = 0;
-    private reloj: ReturnType<typeof setTimeout> | undefined;
+    private readonly alDejarDeCambiar = new AlDejarDeEscribir();
 
     ngOnInit(): void {
         this.cuaderno.limpiar();
@@ -44,7 +42,7 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     }
 
     ngOnDestroy(): void {
-        clearTimeout(this.reloj);
+        this.alDejarDeCambiar.cancelar();
         this.consulta++;
     }
 
@@ -53,12 +51,12 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     }
 
     get sabeLosPreparados(): boolean {
-        return !!this.cuaderno.como.conjuros && Object.keys(this.cuaderno.como.conjuros).length > 0;
+        return sabeLosPreparados(this.cuaderno.como);
     }
 
     /** Si lanza conjuros: con unas horas, puede recuperarlos o no. */
     get lanza(): boolean {
-        return clasesQueLanzan(this.cuaderno.como).length > 0 || this.cuaderno.como.conjurosGastados.length > 0;
+        return lanzaConjuros(this.cuaderno.como);
     }
 
     get descanso(): DescansoDto {
@@ -78,10 +76,9 @@ export class DescansarComponent extends FormularioDeApunte implements OnInit, On
     /** Ha cambiado el descanso: lo que trae se vuelve a pedir. */
     cambiado(cuanto: DescansoDto): void {
         this.cuanto = cuanto;
-        clearTimeout(this.reloj);
         if (this.cuaderno.admiteCambios)
             this.calculando = true;
-        this.reloj = setTimeout(() => void this.calcular(), ESPERA);
+        this.alDejarDeCambiar.esperar(() => void this.calcular());
     }
 
     async calcular(): Promise<void> {

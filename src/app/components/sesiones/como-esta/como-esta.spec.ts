@@ -8,6 +8,7 @@ import { RazaService } from 'src/app/services/raza.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { leerComoEsta } from 'src/app/services/utils/como-esta';
+import { ESPERA_AL_ESCRIBIR_MS } from 'src/app/services/utils/teclado';
 import { crearComoEstaApi, MAGA_API, PALADIN_API, SesionesDeMentira } from 'src/testing/como-esta';
 import { FranjaComoEstaComponent } from './franja-como-esta.component';
 import { GastarConjurosComponent } from './gastar-conjuros.component';
@@ -66,7 +67,7 @@ describe('cómo está, en la ficha', () => {
             crear(FranjaComoEstaComponent, crearComoEstaApi({ pg: 12, noLetal: 3 }));
             expect(elemento().textContent).toContain('No letal 3');
             await pulsar('Daño');
-            await escribir('.apuntar__cifra input', '8');
+            await escribir('.como-cifra input', '8');
             expect(textos('.apuntar__queda')[0]).toContain('12 → 4');
             await pulsar('Apuntar');
             expect(elemento().querySelector('app-apuntar-puntos')).toBeNull();
@@ -79,7 +80,7 @@ describe('cómo está, en la ficha', () => {
             crear(FranjaComoEstaComponent, crearComoEstaApi({ pg: 12 }));
             await cuaderno.apuntar(() => ({ otros: [] }));
             await pulsar('Daño');
-            await escribir('.apuntar__cifra input', '8');
+            await escribir('.como-cifra input', '8');
             sesiones.otro({ pg: 15 });
             await pulsar('Apuntar');
             expect(elemento().querySelector('[role="alert"]')!.textContent).toContain('ahora tiene 15');
@@ -145,7 +146,7 @@ describe('cómo está, en la ficha', () => {
     });
 
     describe('descansar', () => {
-        const lineas = () => textos('.descansar__linea');
+        const lineas = () => textos('app-descansar .como-linea');
 
         it('dice antes lo que recupera, lo que se acaba y lo que no se cura, y lo apunta', async () => {
             crear(FranjaComoEstaComponent, MAGA_API, { pj: PJ });
@@ -169,7 +170,7 @@ describe('cómo está, en la ficha', () => {
             await pulsar('Descansar');
             sesiones.noDescansa = new ProfileApiError('Se está desangrando.', 'no_puede_descansar', 409);
             await pulsar('Horas');
-            await new Promise((r) => setTimeout(r, 300));
+            await new Promise((r) => setTimeout(r, ESPERA_AL_ESCRIBIR_MS + 50));
             await asentar();
             expect(sesiones.consultas.at(-1)).toEqual({ horas: 8 });
             expect(elemento().querySelector('app-descansar [role=alert]')?.textContent).toContain('Se está desangrando.');

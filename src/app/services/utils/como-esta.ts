@@ -259,9 +259,11 @@ export interface LineaDeDescanso {
 
 const nombreDelEstado = (como: ComoEsta, clave: string): string => como.estados.find((e) => e.estado === clave)?.nombre ?? clave;
 
+/** «33 → 46», con su menos tipográfico. */
+export const deUnoAOtro = (a: number, b: number): string => `${textoTotal(a)} → ${textoTotal(b)}`;
+
 /** Lo que trae un descanso, antes de apuntarlo: lo que recupera, lo que se le acaba o le sigue durando y lo que no se cura así. */
 export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): { recupera: LineaDeDescanso[]; pasa: LineaDeDescanso[]; noSeCura: LineaDeDescanso[]; } {
-    const deUnoAOtro = (a: number, b: number) => `${textoTotal(a)} → ${textoTotal(b)}`;
     const conjuros = conjurosQueHaGastado(recupera.conjuros);
     const dura = [...luego.encima.map((e) => ({ que: e.conjuro, s: e.quedanSegundos })), ...luego.estados.map((e) => ({ que: e.nombre, s: e.quedanSegundos })),
         ...luego.otros.map((e) => ({ que: e.nombre, s: e.quedanSegundos })), ...luego.pendiente.map((e) => ({ que: e.nombre, s: e.quedanSegundos }))];
@@ -313,14 +315,18 @@ function preparadosDe(valor: unknown): ConjurosPreparados {
     };
 }
 
+/** Si se sabe qué conjuros lleva preparados. */
+export const sabeLosPreparados = (como: ComoEsta): boolean => Object.keys(como.conjuros ?? {}).length > 0;
+
 /** Lo que lleva preparado de una clase; `null`, si no se sabe. Sin clase de por medio, es de la única que prepara. */
 export function preparadosDeLaClase(como: ComoEsta, clase: string): ConjurosPreparados | null {
-    if (!como.conjuros || Object.keys(como.conjuros).length < 1)
+    if (!sabeLosPreparados(como))
         return null;
-    if (esPorNivel(como.conjuros))
-        return (como.conjurosAlDia ?? []).find((c) => c.prepara)?.clase === clase || !como.conjurosAlDia ? preparadosDe(como.conjuros) : null;
-    const suya = Object.keys(como.conjuros).find((nombre) => normalizarTexto(nombre) === normalizarTexto(clase));
-    return suya ? preparadosDe(como.conjuros[suya]) : null;
+    const conjuros = como.conjuros!;
+    if (esPorNivel(conjuros))
+        return (como.conjurosAlDia ?? []).find((c) => c.prepara)?.clase === clase || !como.conjurosAlDia ? preparadosDe(conjuros) : null;
+    const suya = Object.keys(conjuros).find((nombre) => normalizarTexto(nombre) === normalizarTexto(clase));
+    return suya ? preparadosDe(conjuros[suya]) : null;
 }
 
 /** `conjuros` con lo que prepara de una clase cambiado: por clase, si prepara con más de una. */
@@ -397,6 +403,9 @@ export function conConjuroGastado(como: ComoEsta, clase: ConjurosDelDia, nivel: 
 
 /** Sus clases con sitio para algún conjuro cada día. */
 export const clasesQueLanzan = (como: ComoEsta): ConjurosDelDia[] => (como.conjurosAlDia ?? []).filter((c) => c.niveles.some((n) => n.alDia > 0 || n.dominio));
+
+/** Si lanza conjuros; en la lectura del grupo, que no dice sus clases, se sabe por los que ha gastado. */
+export const lanzaConjuros = (como: ComoEsta): boolean => clasesQueLanzan(como).length > 0 || como.conjurosGastados.length > 0;
 
 /** Lo que gasta de algo suyo: una aptitud, un rasgo, una dote o una pieza. */
 export const usosDeLoSuyo = (como: ComoEsta): UsoDelDia[] => (como.usos ?? []).filter((u) => u.de);

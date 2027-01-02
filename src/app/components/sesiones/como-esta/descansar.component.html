@@ -9,7 +9,7 @@
                 @for (g of grupos; track g.titulo) {
                     <section>
                         <h3 class="comercio-titulo">{{g.titulo}}</h3>
-                        @for (l of g.lineas; track $index) { <div class="descansar__linea"><span>{{l.que}}</span><b>{{l.cuanto}}</b></div> }
+                        @for (l of g.lineas; track $index) { <div class="como-linea"><span>{{l.que}}</span><b>{{l.cuanto}}</b></div> }
                     </section>
                 } @empty { <p class="comercio-nota">No tiene nada que recuperar.</p> }
             </div>

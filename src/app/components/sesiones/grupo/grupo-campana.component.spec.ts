@@ -91,7 +91,7 @@ describe('GrupoCampanaComponent', () => {
         await pulsar('Brann');
         await pulsar('Sira');
         await escribir('14');
-        expect(textos('.varios__linea')).toEqual(['Brann 115 → 101', 'Sira 12 → −2']);
+        expect(textos('app-apuntar-a-varios .como-linea')).toEqual(['Brann 115 → 101', 'Sira 12 → −2']);
         grupo.de.get(2)!.fallos = [new Error('sin red')];
         await pulsar('Apuntar (2)');
         expect(textos('app-como-ha-quedado [role=alert]')).toEqual(['Falta Sira: no se ha podido guardar.']);

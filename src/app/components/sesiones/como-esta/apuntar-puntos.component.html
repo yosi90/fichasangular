@@ -4,7 +4,7 @@
             <button type="button" [attr.aria-pressed]="que === c.clave" (click)="elegir(c.clave)">{{c.nombre}}</button>
         }
     </div>
-    <label class="comercio-campo apuntar__cifra">
+    <label class="comercio-campo como-cifra">
         <span>{{nombre}}</span>
         <input #cantidad type="text" inputmode="numeric" autocomplete="off" maxlength="5" name="cantidad" [(ngModel)]="valor">
     </label>

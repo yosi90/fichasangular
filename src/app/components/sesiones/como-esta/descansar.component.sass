@@ -2,6 +2,7 @@
 @use './como-esta' as como
 
 @include como.comun
+@include como.linea
 
 .descansar, .descansar__trae
     display: flex
@@ -18,21 +19,3 @@
     justify-content: space-between
     gap: 10px 16px
     color: $ficha-texto
-
-.descansar__linea
-    display: flex
-    align-items: baseline
-    justify-content: space-between
-    gap: 16px
-    padding: 7px 0
-    border-bottom: 1px solid $ficha-separador
-    color: $ficha-texto
-
-    &:last-child
-        border-bottom: 0
-
-    b
-        font-weight: 500
-        color: $ficha-blanco
-        text-align: right
-        font-variant-numeric: tabular-nums

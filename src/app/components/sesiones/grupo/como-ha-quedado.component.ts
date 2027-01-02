@@ -9,7 +9,7 @@ import { AVarios, Envio } from './a-varios';
         <div class="bloque-error comercio-error" role="alert"><span>{{aviso}}</span></div>
         <div>
             @for (e of varios.envios; track e.quien.id) {
-                <div class="quedado__linea"><span>{{e.quien.nombre}}
+                <div class="como-linea"><span>{{e.quien.nombre}}
                     @if (e.estado === 'sin_guardar' && porQue(e)) { <small>{{porQue(e)}}</small> }</span>
                     <b>{{e.estado === 'hecho' ? 'Hecho' : 'Sin guardar'}}</b></div>
             }

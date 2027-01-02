@@ -1,4 +1,6 @@
+import { Directive, EventEmitter, Input, Output } from '@angular/core';
 import { CuadernoComoEsta, ResultadoDeApunte } from 'src/app/services/cuaderno-como-esta';
+import { estaMuerto } from 'src/app/services/utils/como-esta';
 
 /** Un personaje de la campaña, con lo que se apunta de él. */
 export interface DelGrupo {
@@ -54,5 +56,37 @@ export class AVarios {
         }
         this.enviando = false;
         return this.faltan.length < 1;
+    }
+}
+
+/** «Se abre su sesión 4»; vacío, si tiene una abierta. */
+export const sesionQueSeAbre = ({ cuaderno }: DelGrupo): string => cuaderno.haySesion ? '' : `Se abre su sesión ${cuaderno.siguiente ?? ''}`.trim();
+
+/** Lo común de una ventana que apunta lo mismo a varios: a quiénes, y se cierra cuando todos han quedado apuntados. */
+@Directive()
+export abstract class VentanaAVarios {
+    @Input({ required: true }) grupo: readonly DelGrupo[] = [];
+    @Output() readonly cerrado = new EventEmitter<void>();
+
+    readonly elegidos = new Set<number>();
+    abstract readonly varios: AVarios;
+
+    get vivos(): DelGrupo[] {
+        return this.grupo.filter((p) => !estaMuerto(p.cuaderno.como));
+    }
+
+    marcar(id: number): void {
+        if (!this.elegidos.delete(id))
+            this.elegidos.add(id);
+    }
+
+    async reintentar(): Promise<void> {
+        if (await this.varios.reintentar())
+            this.cerrado.emit();
+    }
+
+    protected async enviar(a: readonly DelGrupo[]): Promise<void> {
+        if (await this.varios.enviar(a))
+            this.cerrado.emit();
     }
 }
