@@ -1,7 +1,7 @@
 @if (hecho) {
     <app-cuerpo-cambiado [cambio]="hecho" (entendido)="alTerminar()"></app-cuerpo-cambiado>
 } @else {
-    <form class="historial__formulario vuelta" (ngSubmit)="guardar()" aria-label="Volver a la vida">
+    <form class="historial__formulario vuelta" [class.vuelta--suelta]="!!enSuSesion" (ngSubmit)="guardar()" aria-label="Volver a la vida">
         @if (cargando) {
             <p class="historial__nota">Cargando los conjuros…</p>
         } @else {
@@ -52,6 +52,21 @@
             }
             @if (conjuro) {
                 <p class="historial__nota vuelta__nota">{{conjuro.pierdeNivel ? 'Pierde el último nivel que ganó; con un solo dado de golpe, 2 puntos de Constitución.' : 'No pierde ningún nivel.'}}</p>
+            }
+            @if (eligePg) {
+                <fieldset class="vuelta__pg" [disabled]="guardando">
+                    <legend>Puntos de golpe</legend>
+                    <label class="vuelta__casilla"><input type="radio" name="pgDe" [checked]="!otrosPg" (change)="otrosPg = false">
+                        <span>Los del conjuro <small>{{losDelConjuro}}</small></span></label>
+                    <div class="vuelta__otros">
+                        <label class="vuelta__casilla"><input type="radio" name="pgDe" [checked]="otrosPg" (change)="otrosPg = true"> Otros</label>
+                        @if (otrosPg) { <input class="vuelta__cifra" type="text" inputmode="numeric" autocomplete="off" maxlength="6" name="pg" aria-label="Puntos de golpe con los que vuelve" [(ngModel)]="pg"> }
+                    </div>
+                </fieldset>
+                <label class="historial__campo vuelta__como">
+                    <span>Cómo (opcional)</span>
+                    <input type="text" autocomplete="off" name="como" [attr.maxlength]="maximoConcepto" [(ngModel)]="como" [disabled]="guardando">
+                </label>
             }
         }
         @if (error) {

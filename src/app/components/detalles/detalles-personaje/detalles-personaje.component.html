@@ -369,7 +369,7 @@
 </ng-template>
 
 <ng-template #magiaTpl>
-    <ng-container *ngIf="conFranja && piezasComoEsta as piezas"><div data-gastado="magia" *ngIf="gastaMagia"><ng-container *ngComponentOutlet="piezas.conjuros; inputs: entradasDeGastar"></ng-container></div></ng-container>
+    <ng-container *ngIf="conFranja && piezasComoEsta as piezas"><div data-gastado="magia" *ngIf="gastaMagia"><ng-container *ngComponentOutlet="piezas.conjuros; inputs: entradasDeLaMagia"></ng-container></div></ng-container>
     <!-- Lanzamiento racial (dragones jugables, lienzo, tablero 3): el nivel de su raza o su edad más sus niveles de la clase -->
     <app-ficha-lateral titulo="Lanzamiento racial" *ngIf="m.lanzamientoRacial as lanzamiento">
         <p class="ficha-texto">{{lanzamiento.texto}}</p>

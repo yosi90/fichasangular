@@ -1,0 +1,48 @@
+<app-ventana-apuntar titulo="Descansar" [ocupada]="cuaderno.guardando" (cerrada)="cerrar()">
+    <div class="descansar">
+        <div class="descansar__fila">
+            <div class="comercio-conmutador" role="group" aria-label="Cuánto">
+                <button type="button" [attr.aria-pressed]="en === 'noches'" (click)="elegir('noches')">Noches</button>
+                <button type="button" [attr.aria-pressed]="en === 'horas'" (click)="elegir('horas')">Horas</button>
+            </div>
+            <app-contador [de]="en" [minimo]="1" [maximo]="maximo[en]" [(valor)]="cuantas" (valorChange)="cambiado()"></app-contador>
+        </div>
+        <div class="descansar__casillas">
+            @if (en === 'noches') {
+                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="diaEntero" (change)="diaEntero = $any($event.target).checked; cambiado()">Guarda cama también de día</label>
+                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="cuidados" (change)="cuidados = $any($event.target).checked; cambiado()">Lo cuidan con Sanar</label>
+            } @else if (lanza) {
+                <label class="comercio-interruptor"><input type="checkbox" role="switch" [checked]="recuperaConjuros" (change)="recuperaConjuros = $any($event.target).checked; cambiado()">Recupera sus conjuros</label>
+            }
+        </div>
+        @if (fallo) {
+            <div class="bloque-error como-error" role="alert"><span>{{fallo}}</span>
+                @if (!noPuede) { <button type="button" class="como-boton" (click)="calcular()">Reintentar</button> }</div>
+        } @else if (trae) {
+            <div class="descansar__trae" aria-live="polite" [attr.aria-busy]="calculando">
+                @for (g of grupos; track g.titulo) {
+                    <section>
+                        <h3 class="comercio-titulo">{{g.titulo}}</h3>
+                        @for (l of g.lineas; track $index) { <div class="descansar__linea"><span>{{l.que}}</span><b>{{l.cuanto}}</b></div> }
+                    </section>
+                } @empty { <p class="como-nota">No tiene nada que recuperar.</p> }
+            </div>
+        } @else if (calculando) {
+            <div class="comercio-esqueleto" aria-busy="true" aria-label="Calculando qué recupera"><i></i><i></i></div>
+        }
+        @if (prepara) {
+            <div class="descansar__fila">
+                <span>{{conjuros ? 'Prepara otros conjuros' : sabeLosPreparados ? 'Prepara los mismos conjuros' : 'No se sabe qué lleva preparado'}}</span>
+                <button type="button" class="comercio-enlace" (click)="preparando = true">{{conjuros || sabeLosPreparados ? 'Cambiarlos' : 'Elegirlos'}}</button>
+            </div>
+        }
+        <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="reintentar()"></app-aviso-de-apunte>
+    </div>
+    <ng-container ngProjectAs="[pie]">
+        <button type="button" class="como-boton" [disabled]="cuaderno.guardando" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="como-boton como-boton--principal" [disabled]="noPuede || cuaderno.guardando" (click)="descansar()">{{cuaderno.guardando ? 'Apuntando…' : 'Descansar'}}</button>
+    </ng-container>
+</app-ventana-apuntar>
+@if (preparando && pj) {
+    <app-preparar-conjuros [como]="conjuros ? conEsosConjuros : cuaderno.como" [pj]="pj" (elegidos)="preparados($event)" (cerrado)="preparando = false"></app-preparar-conjuros>
+}

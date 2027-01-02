@@ -1,0 +1,49 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+@use '../../comercio/comercio' as comercio
+@use './como-esta' as como
+
+@include como.comun
+@include comercio.interruptor
+
+.descansar, .descansar__trae
+    display: flex
+    flex-direction: column
+    gap: 14px
+
+.descansar__trae[aria-busy="true"]
+    opacity: .6
+
+.descansar__fila
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    justify-content: space-between
+    gap: 10px 16px
+    color: $ficha-texto
+
+.descansar__casillas
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 10px
+
+    &:empty
+        display: none
+
+.descansar__linea
+    display: flex
+    align-items: baseline
+    justify-content: space-between
+    gap: 16px
+    padding: 7px 0
+    border-bottom: 1px solid $ficha-separador
+    color: $ficha-texto
+
+    &:last-child
+        border-bottom: 0
+
+    b
+        font-weight: 500
+        color: $ficha-blanco
+        text-align: right
+        font-variant-numeric: tabular-nums

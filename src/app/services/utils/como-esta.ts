@@ -252,6 +252,44 @@ export function enCuantosQueda(como: ComoEsta, cambio: CambioDePuntos): number |
     return null;
 }
 
+// El descanso
+
+/** Una línea de lo que trae un descanso: «Puntos de golpe», «33 → 46». */
+export interface LineaDeDescanso {
+    que: string;
+    cuanto: string;
+}
+
+/** Lo que trae un descanso, antes de apuntarlo: lo que recupera, lo que se le acaba o le sigue durando y lo que no se cura así. */
+export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): { recupera: LineaDeDescanso[]; pasa: LineaDeDescanso[]; noSeCura: LineaDeDescanso[]; } {
+    const deUnoAOtro = (a: number, b: number) => `${cifra(a)} → ${cifra(b)}`;
+    const conjuros = conjurosQueHaGastado(recupera.conjuros);
+    const nombreDelEstado = (clave: string) => luego.estados.find((e) => e.estado === clave)?.nombre ?? clave;
+    const dura = [...luego.encima.map((e) => ({ que: e.conjuro, s: e.quedanSegundos })), ...luego.estados.map((e) => ({ que: e.nombre, s: e.quedanSegundos })),
+        ...luego.otros.map((e) => ({ que: e.nombre, s: e.quedanSegundos })), ...luego.pendiente.map((e) => ({ que: e.nombre, s: e.quedanSegundos }))];
+    return {
+        recupera: [
+            ...(luego.pg !== antes.pg ? [{ que: 'Puntos de golpe', cuanto: deUnoAOtro(antes.pg, luego.pg) }] : []),
+            ...(luego.noLetal !== antes.noLetal ? [{ que: 'Daño no letal', cuanto: deUnoAOtro(antes.noLetal, luego.noLetal) }] : []),
+            ...(conjuros > 0 ? [{ que: 'Conjuros', cuanto: `${conjuros}` }] : []),
+            ...recupera.usos.map((u) => ({ que: u.nombre, cuanto: `${u.gastados}` })),
+            ...Object.keys(recupera.caracteristicas).map((c) => ({
+                que: `${nombreDeCaracteristica(c)} dañada`, cuanto: deUnoAOtro(antes.caracteristicasDanadas[c] ?? 0, luego.caracteristicasDanadas[c] ?? 0),
+            })),
+            ...recupera.estados.map((e) => ({ que: e.nombre, cuanto: e.queda ? `Queda ${nombreDelEstado(e.queda).toLowerCase()}` : 'Se le pasa' })),
+        ],
+        pasa: [
+            ...recupera.seAcaba.map((que) => ({ que, cuanto: 'Se acaba' })),
+            ...recupera.leToca.map((que) => ({ que, cuanto: 'Le toca salvación' })),
+            ...dura.filter((d) => d.s !== null && d.s > 0 && !recupera.leToca.includes(d.que)).map((d) => ({ que: d.que, cuanto: `Le queda ${textoDeTiempo(d.s!)}` })),
+        ],
+        noSeCura: [
+            ...(luego.nivelesNegativos > 0 ? [{ que: luego.nivelesNegativos === 1 ? 'Nivel negativo' : 'Niveles negativos', cuanto: `${luego.nivelesNegativos}` }] : []),
+            ...Object.entries(luego.caracteristicasConsumidas).map(([c, n]) => ({ que: `${nombreDeCaracteristica(c)} consumida`, cuanto: `${n}` })),
+        ],
+    };
+}
+
 // Los conjuros
 
 const esPorNivel = (valor: Record<string, unknown>): boolean => Object.keys(valor).every((clave) => /^\d+$/.test(clave) || clave === 'dominio');

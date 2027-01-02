@@ -1,13 +1,13 @@
 import { Component, Input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ConjurosDelDia, NivelDelDia, UsoDelDia } from 'src/app/interfaces/como-esta';
+import { Personaje } from 'src/app/interfaces/personaje';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { conConjuroGastado, ConjuroPreparado, conjurosDelNivel, conUsoGastado, preparadosDeLaClase } from 'src/app/services/utils/como-esta';
+import { nombreDelNivelDeConjuro } from 'src/app/services/utils/conjuros-que-prepara';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { FilaDeUsoComponent } from './fila-de-uso.component';
-
-/** El último nivel de conjuro que no es épico (*Manual del jugador*, tabla 3-4 y siguientes). */
-const ULTIMO_NIVEL = 9;
+import { PrepararConjurosComponent } from './preparar-conjuros.component';
 
 interface NivelPreparado {
     nivel: number;
@@ -24,14 +24,18 @@ interface NivelPreparado {
     selector: 'app-gastar-conjuros',
     templateUrl: './gastar-conjuros.component.html',
     styleUrls: ['./gastar-conjuros.component.sass'],
-    imports: [MatIconModule, AvisoDeApunteComponent, FilaDeUsoComponent],
+    imports: [MatIconModule, AvisoDeApunteComponent, FilaDeUsoComponent, PrepararConjurosComponent],
 })
 export class GastarConjurosComponent {
     @Input({ required: true }) cuaderno!: CuadernoComoEsta;
     @Input() puede = false;
+    /** De quién son: de su ficha salen los que puede preparar. */
+    @Input() pj: Personaje | null = null;
 
     /** En lo estrecho, los niveles que se han abierto. */
     readonly abiertos = new Set<string>();
+    /** La clase de la que se eligen los preparados. */
+    preparando = '';
     /** La clase de lo último que se ha tocado aquí: su aviso va en su tarjeta. */
     tocada = '';
 
@@ -44,9 +48,7 @@ export class GastarConjurosComponent {
         return (this.cuaderno.como.usos ?? []).filter((u) => !u.de);
     }
 
-    nombreDelNivel(nivel: number): string {
-        return nivel === 0 ? 'Trucos' : nivel > ULTIMO_NIVEL ? 'Épicos' : `Nivel ${nivel}`;
-    }
+    readonly nombreDelNivel = nombreDelNivelDeConjuro;
 
     sabeLosPreparados(clase: ConjurosDelDia): boolean {
         return preparadosDeLaClase(this.cuaderno.como, clase.clase) !== null;
@@ -72,6 +74,22 @@ export class GastarConjurosComponent {
     async pulsar(clase: ConjurosDelDia, nivel: number, conjuro: ConjuroPreparado): Promise<void> {
         this.tocada = clase.clase;
         await this.cuaderno.apuntar((como) => ({ conjurosGastados: conConjuroGastado(como, clase, nivel, !conjuro.gastado, conjuro) }));
+    }
+
+    preparar(clase: ConjurosDelDia): void {
+        this.cuaderno.limpiar();
+        this.preparando = clase.clase;
+    }
+
+    async preparados(conjuros: Record<string, unknown>): Promise<void> {
+        this.tocada = this.preparando;
+        if (await this.cuaderno.apuntar(() => ({ conjuros })) === 'hecho')
+            this.preparando = '';
+    }
+
+    async repetirPreparados(): Promise<void> {
+        if (await this.cuaderno.reintentar() === 'hecho')
+            this.preparando = '';
     }
 
     async gastarEspacio(clase: ConjurosDelDia, nivel: number, cuantos: number): Promise<void> {

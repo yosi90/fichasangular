@@ -3,9 +3,11 @@
         @if (c.prepara) {
             <div class="gastar__cabecera">
                 <h2 class="comercio-titulo">Preparados hoy · {{c.clase}}</h2>
+                @if (puede && pj && sabeLosPreparados(c)) { <button type="button" class="comercio-enlace" (click)="preparar(c)">Cambiar los preparados</button> }
             </div>
             @if (!sabeLosPreparados(c)) {
-                <div class="gastar__vacio"><p>No se sabe qué lleva preparado.</p></div>
+                <div class="gastar__vacio"><p>No se sabe qué lleva preparado.</p>
+                    @if (puede && pj) { <button type="button" class="como-boton" (click)="preparar(c)">Elegir los de hoy</button> }</div>
             }
             @for (n of niveles(c); track n.nivel) {
                 <div class="nivel">
@@ -38,4 +40,9 @@
         <app-fila-de-uso [uso]="r" [puede]="puede" (gastar)="gastarReserva(r, $event)"></app-fila-de-uso>
         @if (conAviso(r.nombre)) { <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="cuaderno.reintentar()"></app-aviso-de-apunte> }
     </section>
+}
+@if (preparando && pj) {
+    <app-preparar-conjuros [como]="cuaderno.como" [pj]="pj" [deClase]="preparando" [ocupada]="cuaderno.guardando" (elegidos)="preparados($event)" (cerrado)="preparando = ''">
+        <app-aviso-de-apunte [cuaderno]="cuaderno" (repetir)="repetirPreparados()"></app-aviso-de-apunte>
+    </app-preparar-conjuros>
 }

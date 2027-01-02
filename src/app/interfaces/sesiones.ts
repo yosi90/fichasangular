@@ -481,6 +481,8 @@ export interface ConjuroVueltaALaVida {
     id: number;
     nombre: string;
     pierdeNivel: boolean;
+    /** Con cuántos puntos de golpe vuelve (API 1.134.0): todos, uno por dado de golpe o los de `pg`. */
+    vuelveCon?: { pg: number | null; porDadoDeGolpe: boolean; entero: boolean; estable: boolean; } | null;
     /** La tabla del cuerpo en el que vuelve (d100), si es otro. */
     cuerpo: {
         /** El tipo de criatura al que vale la tabla; `null`, a cualquiera. */
@@ -497,6 +499,8 @@ export interface VolverALaVidaDto {
     concepto?: string;
     /** Con un conjuro que cambia el cuerpo: `tirada` o `raza`, una de las dos, o ninguna si es el que le tocó en la partida; todo menos la tirada, solo quien decide la ficha. */
     cuerpo?: { tirada?: number; raza?: number; conserva?: number[]; sinAjusteDeNivel?: boolean; };
+    /** Cómo vuelve, si no es como dice el conjuro. */
+    comoEsta?: { pg: number; };
 }
 
 /** Lo que cambió con el cuerpo (`vuelta.cuerpo`). */

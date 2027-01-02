@@ -2,13 +2,16 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, Input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { CambioDePuntos, ComoEsta } from 'src/app/interfaces/como-esta';
+import { Personaje } from 'src/app/interfaces/personaje';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { ChipDeEstado, chipsDeEstado, estaMuerto, ResumenDeGastado, resumenDeGastado, seDesangra } from 'src/app/services/utils/como-esta';
 import { recordarFoco } from 'src/app/services/utils/dialogo';
+import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
 import { ApuntarEstadosComponent } from './apuntar-estados.component';
 import { ApuntarPuntosComponent } from './apuntar-puntos.component';
 import { AvisoDeApunteComponent } from './aviso-de-apunte.component';
 import { CambiarEstadoComponent } from './cambiar-estado.component';
+import { DescansarComponent } from './descansar.component';
 import { PuntosDeGolpeComponent } from './puntos-de-golpe.component';
 import { VentanaApuntarComponent } from './ventana-apuntar.component';
 
@@ -17,6 +20,8 @@ const ESTRECHA = 700;
 
 /** Lo que hay abierto para apuntar. */
 type Abierto = { que: 'puntos'; empiezaEn: keyof CambioDePuntos; } | { que: 'estados'; } | { que: 'estado'; chip: ChipDeEstado; };
+/** Lo que va siempre en una ventana. */
+type Ventana = 'descansar' | 'volver';
 
 /**
  * La franja de cómo está el personaje (diseño «Cómo está el personaje», propuesta A), bajo la cabecera de su ficha: los
@@ -27,8 +32,8 @@ type Abierto = { que: 'puntos'; empiezaEn: keyof CambioDePuntos; } | { que: 'est
     selector: 'app-franja-como-esta',
     templateUrl: './franja-como-esta.component.html',
     styleUrls: ['./franja-como-esta.component.sass'],
-    imports: [NgTemplateOutlet, MatIconModule, ApuntarEstadosComponent, ApuntarPuntosComponent, AvisoDeApunteComponent, CambiarEstadoComponent, PuntosDeGolpeComponent,
-        VentanaApuntarComponent],
+    imports: [NgTemplateOutlet, MatIconModule, ApuntarEstadosComponent, ApuntarPuntosComponent, AvisoDeApunteComponent, CambiarEstadoComponent, DescansarComponent,
+        PuntosDeGolpeComponent, VentanaApuntarComponent, VolverALaVidaComponent],
 })
 export class FranjaComoEstaComponent {
     @Input({ required: true }) cuaderno!: CuadernoComoEsta;
@@ -38,7 +43,11 @@ export class FranjaComoEstaComponent {
     /** «7 conjuros»: dónde se ve lo gastado. */
     @Input() alIr: (donde: ResumenDeGastado['donde']) => void = () => undefined;
 
+    /** De quién es: de su ficha salen los conjuros que prepara y el cuerpo en el que vuelve. */
+    @Input() pj: Personaje | null = null;
+
     abierto: Abierto | null = null;
+    ventana: Ventana | null = null;
     enVentana = false;
     private devolverFoco: () => void = () => undefined;
 
@@ -88,6 +97,21 @@ export class FranjaComoEstaComponent {
         this.abierto = null;
         setTimeout(this.devolverFoco);
     }
+
+    descansar(): void {
+        this.abierto = null;
+        this.ventana = 'descansar';
+    }
+
+    async volver(): Promise<void> {
+        this.cuaderno.limpiar();
+        await this.cuaderno.leerQuienDecide();
+        this.ventana = 'volver';
+    }
+
+    readonly cerrarVentana = (): void => {
+        this.ventana = null;
+    };
 
     async estabilizar(): Promise<void> {
         this.abierto = null;

@@ -1,8 +1,8 @@
 import { ComoEsta, ConsultaDeDescanso, DescansoDto, EstadoDelCatalogo } from 'src/app/interfaces/como-esta';
-import { EventoSesionDto, HistorialSesiones, RespuestaSesion } from 'src/app/interfaces/sesiones';
+import { ConjuroVueltaALaVida, EventoSesionDto, HistorialSesiones, RespuestaSesion, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { leerComoEsta, leerConsultaDeDescanso, leerEstados } from 'src/app/services/utils/como-esta';
-import { leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
+import { leerConjurosVueltaALaVida, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
 
 /** `comoEsta` de la API 1.134.0, de quien está entero y no gasta nada. */
 export function crearComoEstaApi(con: Record<string, unknown> = {}): Record<string, any> {
@@ -45,6 +45,11 @@ export const ESTADOS_API = [
     'Apresado', 'Asustado', 'Aterrado', 'Aturdido', 'Cegado', 'Confuso', 'Deslumbrado', 'Dormido', 'Enmarañado', 'Ensordecido', 'Estremecido', 'Exhausto', 'Fascinado', 'Fatigado', 'Grogui', 'Paralizado',
 ].map((nombre) => ({ clave: nombre.toLowerCase(), nombre, descripcion: `Está ${nombre.toLowerCase()}.`, manual: 'Guía del Dungeon Master', pagina: 300, seApunta: nombre !== 'Grogui' }));
 
+const VUELTAS_API = [
+    { id: 1, nombre: 'Revivir a los muertos', pierdeNivel: true, vuelveCon: { pg: null, porDadoDeGolpe: true, entero: false, estable: false } },
+    { id: 2, nombre: 'Resurrección verdadera', pierdeNivel: false, vuelveCon: { pg: null, porDadoDeGolpe: false, entero: true, estable: false } },
+];
+
 const desactualizada = () => new ProfileApiError('Otra persona ha apuntado algo.', 'sesion_desactualizada', 409);
 
 /**
@@ -58,7 +63,13 @@ export class SesionesDeMentira {
     apuntados: EventoSesionDto[] = [];
     fallos: unknown[] = [];
     respuesta: Record<string, unknown> = {};
+    consultas: DescansoDto[] = [];
+    /** Lo que falla al preguntar por un descanso. */
+    noDescansa: unknown = null;
+    vueltas: VolverALaVidaDto[] = [];
     recupera: Record<string, unknown> = { pg: 13, noLetal: 0, caracteristicas: {}, conjuros: [], usos: [], estados: [], seAcaba: [], leToca: [] };
+    /** Cómo queda tras el descanso, además de los puntos de golpe. */
+    luego: Record<string, unknown> = {};
     private antes: Record<string, any> | null = null;
 
     constructor(public como: Record<string, any>) { }
@@ -115,8 +126,24 @@ export class SesionesDeMentira {
         return this.contestar({});
     }
 
-    async consultarDescanso(_id: number, _descanso: DescansoDto): Promise<ConsultaDeDescanso> {
-        return leerConsultaDeDescanso({ comoEsta: { ...this.como, pg: this.como['pg'] + Number(this.recupera['pg']) }, recupera: this.recupera })!;
+    async conjurosQueDevuelvenLaVida(): Promise<ConjuroVueltaALaVida[]> {
+        return leerConjurosVueltaALaVida({ conjuros: VUELTAS_API });
+    }
+
+    async volverALaVida(_id: number, cuerpo: VolverALaVidaDto): Promise<{ cuerpo: null; texto: string; }> {
+        if (cuerpo.version !== `v${this.version}`)
+            throw desactualizada();
+        this.vueltas.push(cuerpo);
+        this.version++;
+        this.como = { ...this.como, situacion: 'activo', pg: cuerpo.comoEsta?.pg ?? 1 };
+        return { cuerpo: null, texto: 'Ha vuelto a la vida.' };
+    }
+
+    async consultarDescanso(_id: number, descanso: DescansoDto): Promise<ConsultaDeDescanso> {
+        this.consultas.push(descanso);
+        if (this.noDescansa)
+            throw this.noDescansa;
+        return leerConsultaDeDescanso({ comoEsta: { ...this.como, pg: this.como['pg'] + Number(this.recupera['pg']), ...this.luego }, recupera: this.recupera })!;
     }
 
     private contestar(con: Record<string, unknown>): RespuestaSesion {

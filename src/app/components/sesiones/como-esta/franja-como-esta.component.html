@@ -36,6 +36,10 @@
         }
         @if (puede && desangrandose) {
             <button type="button" class="como-boton franja__final" [disabled]="cuaderno.guardando" (click)="estabilizar()">Estabilizar</button>
+        } @else if (puede && muerto && pj) {
+            <button type="button" class="como-boton como-boton--principal franja__final" (click)="volver()">Volver a la vida</button>
+        } @else if (puede && !muerto) {
+            <button type="button" class="como-boton franja__final" (click)="descansar()">Descansar</button>
         }
     </div>
     @if (abierto && !enVentana) {
@@ -56,6 +60,16 @@
 
 @if (abierto && enVentana) {
     <app-ventana-apuntar [titulo]="tituloDeLaVentana" (cerrada)="cerrar()"><ng-container [ngTemplateOutlet]="formulario"></ng-container></app-ventana-apuntar>
+}
+
+@if (ventana === 'descansar') {
+    <app-descansar [cuaderno]="cuaderno" [pj]="pj" (cerrado)="cerrarVentana()"></app-descansar>
+}
+@if (ventana === 'volver' && pj) {
+    <app-ventana-apuntar titulo="Volver a la vida" (cerrada)="cerrarVentana()">
+        <app-volver-a-la-vida [pj]="pj" [enSuSesion]="cuaderno.enSuSesion" [decideLaFicha]="cuaderno.decideLaFicha === true" [alTerminar]="cerrarVentana"></app-volver-a-la-vida>
+        @if (cuaderno.avisoDeSesion) { <p class="como-nota">{{cuaderno.avisoDeSesion}}</p> }
+    </app-ventana-apuntar>
 }
 
 <ng-template #formulario>

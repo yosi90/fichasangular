@@ -1,0 +1,35 @@
+@use '../../detalles/ficha/ficha-tonos' as *
+@use './como-esta' as como
+
+@include como.comun
+
+.preparar
+    display: flex
+    flex-direction: column
+    gap: 14px
+
+.preparar__cabecera
+    display: flex
+    align-items: center
+    justify-content: space-between
+
+    output
+        font-weight: 500
+        color: $ficha-blanco
+        font-variant-numeric: tabular-nums
+
+.preparar__conjuro
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 12px
+    min-height: 48px
+    border-bottom: 1px solid $ficha-separador
+    color: $ficha-texto
+
+    &:last-child
+        border-bottom: 0
+
+    > span
+        min-width: 0
+        overflow-wrap: anywhere

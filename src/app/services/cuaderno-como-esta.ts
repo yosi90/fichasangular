@@ -1,4 +1,4 @@
-import { ComoEsta, ComoEstaDto, DescansoDto, NoGastado } from 'src/app/interfaces/como-esta';
+import { ComoEsta, ComoEstaDto, ConsultaDeDescanso, DescansoDto, NoGastado } from 'src/app/interfaces/como-esta';
 import { EventoSesionDto, RespuestaSesion, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { esSesionDesactualizada, SesionesService } from './sesiones.service';
 import { admiteCambios, cifra } from './utils/como-esta';
@@ -6,7 +6,7 @@ import { mensajeDeError } from './utils/error-api';
 import { ultimaSesion } from './utils/sesiones-texto';
 
 /** Lo que hace falta de las sesiones para apuntar cómo está. */
-export type SesionesDelCuaderno = Pick<SesionesService, 'historial' | 'abrir' | 'apuntar' | 'deshacer' | 'comoEsta'>;
+export type SesionesDelCuaderno = Pick<SesionesService, 'historial' | 'abrir' | 'apuntar' | 'deshacer' | 'comoEsta' | 'consultarDescanso'>;
 
 /** Lo que se quiere apuntar, hecho con lo último que se sabe: las listas se mandan enteras. `null`, si ya no hay nada que apuntar. */
 export type Apunte = (como: ComoEsta) => EventoSesionDto | null;
@@ -47,6 +47,8 @@ export class CuadernoComoEsta {
     private cola: Promise<unknown> = Promise.resolve();
     private pendientes = 0;
 
+    /** Si decide los cambios de su ficha; `null`, sin haberlo leído. */
+    decideLaFicha: boolean | null = null;
     /** El número de la sesión que se abriría; `null`, sin saberlo. */
     siguiente: number | null = null;
     ultimo: { texto: string; deshacible: boolean; } | null = null;
@@ -116,6 +118,34 @@ export class CuadernoComoEsta {
     descansar(descanso: DescansoDto): Promise<ResultadoDeApunte> {
         return this.enviar(() => ({ tipo: 'descanso', ...descanso }));
     }
+
+    /** Qué le devolvería, sin apuntarlo. */
+    consultarDescanso(descanso: DescansoDto): Promise<ConsultaDeDescanso> {
+        return this.sesiones.consultarDescanso(this.idPersonaje, descanso);
+    }
+
+    /** Si decide los cambios de su ficha: hay que saberlo antes de devolverle la vida. */
+    async leerQuienDecide(): Promise<void> {
+        if (this.decideLaFicha === null)
+            await this.enCola(() => this.leerSesion()).catch(() => undefined);
+    }
+
+    /** Algo que apunta otra ruta en su sesión abierta (volver a la vida), en su turno; falla con el aviso, si hay que abrir una sin haberlo dicho. */
+    enSuSesion = <T>(hacer: (version: string) => Promise<T>): Promise<T> => {
+        const avisada = !this.sesion;
+        return this.enCola(async () => {
+            this.limpiar();
+            if (!await this.conSesion(avisada))
+                throw new Error(this.avisoDeSesion);
+            try {
+                return await hacer(this.sesion!.version);
+            } finally {
+                // La versión y cómo está son otras: la ficha se vuelve a leer.
+                this.sesion = { numero: this.sesion!.numero, version: '' };
+                this.ultimo = null;
+            }
+        });
+    };
 
     reintentar(): Promise<ResultadoDeApunte> {
         const envio = this.reintentable;
@@ -264,7 +294,8 @@ export class CuadernoComoEsta {
     }
 
     private async leerSesion(): Promise<void> {
-        const { sesiones } = await this.sesiones.historial(this.idPersonaje);
+        const { sesiones, decideLaFicha } = await this.sesiones.historial(this.idPersonaje);
+        this.decideLaFicha = decideLaFicha === true;
         const abierta = sesiones.find((s: SesionPersonaje) => s.estado === 'abierta' && s.numero > 0);
         this.sesion = abierta ? { numero: abierta.numero, version: abierta.version } : null;
         this.siguiente = abierta ? null : ultimaSesion(sesiones) + 1;

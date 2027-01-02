@@ -5,12 +5,13 @@ import { firstValueFrom, take } from 'rxjs';
 import { CuerpoCambiadoComponent } from 'src/app/components/sesiones/cuerpo-cambiado/cuerpo-cambiado.component';
 import { Personaje } from 'src/app/interfaces/personaje';
 import { Raza } from 'src/app/interfaces/raza';
-import { CambioDeCuerpo, ConjuroVueltaALaVida, CuerpoDeLaPartida, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
+import { CambioDeCuerpo, ConjuroVueltaALaVida, CuerpoDeLaPartida, MAXIMO_CONCEPTO_EVENTO, VolverALaVidaDto } from 'src/app/interfaces/sesiones';
 import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { AppToastService } from 'src/app/services/app-toast.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { conceptoDeLaVuelta, SesionesService } from 'src/app/services/sesiones.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { cifra } from 'src/app/services/utils/como-esta';
 import { tirarDado } from 'src/app/services/utils/dados';
 import { mensajeDeError } from 'src/app/services/utils/error-api';
 import { toInt } from 'src/app/services/utils/normalizacion';
@@ -34,6 +35,8 @@ export class VolverALaVidaComponent implements OnChanges {
     @Input({ required: true }) pj!: Personaje;
     /** La versión de la sesión de juego abierta. */
     @Input() version = '';
+    /** Con qué sesión se apunta, si no es la de `version`: la abierta o una nueva. */
+    @Input() enSuSesion: (<T>(hacer: (version: string) => Promise<T>) => Promise<T>) | null = null;
     @Input() decideLaFicha = false;
     /** El conjuro con el que ya ha vuelto jugando; 0, por elegir. */
     @Input() idConjuro = 0;
@@ -47,6 +50,12 @@ export class VolverALaVidaComponent implements OnChanges {
     tirada: number | null = null;
     /** El cuerpo que elige quien decide la ficha; 0, el de la tirada. */
     idRaza = 0;
+    /** Con qué puntos de golpe vuelve: los del conjuro u otros. */
+    otrosPg = false;
+    pg = '';
+    /** Cómo ha vuelto, para el historial. */
+    como = '';
+    readonly maximoConcepto = MAXIMO_CONCEPTO_EVENTO;
     readonly conserva = new Set<number>();
     sinAjusteDeNivel = false;
 
@@ -72,6 +81,8 @@ export class VolverALaVidaComponent implements OnChanges {
         this.hecho = null;
         this.conserva.clear();
         this.sinAjusteDeNivel = false;
+        this.otrosPg = false;
+        this.pg = this.como = '';
         void this.cargar();
     }
 
@@ -127,8 +138,24 @@ export class VolverALaVidaComponent implements OnChanges {
         return this.razaDeLaTirada ? `${vuelveEnUnCuerpo(this.razaDeLaTirada.nombre)}.` : `Con un ${this.tirada}, ${elige}`;
     }
 
+    /** Si se puede decir con cuántos vuelve: no, si ya volvió en la partida, ni con una API que no dice los del conjuro. */
+    get eligePg(): boolean {
+        return !this.conjuroFijo && !!this.conjuro?.vuelveCon;
+    }
+
+    /** Los que da el conjuro: «Todos», «1 por dado de golpe», «−1, estable». */
+    get losDelConjuro(): string {
+        const con = this.conjuro?.vuelveCon;
+        return !con ? '' : con.entero ? 'Todos' : con.porDadoDeGolpe ? '1 por dado de golpe' : `${cifra(con.pg ?? 0)}${con.estable ? ', estable' : ''}`;
+    }
+
+    private get pgPedidos(): number | null {
+        const escrito = this.pg.trim().replace('−', '-');
+        return /^-?\d{1,5}$/.test(escrito) ? Number(escrito) : null;
+    }
+
     get puedeGuardar(): boolean {
-        if (this.guardando || !this.version || !this.conjuro)
+        if (this.guardando || !this.version && !this.enSuSesion || !this.conjuro || this.eligePg && this.otrosPg && this.pgPedidos === null)
             return false;
         return !this.conjuro.cuerpo || this.comoSalio || this.eligeCuerpo && (this.idRaza > 0 || this.razaDeLaTirada !== null);
     }
@@ -184,11 +211,13 @@ export class VolverALaVidaComponent implements OnChanges {
         try {
             const id = toInt(this.pj?.Id);
             const pedido = conjuro.cuerpo ? this.cuerpoPedido() : {};
-            const { cuerpo, texto } = await this.sesionesSvc.volverALaVida(id, {
-                conjuro: conjuro.nombre, version: this.version,
-                ...conceptoDeLaVuelta(conjuro.nombre, this.causa),
+            const volver = (version: string) => this.sesionesSvc.volverALaVida(id, {
+                conjuro: conjuro.nombre, version,
+                ...conceptoDeLaVuelta(conjuro.nombre, this.causa ?? (this.como.trim() || null)),
                 ...(Object.keys(pedido).length > 0 ? { cuerpo: pedido } : {}),
+                ...(this.eligePg && this.otrosPg && this.pgPedidos !== null ? { comoEsta: { pg: this.pgPedidos } } : {}),
             });
+            const { cuerpo, texto } = await (this.enSuSesion ? this.enSuSesion(volver) : volver(this.version));
             this.hecho = cuerpo;
             this.puerta.subidaHecha(id);
             if (!cuerpo) {

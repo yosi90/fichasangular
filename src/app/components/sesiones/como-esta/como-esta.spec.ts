@@ -2,12 +2,21 @@ import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CuadernoComoEsta } from 'src/app/services/cuaderno-como-esta';
 import { SesionesService } from 'src/app/services/sesiones.service';
+import { AppToastService } from 'src/app/services/app-toast.service';
+import { CatalogoTiendaService } from 'src/app/services/catalogo-tienda.service';
+import { RazaService } from 'src/app/services/raza.service';
+import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
+import { ProfileApiError } from 'src/app/interfaces/user-account';
 import { leerComoEsta } from 'src/app/services/utils/como-esta';
 import { crearComoEstaApi, MAGA_API, PALADIN_API, SesionesDeMentira } from 'src/testing/como-esta';
 import { FranjaComoEstaComponent } from './franja-como-esta.component';
 import { GastarConjurosComponent } from './gastar-conjuros.component';
 import { GastarEquipoComponent } from './gastar-equipo.component';
 import { GastarUsosComponent } from './gastar-usos.component';
+
+const conjuro = (Nombre: string, Nivel: number, con: object = {}) => ({ Nombre, Nivel_clase: [{ Clase: 'Mago', Nivel }], ...con });
+const SANTUARIO = { Nombre: 'Santuario', Nivel_clase: [], Nivel_dominio: [{ Dominio: 'Protección', Nivel: 1 }] };
+const PJ = { Id: 1, Nombre: 'Ilvara', Dominios: [{ Nombre: 'Protección' }], Plantillas: [], Conjuros: [conjuro('Escudo', 1), conjuro('Dormir', 1), conjuro('Proyectil mágico', 1), conjuro('Bola de fuego', 3)] };
 
 describe('cómo está, en la ficha', () => {
     let sesiones: SesionesDeMentira;
@@ -38,7 +47,12 @@ describe('cómo está, en la ficha', () => {
     const crear = (pieza: Type<unknown>, api: Record<string, unknown>, con: Record<string, unknown> = {}): void => {
         sesiones = new SesionesDeMentira(api);
         cuaderno = new CuadernoComoEsta(sesiones, 1, leerComoEsta(api)!, { numero: 3 });
-        TestBed.configureTestingModule({ providers: [{ provide: SesionesService, useValue: sesiones }] });
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: SesionesService, useValue: sesiones }, { provide: RazaService, useValue: {} }, { provide: AppToastService, useValue: { showSuccess: () => undefined } },
+                { provide: SubidaNivelPuertaService, useValue: { subidaHecha: () => undefined } }, { provide: CatalogoTiendaService, useValue: { conjuros: async () => [SANTUARIO] } },
+            ],
+        });
         fixture = TestBed.createComponent(pieza);
         elemento().style.width = '1100px';
         fixture.componentRef.setInput('cuaderno', cuaderno);
@@ -128,6 +142,95 @@ describe('cómo está, en la ficha', () => {
             await pulsar('Cancelar');
             expect(elemento().querySelector('dialog')).toBeNull();
         });
+    });
+
+    describe('descansar', () => {
+        const lineas = () => textos('.descansar__linea');
+
+        it('dice antes lo que recupera, lo que se acaba y lo que no se cura, y lo apunta', async () => {
+            crear(FranjaComoEstaComponent, MAGA_API, { pj: PJ });
+            sesiones.recupera = { pg: 13, conjuros: MAGA_API['conjurosGastados'], caracteristicas: { constitucion: 1 }, seAcaba: ['Piel pétrea'], estados: [{ estado: 'exhausto', nombre: 'Exhausto', queda: 'fatigado' }] };
+            sesiones.luego = {
+                caracteristicasDanadas: { constitucion: 1 }, encima: [{ id: 'e2', conjuro: 'Armadura de mago', quedanSegundos: 3600 }],
+                estados: [{ estado: 'fatigado', nombre: 'Fatigado', quedanSegundos: null }],
+            };
+            await pulsar('Descansar');
+            expect(lineas()).toEqual([
+                'Puntos de golpe33 → 46', 'Conjuros4', 'Constitución dañada2 → 1', 'ExhaustoQueda fatigado', 'Piel pétreaSe acaba', 'Armadura de magoLe queda 1 h', 'Nivel negativo1',
+            ]);
+            elemento().querySelector<HTMLButtonElement>('app-descansar .como-boton--principal')!.click();
+            await asentar();
+            expect(sesiones.apuntados[0]).toEqual(jasmine.objectContaining({ tipo: 'descanso', noches: 1, diaEntero: false, cuidados: false }));
+            expect(elemento().querySelector('app-descansar')).toBeNull();
+        });
+
+        it('al cambiarlo, lo vuelve a preguntar; si no puede, lo dice y no deja', async () => {
+            crear(FranjaComoEstaComponent, MAGA_API, { pj: PJ });
+            await pulsar('Descansar');
+            sesiones.noDescansa = new ProfileApiError('Se está desangrando.', 'no_puede_descansar', 409);
+            await pulsar('Horas');
+            await new Promise((r) => setTimeout(r, 300));
+            await asentar();
+            expect(sesiones.consultas.at(-1)).toEqual({ horas: 8 });
+            expect(elemento().querySelector('app-descansar [role=alert]')?.textContent).toContain('Se está desangrando.');
+            expect(elemento().querySelector<HTMLButtonElement>('app-descansar .como-boton--principal')!.disabled).toBeTrue();
+        });
+
+        it('con una API que no lo dice antes, descansa sin la vista previa', async () => {
+            crear(FranjaComoEstaComponent, { ...MAGA_API, usos: undefined, conjurosAlDia: undefined }, { pj: PJ });
+            await pulsar('Descansar');
+            expect(sesiones.consultas.length).toBe(0);
+            expect(elemento().querySelector<HTMLButtonElement>('app-descansar .como-boton--principal')!.disabled).toBeFalse();
+        });
+
+        it('se levanta con otros conjuros', async () => {
+            crear(FranjaComoEstaComponent, MAGA_API, { pj: PJ });
+            await pulsar('Descansar');
+            await pulsar('Cambiarlos');
+            await pulsar('Menos: Proyectil mágico');
+            await pulsar('Más: Dormir');
+            await pulsar('Hecho');
+            elemento().querySelector<HTMLButtonElement>('app-descansar .como-boton--principal')!.click();
+            await asentar();
+            const conjuros = (sesiones.apuntados[0] as any).conjuros;
+            expect(conjuros['1']).toEqual(['Proyectil mágico', 'Proyectil mágico', 'Escudo', 'Dormir']);
+            expect(conjuros['3']).toEqual(MAGA_API['conjuros'][3]);
+        });
+    });
+
+    it('volver a la vida: con los puntos del conjuro o con otros, en su sesión', async () => {
+        crear(FranjaComoEstaComponent, crearComoEstaApi({ pg: -10, situacion: 'muerto' }), { pj: PJ });
+        await pulsar('Volver a la vida');
+        const elige = elemento().querySelector<HTMLSelectElement>('select[name=conjuro]')!;
+        elige.selectedIndex = 1;
+        elige.dispatchEvent(new Event('change'));
+        await asentar();
+        expect(textos('.vuelta__pg')[0]).toContain('1 por dado de golpe');
+        elemento().querySelectorAll<HTMLInputElement>('.vuelta__pg input[type=radio]')[1].click();
+        await asentar();
+        const enviar = () => elemento().querySelector<HTMLButtonElement>('.vuelta button[type=submit]')!;
+        expect(enviar().disabled).toBeTrue();
+        await escribir('.vuelta__cifra', '20');
+        await escribir('.vuelta__como input', 'El templo de Pelor');
+        enviar().click();
+        await asentar();
+        expect(sesiones.vueltas).toEqual([{ conjuro: 'Revivir a los muertos', version: 'v1', concepto: 'El templo de Pelor', comoEsta: { pg: 20 } }]);
+        expect(elemento().querySelector('app-volver-a-la-vida')).toBeNull();
+    });
+
+    it('elige los de hoy sin pasar de los que le caben, con el de dominio', async () => {
+        crear(GastarConjurosComponent, { ...MAGA_API, conjuros: null, conjurosGastados: [], conjurosAlDia: [{ clase: 'Mago', prepara: true, arcanos: true, niveles: [{ nivel: 1, alDia: 2, gastados: 0, dominio: { alDia: 1, gastados: 0 } }] }] }, { pj: PJ });
+        await pulsar('Elegir los de hoy');
+        await pulsar('Más: Dormir');
+        await pulsar('Más: Dormir');
+        expect(textos('.preparar__cabecera output')).toEqual(['2 de 2']);
+        expect(boton('Más: Escudo').disabled).toBeTrue();
+        const dominio = elemento().querySelector<HTMLSelectElement>('select[name=dominio]')!;
+        dominio.value = 'Santuario';
+        dominio.dispatchEvent(new Event('change'));
+        await pulsar('Hecho');
+        expect((sesiones.apuntados[0] as any).comoEsta).toEqual({ conjuros: { 1: ['Dormir', 'Dormir'], dominio: { 1: 'Santuario' } } });
+        expect(elemento().querySelector('app-preparar-conjuros')).toBeNull();
     });
 
     it('un conjuro preparado se gasta al pulsarlo, y otra vez lo recupera', async () => {

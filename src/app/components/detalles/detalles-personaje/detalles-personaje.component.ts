@@ -702,6 +702,7 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
     piezasComoEsta: PiezasDeComoEsta | null = null;
     entradasDeLaFranja: Record<string, unknown> = {};
     entradasDeGastar: Record<string, unknown> = {};
+    entradasDeLaMagia: Record<string, unknown> = {};
     entradasDelEquipo: Record<string, unknown> = {};
 
     /** Solo en la ficha de ahora, a quien le llega cómo está: sin la franja, los puntos de golpe siguen con el combate. */
@@ -735,8 +736,9 @@ export class DetallesPersonajeComponent implements OnInit, OnChanges, DoCheck, O
             if (puede)
                 void this.cuaderno.prepararSesion();
         }
-        this.entradasDeLaFranja = { cuaderno: this.cuaderno, puede, desglose: desgloseDeLaVida(pj as Personaje), alIr: this.irALoGastado };
+        this.entradasDeLaFranja = { cuaderno: this.cuaderno, puede, pj, desglose: desgloseDeLaVida(pj as Personaje), alIr: this.irALoGastado };
         this.entradasDeGastar = { cuaderno: this.cuaderno, puede };
+        this.entradasDeLaMagia = { ...this.entradasDeGastar, pj };
         this.entradasDelEquipo = { ...this.entradasDeGastar, equipo: pj?.Equipo ?? [] };
         if (!this.piezasComoEsta)
             void import('src/app/components/sesiones/como-esta/piezas').then(({ PIEZAS_DE_COMO_ESTA }) => this.piezasComoEsta = PIEZAS_DE_COMO_ESTA);

@@ -249,6 +249,9 @@ export function leerCambiosPendientes(valor: any): CambioPendiente[] {
 export function leerConjurosVueltaALaVida(valor: any): ConjuroVueltaALaVida[] {
     return toArray<any>(valor?.conjuros).map((c) => ({
         ...idNombreFicha(c), pierdeNivel: c?.pierdeNivel === true,
+        vuelveCon: c?.vuelveCon ? {
+            pg: toIntOrNull(c.vuelveCon.pg), porDadoDeGolpe: c.vuelveCon.porDadoDeGolpe === true, entero: c.vuelveCon.entero === true, estable: c.vuelveCon.estable === true,
+        } : null,
         cuerpo: c?.cuerpo ? {
             idTipoDeLaTabla: toIntOrNull(c.cuerpo.idTipoDeLaTabla),
             tabla: toArray<any>(c.cuerpo.tabla).map((t) => ({ desde: toInt(t?.desde), hasta: toInt(t?.hasta), raza: t?.raza ? idNombreFicha(t.raza) : null })),
