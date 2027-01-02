@@ -159,10 +159,14 @@ export class MotorDesdeFichaService {
         const cargada = await this.cargarSesion(motor, idPersonaje, abierta, sigue);
         if (!cargada)
             return null;
-        const politica = cargada.pj.PoliticaCompra;
-        motor.ponerManualesDeLaCampana(manualesDelPersonaje(politica, politica?.manualesAdmitidos ? await this.manualSvc?.manualesDeAhora() ?? [] : [],
-            historial.rolActor === 'master'));
+        motor.ponerManualesDeLaCampana(await this.manualesDeSuCampana(cargada.pj, historial.rolActor === 'master'));
         return { historial, cargada };
+    }
+
+    /** Los manuales que admite su campaña (`manualesDelPersonaje`); el catálogo se lee solo si los limita. */
+    private async manualesDeSuCampana(pj: Personaje, esMaster: boolean): Promise<ReturnType<typeof manualesDelPersonaje>> {
+        const politica = pj.PoliticaCompra;
+        return manualesDelPersonaje(politica, politica?.manualesAdmitidos ? await this.manualSvc?.manualesDeAhora() ?? [] : [], esMaster);
     }
 
     /** Qué mascotas puede tener con los manuales de su campaña (los que ya tiene el motor). */
@@ -184,11 +188,10 @@ export class MotorDesdeFichaService {
             return salida;
         // Lo que eligió en sus niveles no lo dice la ficha: hace falta si cambia su lista (sustituciones, dominios de otra clase).
         const cambiaSuLista = suyas.some((c) => (c.datos?.Sustituciones ?? []).length > 0 || (!c.datos?.Conjuros?.Dominio && pj.Dominios.length > 0));
-        const politica = pj.PoliticaCompra;
         const [conjuros, descriptores, deidades, dotes, dominios, manuales, entrada] = await Promise.all([
             this.primero(this.conjuroSvc.getConjuros()), this.primero(this.conjuroCatalogosSvc?.getDescriptores() ?? of([])),
             this.primero(this.deidadSvc.getDeidades()), this.primero(this.doteSvc.getDotes()), this.primero(this.dominioSvc.getDominios()),
-            politica?.manualesAdmitidos ? this.manualSvc?.manualesDeAhora() ?? [] : [], cambiaSuLista ? this.ultimaEntrada(pj.Id) : null,
+            this.manualesDeSuCampana(pj, false), cambiaSuLista ? this.ultimaEntrada(pj.Id) : null,
         ]);
         if (!conjuros?.length)
             throw new Error('No se han podido cargar los conjuros.');
@@ -199,7 +202,7 @@ export class MotorDesdeFichaService {
         motor.setCatalogoDeidades(deidades ?? []);
         motor.setCatalogoDotes(dotes ?? []);
         motor.setCatalogoDominios(dominios ?? []);
-        motor.ponerManualesDeLaCampana(manualesDelPersonaje(politica, manuales, false));
+        motor.ponerManualesDeLaCampana(manuales);
         // Sin sus dominios: los suyos van en su propio espacio, no en los de la lista.
         motor.iniciarSubidaDesdeFicha({ personaje: { ...pj, Dominios: [] }, entrada });
         suyas.forEach((c) => salida.set(c.clase, motor.conjurosQuePreparaDeSuLista(c.clase, c.niveles) ?? []));
