@@ -7,6 +7,7 @@ import { leerArmasNaturales } from 'src/app/services/utils/armas-naturales';
 import { apilarPorTipo } from 'src/app/services/utils/bonificadores-apilados';
 import { caracteristicaPorId } from 'src/app/services/utils/caracteristicas';
 import { idNombre, primerEntero, toArray, toBoolean, toInt, toText } from 'src/app/services/utils/normalizacion';
+import { porNombre } from 'src/app/services/utils/orden-texto';
 import { MotivosPrerrequisitos, compararActitud } from 'src/app/services/utils/prerrequisitos-evaluacion';
 import { frasePrerrequisito, grupoOpcionalPrerrequisito } from 'src/app/services/utils/prerrequisito-frase';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
@@ -146,6 +147,19 @@ export function leerNivelesComoClase(raw: unknown): EspecialNivelesComoClase[] {
  */
 export function nivelesComoClaseEspecialNivel(especialNivel: ClaseEspecialNivel | null | undefined): EspecialNivelesComoClase[] {
     return leerNivelesComoClase(especialDelNivel(especialNivel)?.['Niveles_como_clase']);
+}
+
+/** Las clases que dan cada especial en su tabla, por su id y en orden alfabético. */
+export function clasesPorAptitud(clases: Clase[] | null | undefined): Map<number, { id: number; nombre: string; }[]> {
+    const porAptitud = new Map<number, { id: number; nombre: string; }[]>();
+    for (const clase of [...(clases ?? [])].filter((una) => toInt(una?.Id) > 0).sort(porNombre)) {
+        const suyas = new Set((clase.Desglose_niveles ?? []).flatMap((nivel) => (nivel?.Especiales ?? [])
+            .map((especialNivel) => toInt(especialDelNivel(especialNivel)?.['Id']))));
+        for (const id of suyas)
+            if (id > 0)
+                porAptitud.set(id, [...(porAptitud.get(id) ?? []), { id: toInt(clase.Id), nombre: clase.Nombre }]);
+    }
+    return porAptitud;
 }
 
 /** Los ids de las clases del catálogo que dan en su tabla el especial `idEspecial`. */

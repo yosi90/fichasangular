@@ -11,6 +11,7 @@ import { ExtraDetalle } from 'src/app/interfaces/extra';
 import { HabilidadBasicaDetalle } from 'src/app/interfaces/habilidad';
 import { SubtipoResumen } from 'src/app/interfaces/subtipo';
 import { EspecialService } from 'src/app/services/especial.service';
+import { ClaseService } from 'src/app/services/clase.service';
 import { DoteService } from 'src/app/services/dote.service';
 import { Dote } from 'src/app/interfaces/dote';
 import { extrasDisponiblesDeDote } from 'src/app/services/utils/dote-mapper';
@@ -26,6 +27,7 @@ import { GrupoArmaService } from 'src/app/services/grupo-arma.service';
 import { GrupoArmaduraService } from 'src/app/services/grupo-armadura.service';
 import { SubtipoService } from 'src/app/services/subtipo.service';
 import { UserService } from 'src/app/services/user.service';
+import { clasesPorAptitud } from 'src/app/services/utils/aptitudes-clase';
 import { normalizarTexto, toPositiveInt } from 'src/app/services/utils/normalizacion';
 import { porNombre } from 'src/app/services/utils/orden-texto';
 import { RazaCatalogosService } from 'src/app/services/raza-catalogos.service';
@@ -80,6 +82,7 @@ const CAMPOS_ESPECIAL: CamposDeFormulario = {
     repite_mismo_extra_cada_niveles: { etiqueta: 'El mismo extra, una vez más cada', paso: 2 },
     bonificador_por_extra: { etiqueta: 'Bonificador por extra', paso: 2 },
     dotes_lista: { etiqueta: 'Dotes de su lista', paso: 0 },
+    niveles_como_clase: { etiqueta: 'Sus niveles cuentan para', paso: 2 },
 };
 
 /** Una marca de lo que da el especial en la creación del personaje: su control, que es la clave del cuerpo. */
@@ -184,6 +187,16 @@ interface FilaHabilidadPorExtra {
     bonificador: number;
 }
 
+/** Una aptitud de otra clase para la que cuentan los niveles de las clases que dan esta (`niveles_como_clase`). */
+interface FilaNivelesComoClase {
+    uid: string;
+    id_especial: number;
+    id_clase: number;
+    /** La clase cargada, para enseñarla aunque el catálogo de clases aún no haya llegado. */
+    clase: string;
+    aun_sin_niveles: boolean;
+}
+
 @Component({
     selector: 'app-nueva-especial',
     templateUrl: './nueva-especial.component.html',
@@ -249,6 +262,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
     extrasDe: FilaDeLista[] = [];
     /** Lo que suma cada extra elegido a sus habilidades (`habilidades_por_extra`; formulario desde la tanda 8h). */
     habilidadesPorExtra: FilaHabilidadPorExtra[] = [];
+    /** Las aptitudes de otra clase a las que suma sus niveles (`niveles_como_clase`): el puño iluminado, a dos del monje. */
+    nivelesComoClase: FilaNivelesComoClase[] = [];
+    /** Las clases que dan cada aptitud en su tabla: las que se pueden elegir con ella (la API rechaza las demás). */
+    private clasesDeCadaAptitud: ReadonlyMap<number, OpcionCatalogo[]> = new Map();
     /** Las competencias que da (`competencias`; tanda 8s, E5 de la revisión del máster de la 8r): la *Senda de la hoja*. */
     competencias: CompetenciasElegidas = competenciasVacias();
     opcionesCompetencia = opcionesDeCompetencias();
@@ -449,6 +466,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         private armaduraSvc: ArmaduraService,
         private grupoArmaSvc: GrupoArmaService,
         private grupoArmaduraSvc: GrupoArmaduraService,
+        private claseSvc: ClaseService,
     ) { }
 
     ngOnInit(): void {
@@ -517,6 +535,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             this.errores.marcar('armas_naturales', problemaArmas);
             return;
         }
+        if (this.nivelesComoClase.some((fila) => (fila.id_especial > 0) !== (fila.id_clase > 0))) {
+            this.errores.marcar('niveles_como_clase', 'Elige la aptitud y la clase.');
+            return;
+        }
 
         const payload = this.construirPayload();
         this.guardando = true;
@@ -582,6 +604,8 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             return this.form.controls.bonificador_extra.value;
         if (campo === 'dotes_lista')
             return [this.dotesLista.map((fila) => [fila.id, fila.id_extra]), this.dotesListaExcluidas];
+        if (campo === 'niveles_como_clase')
+            return this.nivelesComoClase.map((fila) => [fila.id_especial, fila.id_clase, fila.aun_sin_niveles]);
         return this.form.get(campo)?.value ?? null;
     }
 
@@ -740,6 +764,37 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.habilidadesPorExtra = this.habilidadesPorExtra.filter((_, i) => i !== index);
     }
 
+    agregarNivelesComoClase(): void {
+        this.nivelesComoClase = [...this.nivelesComoClase, { uid: this.uid(), id_especial: 0, id_clase: 0, clase: '', aun_sin_niveles: false }];
+    }
+
+    quitarNivelesComoClase(index: number): void {
+        this.nivelesComoClase = this.nivelesComoClase.filter((_, i) => i !== index);
+        this.errores.seguirCambios();
+    }
+
+    /** Elige la aptitud; su clase sigue si también la da y, si solo la da una, es esa. */
+    elegirAptitudDeOtraClase(fila: FilaNivelesComoClase, id: number): void {
+        fila.id_especial = this.entero(id);
+        const clases = this.clasesDeCadaAptitud.get(fila.id_especial) ?? [];
+        const clase = clases.find((opcion) => opcion.id === fila.id_clase) ?? (clases.length === 1 ? clases[0] : null);
+        this.elegirClaseDeLaAptitud(fila, clase?.id ?? 0);
+    }
+
+    elegirClaseDeLaAptitud(fila: FilaNivelesComoClase, id: number): void {
+        fila.id_clase = this.entero(id);
+        fila.clase = this.clasesDeLaAptitud(fila).find((opcion) => opcion.id === fila.id_clase)?.nombre ?? '';
+        this.errores.seguirCambios();
+    }
+
+    /** Las clases que dan esa aptitud y, si el catálogo no la trae, la que ya tenía la fila. */
+    clasesDeLaAptitud(fila: FilaNivelesComoClase): OpcionCatalogo[] {
+        const clases = this.clasesDeCadaAptitud.get(fila.id_especial) ?? [];
+        return fila.id_clase < 1 || !fila.clase || clases.some((opcion) => opcion.id === fila.id_clase)
+            ? clases
+            : [{ id: fila.id_clase, nombre: fila.clase }, ...clases];
+    }
+
     private construirPayload(): EspecialClaseMutationRequest {
         const raw = this.form.getRawValue();
         const conEnergias = this.energiasCargadas || this.extraRows.some((row) => this.entero(row.id_energia) > 0);
@@ -833,6 +888,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             habilidades_por_extra: this.habilidadesPorExtra
                 .filter((fila) => this.entero(fila.id_extra) > 0 && this.entero(fila.id_habilidad) > 0)
                 .map((fila) => ({ id_extra: this.entero(fila.id_extra), id_habilidad: this.entero(fila.id_habilidad), bonificador: this.entero(fila.bonificador) })),
+            // Siempre: sin el campo, la API conservaría las que tenía.
+            niveles_como_clase: this.nivelesComoClase
+                .filter((fila) => fila.id_especial > 0 && fila.id_clase > 0)
+                .map((fila) => ({ id_especial: fila.id_especial, id_clase: fila.id_clase, aun_sin_niveles: fila.aun_sin_niveles })),
             // Siempre, ordenadas: sin el campo, la API conservaría las que tenía.
             competencias: {
                 armas: this.idsDeCompetencia('armas'),
@@ -898,6 +957,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
             this.dotesEnergiaOpciones = opcionesDeCatalogo(this.dotesCatalogo.filter((dote) => this.entero(dote?.Id) > 0
                 && this.entero(dote?.Extras_soportados?.Extra_energia) > 0));
         });
+        this.claseSvc.getClases().pipe(takeUntil(this.destroy$)).subscribe((clases) => this.clasesDeCadaAptitud = clasesPorAptitud(clases));
         this.subtipoSvc.getSubtipos().pipe(takeUntil(this.destroy$)).subscribe((items) => this.subtipos = this.ordenar(items));
         this.especialSvc.getEspeciales().pipe(takeUntil(this.destroy$)).subscribe((items) => {
             this.especialesSumables = (items ?? [])
@@ -988,6 +1048,10 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.dotesListaExcluidas = (especial.Dotes_lista ?? []).some((fila) => fila?.Excluida === true);
         this.habilidadesPorExtra = (especial.Habilidades_por_extra ?? [])
             .map((fila) => ({ uid: this.uid(), id_extra: this.entero(fila?.Id_extra), id_habilidad: this.entero(fila?.Id_habilidad), bonificador: this.entero(fila?.Bonificador) }));
+        this.nivelesComoClase = (especial.Niveles_como_clase ?? []).map((fila) => ({
+            uid: this.uid(), id_especial: this.entero(fila.Especial.Id), id_clase: this.entero(fila.Clase.Id), clase: this.texto(fila.Clase.Nombre),
+            aun_sin_niveles: fila.Aun_sin_niveles === true,
+        }));
         this.competencias = competenciasElegidasDe(especial.Competencias);
         this.hidratarPrerrequisitos(especial);
         this.edicion.tomarPuntoDePartida();
@@ -1100,6 +1164,7 @@ export class NuevaEspecialComponent implements OnInit, OnDestroy, OnChanges, Edi
         this.dotesListaExcluidas = false;
         this.extrasDe = [];
         this.habilidadesPorExtra = [];
+        this.nivelesComoClase = [];
         this.competencias = competenciasVacias();
         this.hidratarPrerrequisitos(null);
     }

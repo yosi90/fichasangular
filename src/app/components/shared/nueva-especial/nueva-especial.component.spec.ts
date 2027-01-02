@@ -90,6 +90,12 @@ describe('NuevaEspecialComponent', () => {
             { getArmaduras: () => of([{ Id: 4, Nombre: 'Cota de mallas' }]) } as any,
             { getGruposArmas: () => of([{ Id: 2, Nombre: 'Todas las armas marciales' }]) } as any,
             { getGruposArmaduras: () => of([{ Id: 1, Nombre: 'Armaduras ligeras' }]) } as any,
+            {
+                getClases: () => of([
+                    { Id: 10, Nombre: 'Monje', Desglose_niveles: [{ Nivel: 3, Especiales: [{ Especial: { Id: 20 } }, { Especial: { Id: 12 } }] }] },
+                    { Id: 4, Nombre: 'Asesino', Desglose_niveles: [{ Nivel: 1, Especiales: [{ Especial: { Id: 12 } }] }] },
+                ]),
+            } as any,
         );
         component = crearComponente();
         spyOn(Swal, 'fire').and.returnValue(Promise.resolve({ isConfirmed: true } as any));
@@ -511,6 +517,41 @@ describe('NuevaEspecialComponent', () => {
         // Sin «Da una dote adicional», la lista va vacía.
         component.form.controls.otorga_dote.setValue(false);
         expect((component as any).construirPayload().dotes_lista).toEqual([]);
+    });
+
+    it('los niveles que cuentan para la aptitud de otra clase: se cargan, se mandan igual, se editan y no se guardan a medias', async () => {
+        component.ngOnDestroy();
+        especialSvc.getEspecialFresco.and.returnValue(of(buildEspecial({
+            Niveles_como_clase: [{ Especial: { Id: 20, Nombre: 'Evasión' }, Clase: { Id: 10, Nombre: 'Monje' }, Aun_sin_niveles: true }],
+        })));
+        component = crearComponente();
+        component.modo = 'editar';
+        component.idEspecial = 77;
+        component.ngOnInit();
+        const payload = () => (component as any).construirPayload().niveles_como_clase;
+        expect(payload()).toEqual([{ id_especial: 20, id_clase: 10, aun_sin_niveles: true }]);
+        expect(component.isDirty).toBeFalse();
+
+        component.agregarNivelesComoClase();
+        const fila = component.nivelesComoClase[1];
+        // Solo se ofrecen las clases que dan la aptitud; si la da una sola, es esa.
+        component.elegirAptitudDeOtraClase(fila, 12);
+        expect(component.clasesDeLaAptitud(fila).map((clase) => clase.nombre)).toEqual(['Asesino', 'Monje']);
+        expect(fila.id_clase).toBe(0);
+        await component.guardarEspecial();
+        expect(especialSvc.actualizarEspecial).not.toHaveBeenCalled();
+        expect(component.errores.mensajeDe('niveles_como_clase')).toBe('Elige la aptitud y la clase.');
+
+        component.elegirClaseDeLaAptitud(fila, 4);
+        expect(component.errores.mensajeDe('niveles_como_clase')).toBeFalsy();
+        expect(payload()[1]).toEqual({ id_especial: 12, id_clase: 4, aun_sin_niveles: false });
+        component.elegirAptitudDeOtraClase(fila, 20);
+        expect(fila.id_clase).toBe(10);
+
+        component.quitarNivelesComoClase(1);
+        component.quitarNivelesComoClase(0);
+        expect(payload()).toEqual([]);
+        expect(component.isDirty).toBeTrue();
     });
 
     it('tanda 9: el subtipo de cada extra, de qué aptitud lo da, entre qué extras elige, cada cuántos niveles, el bonificador y la lista de las excluidas', () => {

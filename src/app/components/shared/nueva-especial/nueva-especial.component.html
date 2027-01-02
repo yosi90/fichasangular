@@ -419,6 +419,43 @@
                     </div>
                 </div>
 
+                <div class="panel-card">
+                    <div class="subpanel-head">
+                        <span class="panel-title">
+                            <mat-icon>stairs</mat-icon>
+                            Sus niveles cuentan para
+                        </span>
+                        <button mat-stroked-button type="button" (click)="agregarNivelesComoClase()">
+                            <mat-icon>add</mat-icon>
+                            Añadir fila
+                        </button>
+                    </div>
+                    <p class="otorga-ayuda">Los niveles de la clase que da esta aptitud se suman a los de la otra para calcular la suya.</p>
+                    <div class="repeat-row niveles-clase-row" *ngFor="let fila of nivelesComoClase; let i = index; trackBy: porUid">
+                        <app-catalogo-buscador etiqueta="Aptitud" [opciones]="opcionesCumpleComo" [valor]="fila.id_especial || null"
+                            (elegir)="elegirAptitudDeOtraClase(fila, $event)">
+                        </app-catalogo-buscador>
+                        <mat-form-field appearance="fill">
+                            <mat-label>De la clase</mat-label>
+                            <mat-select [ngModel]="fila.id_clase || null" [ngModelOptions]="{standalone: true}" [disabled]="fila.id_especial < 1"
+                                (ngModelChange)="elegirClaseDeLaAptitud(fila, $event)">
+                                @for (clase of clasesDeLaAptitud(fila); track clase.id) {
+                                    <mat-option [value]="clase.id">{{clase.nombre}}</mat-option>
+                                }
+                            </mat-select>
+                            <mat-hint *ngIf="fila.id_especial > 0 && clasesDeLaAptitud(fila).length < 1">Ninguna clase la da</mat-hint>
+                        </mat-form-field>
+                        <mat-chip-listbox class="boolean-chips" aria-label="Cuándo cuentan">
+                            <mat-chip-option [selected]="fila.aun_sin_niveles" (click)="fila.aun_sin_niveles = !fila.aun_sin_niveles"
+                                matTooltip="Aunque no tenga ningún nivel de esa clase">También sin niveles de ella</mat-chip-option>
+                        </mat-chip-listbox>
+                        <button mat-icon-button type="button" class="row-action-btn" aria-label="Borrar fila" matTooltip="Borrar fila" (click)="quitarNivelesComoClase(i)">
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </div>
+                    <p class="error-de-lista" role="alert" *ngIf="errores.mensajeDe('niveles_como_clase') as error">{{error}}</p>
+                </div>
+
                 <app-competencias-editor [elegidas]="competencias" [opciones]="opcionesCompetencia" [deshabilitado]="cargandoEdicion"
                     (elegidasChange)="cambiarCompetencias($event)">
                 </app-competencias-editor>
