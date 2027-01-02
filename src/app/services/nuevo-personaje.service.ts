@@ -17535,7 +17535,6 @@ export class NuevoPersonajeService {
         const deLaMutada = (origen: unknown) => nombresMutada.has(normalizarTexto(`${origen ?? ''}`));
 
         // La base de sus puntuaciones lleva el ajuste de su raza: el de la de antes en lugar del de la mutada.
-        const base = this.estadoFlujo.ventajas.baseCaracteristicas;
         this.cambiarAjusteDeRaza(ajustes, nueva);
 
         // Las dotes de la mutada se van, salvo las que da también la de antes (no se añade ninguna).
@@ -17577,13 +17576,60 @@ export class NuevoPersonajeService {
         this.recalcularTipoYSubtiposDerivados();
         this.recalcularEfectosConservandoVentajas();
         // La Constitución vuelve con su puntuación (sin ella, la que tenga la base del motor).
-        if (base && constitucion !== null && !this.esCaracteristicaPerdida('Constitucion')) {
-            const varios = (pj.CaracteristicasVarios?.Constitucion ?? []).reduce((acc, mod) => acc + toNumber(mod?.valor), 0);
-            base.Constitucion = Math.max(1, toInt(constitucion)) - varios;
-            this.aplicarCaracteristicasFinalesDesdeBase();
-        }
+        if (constitucion !== null)
+            this.devolverCaracteristica('Constitucion', constitucion);
         this.recalcularDerivadasPorCombate();
         return true;
+    }
+
+    /** Una característica que tenía perdida y vuelve a tener, con esa puntuación final (al menos 1). */
+    private devolverCaracteristica(key: CaracteristicaKey, puntuacion: number): void {
+        const base = this.estadoFlujo.ventajas.baseCaracteristicas;
+        if (!base || this.esCaracteristicaPerdida(key))
+            return;
+        const varios = (this.personajeCreacion.CaracteristicasVarios?.[key] ?? []).reduce((acc, mod) => acc + toNumber(mod?.valor), 0);
+        base[key] = Math.max(1, toInt(puntuacion)) - varios;
+        this.aplicarCaracteristicasFinalesDesdeBase();
+    }
+
+    /**
+     * Le quita al personaje guardado una plantilla que tiene (contrato en `personajes.md`, «Perder una plantilla») con todo lo
+     * que le daba, menos los rasgos que se quedan para siempre (`Se_pierde.Conserva`), que siguen con ella como origen. Las
+     * características que le quitaba vuelven con su puntuación (`puntuaciones`). Da cuáles vuelven, o `null` si no la tiene.
+     */
+    quitarPlantillaDeLaFicha(idPlantilla: number, puntuaciones: Readonly<Partial<Record<CaracteristicaKey, number>>> = {}): CaracteristicaKey[] | null {
+        const id = toInt(idPlantilla);
+        const plantillas = this.estadoFlujo.plantillas;
+        const plantilla = plantillas.seleccionadas.find((p) => toInt(p?.Id) === id);
+        if (!plantilla)
+            return null;
+        const pj = this.personajeCreacion;
+        const origen = normalizarTexto(this.origenDePlantilla(plantilla));
+        const esSuyo = (deDonde: unknown) => normalizarTexto(`${deDonde ?? ''}`) === origen;
+        const perdidas = CARACTERISTICAS.filter((key) => this.esCaracteristicaPerdida(key));
+
+        const base = this.estadoFlujo.ventajas.baseRaciales ?? [];
+        const conserva = new Set((plantilla.Se_pierde?.Conserva ?? []).map((rasgo) => toInt(rasgo.Id)));
+        const seQuedan = (pj.Raciales ?? []).filter((racial) => conserva.has(toInt(racial?.Id)) && esSuyo(racial?.Origen)
+            && !base.some((r) => toInt(r?.Id) === toInt(racial?.Id)));
+        this.estadoFlujo.ventajas.baseRaciales = [...base, ...this.copiarRaciales(seQuedan)];
+
+        plantillas.seleccionadas = plantillas.seleccionadas.filter((p) => p !== plantilla);
+        plantillas.confirmadasIds = plantillas.confirmadasIds.filter((p) => toInt(p) !== id);
+        plantillas.otorgadasRazaIds = (plantillas.otorgadasRazaIds ?? []).filter((p) => toInt(p) !== id);
+        this.plantillasConDotesDecididas.delete(id);
+        // Sus dotes, también las que recibió por cumplir sus prerrequisitos, que el recálculo no vuelve a mirar.
+        pj.DotesContextuales = (pj.DotesContextuales ?? []).filter((d) => !esSuyo((d?.Contexto as any)?.Origen));
+        pj.Dotes = (pj.Dotes ?? []).filter((d) => !esSuyo(d?.Origen));
+        this.sincronizarDotesDerivadas();
+        pj.Sortilegas = (pj.Sortilegas ?? []).filter((s) => !esSuyo(s?.Origen));
+
+        this.recalcularTipoYSubtiposDerivados();
+        this.recalcularEfectosConservandoVentajas();
+        const vuelven = perdidas.filter((key) => !this.esCaracteristicaPerdida(key));
+        vuelven.forEach((key) => this.devolverCaracteristica(key, toInt(puntuaciones[key])));
+        this.recalcularDerivadasPorCombate();
+        return vuelven;
     }
 
     /**

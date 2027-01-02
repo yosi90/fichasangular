@@ -18,6 +18,7 @@ import {
     sortilegasVisibles,
     textoDesdeDg,
 } from 'src/app/components/detalles/ficha';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { DoteContextual } from 'src/app/interfaces/dote-contextual';
 import { Plantilla, PlantillaRacialContextual } from 'src/app/interfaces/plantilla';
 import { RacialDetalle } from 'src/app/interfaces/racial';
@@ -25,6 +26,7 @@ import { SubtipoRef } from 'src/app/interfaces/subtipo';
 import { ManualDetalleNavigationService } from 'src/app/services/manual-detalle-navigation.service';
 import { UserService } from 'src/app/services/user.service';
 import { textoConSigno } from 'src/app/services/utils/equipo-texto';
+import { citaDelManual } from 'src/app/services/utils/manual-mapper';
 import { toNumber } from 'src/app/services/utils/normalizacion';
 import { tieneTextoVisible } from 'src/app/services/utils/texto-visible';
 import { GrupoPrerrequisitos, agruparPrerrequisitos } from 'src/app/services/utils/prerrequisito-frase';
@@ -140,6 +142,12 @@ export class DetallesPlantillaComponent {
     @Output() modificar: EventEmitter<Plantilla> = new EventEmitter<Plantilla>();
     /** El animal del que sale un licántropo generado (su id): abre su detalle. Sin quien lo escuche, el nombre sin enlace. */
     @Output() monstruoDetalles: EventEmitter<number> = new EventEmitter<number>();
+
+    readonly manualDe = citaDelManual;
+
+    nombresDe(lista: ReadonlyArray<{ Nombre: string; }>): string {
+        return unirLista(lista.map((elemento) => elemento.Nombre), 'y');
+    }
 
     /**
      * Solo con permiso: el de crear plantillas, que es el que pide `PUT /plantillas/<id>` (`permisos-catalogo.ts`). Un

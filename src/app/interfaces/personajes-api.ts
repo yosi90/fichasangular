@@ -73,7 +73,8 @@ export interface PersonajeCreateModificadoresDto {
 
 export interface PersonajeCreateColeccionesDto {
     clases?: Array<{ idClase: number; nivel: number; }>;
-    plantillas?: Array<{ idPlantilla: number; }>;
+    /** Solo al leer la entrada de una sesión: en cuál la adquirió (sin él, al crearlo) y lo que salió en los DG que le dio. */
+    plantillas?: Array<{ idPlantilla: number; idSesion?: number; tiradas?: number[]; }>;
     subtipos?: Array<{ idSubtipo: number; }>;
     competencia_arma?: Array<{ idArma: number; origen?: string; }>;
     competencia_armadura?: Array<{ idArmadura: number; origen?: string; }>;
@@ -298,6 +299,8 @@ export interface PersonajeCreateNivelDto {
      * ganarlo). Lo pone la API; el alta y los cambios no lo leen (`services/utils/niveles-epicos.ts`).
      */
     epico?: boolean;
+    /** Solo al leer la entrada de una sesión: en cuál lo ganó. */
+    idSesion?: number | null;
 }
 
 /** Una habilidad de un familiar o un compañero (`familiar.habilidades[]`, `companero.habilidades[]`). */

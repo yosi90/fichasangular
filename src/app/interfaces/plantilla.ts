@@ -189,6 +189,20 @@ export interface CaModificadorCreate {
     id_tamano: number | null;
 }
 
+/** Una forma de perder la plantilla: su clave es la `causa` de `POST /personajes/{id}/plantillas/perdida`. */
+export interface CausaDePerdida {
+    Clave: string;
+    Nombre: string;
+    Texto: string;
+    Manual: ManualReferencia;
+}
+
+/** Cómo se pierde una plantilla y los rasgos suyos que se quedan para siempre. */
+export interface PlantillaSePierde {
+    Causas: CausaDePerdida[];
+    Conserva: Id_nombre[];
+}
+
 export interface Plantilla {
     Id: number;
     Nombre: string;
@@ -245,6 +259,8 @@ export interface Plantilla {
      * antes (el liche, 4.800 PX y 120.000 po; el necropolita, 1 nivel, 1.000 PX y 3.000 po). 0 si nada.
      */
     Coste_al_adquirir?: PlantillaCosteAlAdquirir;
+    /** Cómo se pierde, si tiene su propia regla (caché `plantillas` 46); `null` en las demás. */
+    Se_pierde?: PlantillaSePierde | null;
     Movimientos: Movimientos;
     /** Pies que suma a la velocidad en tierra, además de `Movimientos.Correr` (el perdido, +10; API 1.29.0). 0 si nada. */
     Bonificador_correr?: number;

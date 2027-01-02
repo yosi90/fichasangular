@@ -95,6 +95,17 @@ describe('Plantilla mappers', () => {
         expect(normalizePlantillaApi(createPlantillaRaw({})).Monstruo_forma_animal).toBeNull();
     });
 
+    it('cómo se pierde: igual de la API y de la caché, donde no está lo que no dice nada', () => {
+        const causa = { Clave: 'dano_evitado', Nombre: 'La resistencia', Texto: 'Ha evitado 40.', Manual: { Id: 9, Nombre: 'MM V', Pagina: 49 } };
+        const conTodo = { Causas: [causa], Conserva: [{ Id: 77, Nombre: 'Ojo perdido' }] };
+        [normalizePlantillaApi, normalizePlantilla].forEach((leer) => {
+            expect(leer(createPlantillaRaw({ Se_pierde: conTodo })).Se_pierde).toEqual(conTodo);
+            expect(leer(createPlantillaRaw({ Se_pierde: { Causas: [causa] } })).Se_pierde).toEqual({ Causas: [causa], Conserva: [] });
+            expect(leer(createPlantillaRaw({ Se_pierde: null })).Se_pierde).toBeNull();
+            expect(leer(createPlantillaRaw()).Se_pierde).toBeNull();
+        });
+    });
+
     it('lee las aptitudes raciales y los ataques especiales con sus DG, y el comodín del extra de las habilidades', () => {
         const plantilla = normalizePlantillaApi(createPlantillaRaw({
             Raciales: [{ Racial: { Id: 21, Nombre: 'Resistencia al frío', Descripcion: 'Resiste 5.' }, Dg: 4 }],

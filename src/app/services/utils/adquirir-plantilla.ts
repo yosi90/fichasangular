@@ -108,7 +108,7 @@ export interface PgPlantilla {
 }
 
 /** Lo que pasa un DG al dado nuevo, por el método de las medias (Especies salvajes, pág. 112): +(nuevas − viejas) / 2. */
-function pasoDeDado(antes: number, despues: number): number {
+export function pasoDeDado(antes: number, despues: number): number {
     return antes > 0 && despues > 0 ? Math.trunc((despues - antes) / 2) : 0;
 }
 
@@ -182,15 +182,15 @@ export interface EntradaCambiosPlantilla {
 }
 
 /**
- * Las filas de «Lo que cambia» de las características que cambian (o que pierde: «Sin ella»), con su porqué. Las usan la
+ * Las filas de «Lo que cambia» de las características que cambian (o que pierde o recupera: «Sin ella»), con su porqué. Las usan la
  * plantilla y la raza mutada adquiridas.
  */
 export function filasDeCaracteristicas(antes: Personaje, despues: Personaje, porque: string): CambioPlantilla[] {
     return CARACTERISTICAS.flatMap((k) => {
         const a = toInt((antes as any)?.[k]);
         const d = toInt((despues as any)?.[k]);
-        const perdida = caracteristicasPerdidasDe(despues)[k] && !caracteristicasPerdidasDe(antes)[k];
-        return a !== d || perdida ? [{ que: NOMBRES_CARACTERISTICAS[k], antes: `${a}`, ahora: perdida ? 'Sin ella' : `${d}`, porque }] : [];
+        const [sinElla, perdida] = [caracteristicasPerdidasDe(antes)[k], caracteristicasPerdidasDe(despues)[k]];
+        return a !== d || sinElla !== perdida ? [{ que: NOMBRES_CARACTERISTICAS[k], antes: sinElla ? 'Sin ella' : `${a}`, ahora: perdida ? 'Sin ella' : `${d}`, porque }] : [];
     });
 }
 

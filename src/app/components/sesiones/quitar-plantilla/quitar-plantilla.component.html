@@ -1,0 +1,76 @@
+@if (hecho) {
+    <app-lo-que-ha-cambiado [titulo]="'Ya no tiene «' + hecho.plantilla.nombre + '»'" [lineas]="resultado" (entendido)="alTerminar()"></app-lo-que-ha-cambiado>
+} @else {
+    <form class="historial__formulario" (ngSubmit)="guardar()" aria-label="Quitar plantilla">
+        @if (unica) {
+            <p class="especie__unica">{{unica}}</p>
+        } @else {
+            <label class="historial__campo especie__campo">
+                <span>Plantilla</span>
+                <select name="plantilla" [(ngModel)]="idPlantilla" (ngModelChange)="alElegir()" [disabled]="guardando">
+                    <option [ngValue]="0" disabled>Elige la plantilla</option>
+                    @for (p of plantillas; track p.id) {
+                        <option [ngValue]="p.id">{{p.nombre}}</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (plantilla && causas.length > 0) {
+            @if (!sinCausa && causas.length > 1) {
+                <label class="historial__campo especie__campo">
+                    <span>Por qué la pierde</span>
+                    <select name="causa" [(ngModel)]="causa" [disabled]="guardando">
+                        <option [ngValue]="null" disabled>Elige la causa</option>
+                        @for (c of causas; track c.clave) {
+                            <option [ngValue]="c">{{c.nombre}}</option>
+                        }
+                    </select>
+                </label>
+            }
+            @if (!sinCausa && causa && !esOtra) {
+                <p class="historial__nota vuelta__nota">
+                    @if (causas.length === 1) {
+                        {{causa.nombre}}.
+                    }
+                    {{causa.detalle}}
+                </p>
+            }
+            <label class="historial__campo historial__campo--ancho">
+                <span>{{esOtra ? (causas.length > 1 ? 'Qué ha pasado' : 'Por qué la pierde') : 'Concepto (opcional)'}}</span>
+                <input type="text" name="concepto" [(ngModel)]="concepto" [maxlength]="maximoConcepto" [disabled]="guardando" [required]="esOtra">
+            </label>
+            @if (conserva) {
+                <p class="historial__nota vuelta__nota">Conserva para siempre: {{conserva}}</p>
+            }
+            @if (conCoste) {
+                <p class="historial__nota vuelta__nota">Lo que le costó no vuelve.</p>
+            }
+            @if (sinElla) {
+                @for (key of sinElla.sinPuntuacion; track key) {
+                    <label class="historial__campo">
+                        <span>{{nombreDe[key]}} que recupera</span>
+                        <input type="number" min="1" max="99" [name]="key" [(ngModel)]="puntuaciones[key]" (change)="calcular()" [disabled]="guardando">
+                    </label>
+                }
+                <div class="especie__entero" role="status">
+                    <span class="especie__etiqueta">Cómo queda</span>
+                    <ul class="historial__eventos">
+                        @for (linea of cambios; track $index) {
+                            <li>{{linea}}</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+        @if (cargando) {
+            <p class="historial__nota vuelta__nota">Cargando…</p>
+        }
+        @if (error) {
+            <p class="bloque-error historial__error especie__entero" role="alert">{{error}}</p>
+        }
+        <div class="historial__acciones especie__acciones">
+            <button type="button" mat-button (click)="alTerminar()" [disabled]="guardando">Cancelar</button>
+            <button type="submit" mat-raised-button color="primary" [disabled]="!puedeGuardar">{{guardando && sinElla ? 'Guardando…' : 'Quitar plantilla'}}</button>
+        </div>
+    </form>
+}

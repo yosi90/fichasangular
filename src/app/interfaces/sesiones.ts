@@ -516,7 +516,26 @@ export interface PerderPlantillaDto {
     idPlantilla: number;
     /** La de la sesión de juego abierta. */
     version: string;
+    /** La clave de una de las suyas (`Plantilla.Se_pierde`) u `CAUSA_OTRA`; sin ella, la licantropía que se cura o la que pide un cambio pendiente. */
+    causa?: string;
+    /** Obligatorio con `CAUSA_OTRA`. */
     concepto?: string;
+    /** Su ficha sin la plantilla, si la API no sabe cómo era (`409`). */
+    ficha?: PersonajeCreateRequestDto;
+}
+
+/** La `causa` de perder una plantilla por algo que no dice su regla. */
+export const CAUSA_OTRA = 'otra';
+
+/** Lo que cambió al perder una plantilla (`plantillaPerdida`). */
+export interface PlantillaPerdida {
+    plantilla: { id: number; nombre: string; };
+    nepAntes: number | null;
+    nepDespues: number | null;
+    /** Los nombres de los rasgos suyos que se quedan para siempre. */
+    conserva: string[];
+    /** Lo que no le cuadra, si subió de nivel con ella. */
+    porRevisar: string[];
 }
 
 /** Lo que costó adquirir una plantilla (`plantilla.coste` de la respuesta): el de la raza mutada y los niveles que perdió. */

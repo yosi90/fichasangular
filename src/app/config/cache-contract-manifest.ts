@@ -388,7 +388,8 @@ export const CACHE_CONTRACT_MANIFEST: CacheContractEntry[] = [
     // 40, con las dotes de la 44 dentro (API 1.86.0).
     // 41, con las dotes de la 45 dentro (API 1.87.0).
     // 42, con las dotes de la 46 dentro (API 1.88.0).
-    { key: "plantillas", label: "Plantillas", schemaVersion: 44 },
+    // 46, con `Se_pierde` (`{ Causas: [{ Clave, Nombre, Texto, Manual }], Conserva }`; API 1.128.0).
+    { key: "plantillas", label: "Plantillas", schemaVersion: 46 },
     { key: "ventajas_desventajas", label: "Ventajas y desventajas", schemaVersion: 2 },
     // Magic of Incarnum (docs/publica/INCARNUM.md, «Cachés de la RTDB»): las dos cachés nuevas.
     // Versión 2 (tanda 8y; API 1.69.0): `Resistencias_energia` (`[{ Id_tipo, Tipo, Valor_base, Por_esencia, Id_actitud,

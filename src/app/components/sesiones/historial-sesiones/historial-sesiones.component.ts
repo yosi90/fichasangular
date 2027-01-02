@@ -4,17 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, Subscription, take } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
 import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CambiarDeEspecieComponent, EspeciePedida } from '../cambiar-de-especie/cambiar-de-especie.component';
-import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
+import { CambiosPendientesComponent, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
 import { preguntarConcepto } from '../preguntar-concepto';
+import { PlantillaPedida, PlantillaQuitable, QuitarPlantillaComponent } from '../quitar-plantilla/quitar-plantilla.component';
 import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
 import { DatosLibresComponent } from '../datos-libres/datos-libres.component';
+import { PlantillaService } from 'src/app/services/plantilla.service';
 import { SubidaNivelPuertaService } from 'src/app/services/subida-nivel-puerta.service';
 import { cambiosSesion, eventosPrincipales, fechaSesion, tituloSesion, ultimaSesion } from 'src/app/services/utils/sesiones-texto';
 import { claseDeMonstruoDeLaRaza } from 'src/app/services/utils/clases-de-monstruo';
@@ -65,7 +67,7 @@ interface FilaSesion {
     selector: 'app-historial-sesiones',
     templateUrl: './historial-sesiones.component.html',
     styleUrls: ['./historial-sesiones.component.sass'],
-    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiarDeEspecieComponent, CambiosPendientesComponent, DatosLibresComponent, VolverALaVidaComponent],
+    imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, NgComponentOutlet, CambiarDeEspecieComponent, CambiosPendientesComponent, DatosLibresComponent, QuitarPlantillaComponent, VolverALaVidaComponent],
 })
 export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy {
     /** La ficha de ahora (la vuelve a leer la ficha tras cada cambio). */
@@ -105,6 +107,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     constructor(
         private sesionesSvc: SesionesService,
         private puertaSubida: SubidaNivelPuertaService,
+        private plantillaSvc: PlantillaService,
     ) { }
 
     ngOnInit(): void {
@@ -115,13 +118,28 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
         void this.cargar();
     }
 
-    /** La licantropía que le contagiaron jugando, que se le puede quitar: la que añade los DG de un animal. */
+    /** Las plantillas que puede perder: las que adquirió y, de las heredadas, las que tienen su propia regla. */
     plantillasQuitables: PlantillaQuitable[] = [];
+
+    private async ponerPlantillasQuitables(): Promise<void> {
+        const pj = this.pj;
+        const suyas = pj?.Plantillas ?? [];
+        const quitables = (conRegla: ReadonlySet<number>) => suyas.filter((p) => !p.Heredada || conRegla.has(toNumber(p.Id)))
+            .map((p) => ({ id: toNumber(p.Id), nombre: `${p.Nombre ?? ''}` }));
+        this.plantillasQuitables = quitables(new Set());
+        const heredadas = suyas.filter((p) => p.Heredada).map((p) => toNumber(p.Id));
+        if (heredadas.length < 1)
+            return;
+        const conRegla = await Promise.all(heredadas.map((id) => firstValueFrom(this.plantillaSvc.getPlantilla(id).pipe(take(1)))
+            .then((p) => p.Se_pierde?.Causas.length ? id : 0, () => 0)));
+        if (pj === this.pj)
+            this.plantillasQuitables = quitables(new Set(conRegla));
+    }
 
     /** La ficha vuelta a leer llega también al panel (su equipo, su dinero, sus clases). */
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['pj'])
-            this.plantillasQuitables = (this.pj?.Plantillas ?? []).filter((p) => toNumber(p?.Sesion_adquirida) > 0 && !p.Heredada && !!p.Tipo_dgs_lic).map((p) => ({ id: toNumber(p.Id), nombre: `${p.Nombre ?? ''}` }));
+            void this.ponerPlantillasQuitables();
         if (changes['pj'] && this.pj?.Cuerpo?.Via)
             void this.cargarViasDeEspecie();
         if ((changes['pj'] || changes['clases']) && this.panelEntradas)
@@ -213,8 +231,7 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     vuelta: VueltaPedida | null = null;
 
     volverALaVida(pedida: VueltaPedida = { idConjuro: 0, causa: null }): void {
-        this.datosAbiertos = false;
-        this.especie = null;
+        this.cerrarFormularios();
         this.vuelta = pedida;
     }
 
@@ -231,12 +248,34 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     cambiarDeEspecie(pedida: EspeciePedida = { via: null, raza: null, causa: null }): void {
-        this.datosAbiertos = false;
-        this.vuelta = null;
+        this.cerrarFormularios();
         this.especie = pedida;
     }
 
     readonly alTerminarEspecie = (): void => { this.especie = null; };
+
+    /** «Quitar plantilla», abierta aquí mismo: cuál y qué lo causó, si lo pide un cambio pendiente. */
+    sinPlantilla: PlantillaPedida | null = null;
+
+    /** Quien decide la ficha, con una sesión de juego abierta y una que pueda perder. */
+    get puedeQuitarPlantilla(): boolean {
+        return this.puedeAdquirirPlantilla && !!this.datos?.decideLaFicha && this.plantillasQuitables.length > 0;
+    }
+
+    quitarPlantilla(pedida: PlantillaPedida = { plantilla: null, causa: null }): void {
+        this.cerrarFormularios();
+        this.sinPlantilla = pedida;
+    }
+
+    readonly alTerminarSinPlantilla = (): void => { this.sinPlantilla = null; };
+
+    /** Los formularios se abren de uno en uno. */
+    private cerrarFormularios(): void {
+        this.datosAbiertos = false;
+        this.vuelta = null;
+        this.especie = null;
+        this.sinPlantilla = null;
+    }
 
     /** Las claves de las formas de cambiar de especie; vacío, sin saberlas. */
     private viasDeEspecie: string[] = [];

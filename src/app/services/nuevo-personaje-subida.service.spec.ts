@@ -19,7 +19,8 @@ import { caToqueYDesprevenidaSinDefensa } from './utils/ficha-pdf-totales';
 import { totalesPersonaje } from './utils/personaje-totales';
 import { fichaConLoDelMotor, fichaDeLaSubida, modConstitucionDeEntrada, puntosGolpeTrasSubida } from './utils/subida-nivel';
 import { campoDelErrorASubida } from './utils/subida-nivel-vista';
-import { fichaDeLaPlantilla } from './utils/adquirir-plantilla';
+import { fichaDeLaPlantilla, puntosGolpeTrasPlantilla } from './utils/adquirir-plantilla';
+import { calcularSinLaPlantilla, loQueLeSobra, puntosGolpeSinPlantilla } from './utils/perder-plantilla';
 import { fichaDeLaMutacion, loQuePierdeEnSuHueco } from './utils/adquirir-raza-mutada';
 import { fichaDeLaCorreccion, sinLosConjurosDeDotesQueSeVan } from './utils/correccion-ficha';
 import { fichaDeLaConversion } from './utils/conversion-muerto-viviente';
@@ -4064,5 +4065,134 @@ describe('Las líneas de sangre en la creación, la subida y la pérdida de un n
         // El motor se queda como estaba.
         expect(motor.PersonajeCreacion.Fuerza).toBe(fuerza);
         expect(ids(motor)).toContain(904);
+    });
+});
+
+describe('Quitar una plantilla con el motor de la creación (API 1.128.0)', () => {
+    const HUMANO = crearRaza('Humano');
+    const MUERTO: TipoCriatura = { ...TIPO, Id: 6, Nombre: 'Muerto viviente', Pierde_constitucion: true } as TipoCriatura;
+    const ALERTA = { ...dote(61, 'Alerta') };
+    const CON_DOTES = [...DOTES, ALERTA];
+    const racial = (id: number, nombre: string) => ({
+        Id: id, Nombre: nombre, Descripcion: '', Oficial: true, Opcional: 0, Dotes: [], Caracteristicas: [], Salvaciones: [],
+        Sortilegas: [], Ataques: [], Prerrequisitos_flags: {}, Prerrequisitos: {}, Habilidades: { Base: [], Custom: [] },
+    });
+    const BASE = plantillaApiDeEjemplo({
+        Dotes: [], Habilidades: [], Sortilegas: [], Raciales: [], Ataques_especiales: [], Subtipos: [], Modificacion_tamano: null,
+        Licantronia_dg: null, Nacimiento: false, Ajuste_nivel: 0, Reduccion_dano: '',
+        Modificadores_caracteristicas: { Fuerza: 0, Destreza: 0, Constitucion: 0, Inteligencia: 0, Sabiduria: 0, Carisma: 0 },
+        Prerrequisitos: { ...plantillaApiDeEjemplo().Prerrequisitos, caracteristica: [], criaturas_compatibles: [], tamano_minimo: [], subtipo_prohibido: [] },
+    }) as Plantilla;
+    // Muerto viviente, d12, +6 a la Fuerza, una dote condicional y dos rasgos, uno de los cuales se queda para siempre.
+    const TUMBA = {
+        ...BASE, Id: 8, Nombre: 'De la tumba', Ajuste_nivel: 4, Actualiza_dg: true, Tipo_dado: { Id_tipo_dado: 5, Nombre: 'd12' },
+        Modificadores_caracteristicas: { ...BASE.Modificadores_caracteristicas, Fuerza: 6 },
+        Dotes: [{ Dote: ALERTA, Contexto: { Entidad: 'plantilla', Id_plantilla: 8, Id_extra: 0, Extra: '', Dg: 0, Solo_si_cumple: true, Adicional: true } }],
+        Raciales: [{ Racial: racial(70, 'Frío de la tumba'), Dg: 0 }, { Racial: racial(71, 'Ojo perdido'), Dg: 0 }],
+        Compatibilidad_tipos: [{ Id_tipo_comp: 1, Id_tipo_nuevo: 6, Tipo_comp: 'Humanoide', Tipo_nuevo: 'Muerto viviente', Tipo_nuevo_comodin: null, Opcional: 0 }],
+        Se_pierde: { Causas: [], Conserva: [{ Id: 71, Nombre: 'Ojo perdido' }] },
+    } as unknown as Plantilla;
+    // Un licántropo: 2 DG de animal (d8), con +4 a la Constitución en su forma.
+    const LOBO = { ...BASE, Id: 9, Nombre: 'Lobuno', Ajuste_nivel: 2, Modificadores_forma_animal: { Fuerza: 0, Destreza: 0, Constitucion: 4 },
+        Licantronia_dg: { Id_dado: 3, Dado: 'd8', Multiplicador: 2, Suma: 0, Tipo_criatura: { Id: 2, Nombre: 'Animal', Puntos_habilidad: 2 } } } as unknown as Plantilla;
+
+    const conTodo = (svc: NuevoPersonajeService) => {
+        svc.setCatalogoTiposCriatura([TIPO, MUERTO]);
+        svc.setCatalogoDotes(CON_DOTES);
+        return svc;
+    };
+    const personajes = new PersonajeService({ currentUser: null } as any, {} as any);
+    const motorSvc = { cuerpoDelMotor: (svc: NuevoPersonajeService, entrada: PersonajeCreateRequestDto) =>
+        MotorDesdeFichaService.prototype.cuerpoDelMotor.call({ personajeSvc: personajes } as any, svc, entrada) } as unknown as MotorDesdeFichaService;
+    const hidratado = (guardado: { entrada: PersonajeCreateRequestDto; personaje: Personaje; }, plantillas: Plantilla[]) => {
+        const svc = conTodo(catalogos(new NuevoPersonajeService()));
+        svc.iniciarSubidaDesdeFicha({ personaje: JSON.parse(JSON.stringify(guardado.personaje)), entrada: guardado.entrada, raza: HUMANO, plantillas });
+        return svc;
+    };
+    const guerrero = (plantilla: Plantilla | null, niveles = 2) => {
+        const svc = conTodo(crear(HUMANO, { Fuerza: 15, Constitucion: 14 }));
+        if (plantilla) {
+            expect(svc.agregarPlantillaSeleccion(plantilla)).toBeTrue();
+            svc.confirmarSeleccionActualPlantillas();
+        }
+        for (let i = 0; i < niveles; i++)
+            aplicarNivel(svc, GUERRERO, 'Fuerza', undefined, { dotes: DOTES });
+        return guardar(svc);
+    };
+    const calcular = (guardado: { entrada: PersonajeCreateRequestDto; personaje: Personaje; }, plantilla: Plantilla, puntuaciones = {}) => calcularSinLaPlantilla(
+        hidratado(guardado, [plantilla]), motorSvc, { pj: guardado.personaje, entrada: guardado.entrada, experiencia: { nivel: 6, px: 15000 } as any }, plantilla, puntuaciones)!;
+
+    it('la que tiene desde la creación: todo lo que le daba se va, menos el rasgo que se queda, y recupera la Constitución', () => {
+        const con = guerrero(TUMBA);
+        const sin = guerrero(null).entrada;
+        con.entrada.decisionesHomebrew = [{ tipo: 'requisitos_plantilla', idElemento: 8 } as any, { tipo: 'requisitos_plantilla', idElemento: 99 } as any];
+        con.entrada.caracteristicas.constitucion = { ...con.entrada.caracteristicas.constitucion, valor: 0, perdido: true } as any;
+        expect(con.entrada.personaje.idTipoCriatura).toBe(6);
+        expect(con.entrada.colecciones?.dotes?.map((d) => d.idDote)).toContain(61);
+
+        const { ficha, cambios, sinPuntuacion } = calcular(con, TUMBA, { Constitucion: 14 });
+        expect(sinPuntuacion).toEqual(['Constitucion']);
+        expect(ficha.caracteristicas.constitucion).toEqual(jasmine.objectContaining({ valor: 14, perdido: false }));
+        expect(ficha.caracteristicas.fuerza.valor).toBe(sin.caracteristicas.fuerza.valor);
+        expect(ficha.personaje.idTipoCriatura).toBe(1);
+        expect(ficha.colecciones?.plantillas).toEqual([]);
+        expect(ficha.colecciones?.dotes).toEqual(sin.colecciones?.dotes);
+        expect(ficha.colecciones?.raciales).toEqual([{ idRacial: 71, origen: 'De la tumba' }]);
+        expect(ficha.modificadores?.salvaciones).toEqual(sin.modificadores?.salvaciones);
+        expect(ficha.decisionesHomebrew?.map((d) => d.idElemento)).toEqual([99]);
+        expect([ficha.niveles, ficha.colecciones?.clases, ficha.personaje.idAlineamiento]).toEqual([con.entrada.niveles, con.entrada.colecciones?.clases, 1]);
+        const linea = (que: string) => cambios.filter((x) => x.que === que).map((x) => [x.antes, x.ahora])[0];
+        expect(linea('NEP')).toEqual(['6', '2']);
+        expect(linea('Constitución')).toEqual(['Sin ella', '14']);
+        expect(linea('Tipo')).toEqual(['Muerto viviente', 'Humanoide']);
+        expect(linea('Pierde las dotes')).toEqual(['Alerta', '']);
+        expect(linea('Pierde los rasgos')).toEqual(['Frío de la tumba', '']);
+
+        // Con su puntuación guardada, vuelve esa sin preguntar.
+        con.entrada.caracteristicas.constitucion = { ...con.entrada.caracteristicas.constitucion, valor: 12, perdido: true } as any;
+        const guardada = calcular(con, TUMBA);
+        expect([guardada.sinPuntuacion, guardada.ficha.caracteristicas.constitucion.valor]).toEqual([[], 12]);
+    });
+
+    it('corregir después la ficha conserva el rasgo que se quedó, aunque su origen sea la plantilla que ya no tiene', () => {
+        const con = guerrero(TUMBA);
+        const svc = hidratado(con, [TUMBA]);
+        expect(svc.quitarPlantillaDeLaFicha(99)).toBeNull();
+        expect(svc.quitarPlantillaDeLaFicha(8, { Constitucion: 14 })).toEqual(['Constitucion']);
+        const sinElla = guardar(svc);
+        const correccion = hidratado(sinElla, []);
+        correccion.quitarDotePorId(50, 0);
+        expect(motorSvc.cuerpoDelMotor(correccion, sinElla.entrada).colecciones?.raciales).toEqual([{ idRacial: 71, origen: 'De la tumba' }]);
+    });
+
+    it('la que da DG: se van con lo que salió en ellos y dice lo que le sobra', () => {
+        const con = guerrero(LOBO, 2);
+        con.entrada.colecciones!.plantillas = [{ idPlantilla: 9, tiradas: [5, 1] }];
+        con.entrada.personaje.puntosGolpe = 50;
+        con.personaje.Nivel_personaje = 4;
+        const { ficha, sobra } = calcular(con, LOBO);
+        // Con 14, +4 en su forma: +4 por DG.
+        expect(ficha.personaje.puntosGolpe).toBe(50 - 9 - 5);
+        expect(sobra).toEqual(['1 dote', '1 aumento de característica']);
+        expect(loQueLeSobra(6, 2)).toEqual(['1 aumento de característica']);
+        expect(loQueLeSobra(5, 0)).toEqual([]);
+    });
+
+    it('los PG: deshace la adquisición en los DG de antes y pasa al suyo los tirados ya con el dado de la plantilla', () => {
+        const nivelDe = (tirada: number | null, idSesion: number, maximo = false) => ({ idClase: 7, nivelClase: 1, idSesion, pg: { tirada, maximo } });
+        const comunes = { dgsAntes: 3, modConAntes: 2, modConDespues: 0, carasClaseAntes: () => 8, carasClaseDespues: () => 12, carasRacialAntes: 8, carasRacialDespues: 8 };
+        const entrada = (pg: number, plantillas: any[], ...niveles: any[]) => ({ personaje: { puntosGolpe: pg }, niveles, colecciones: { plantillas } }) as unknown as PersonajeCreateRequestDto;
+        const deAntes = [nivelDe(null, 1, true), nivelDe(3, 1), nivelDe(8, 1)];
+        const pg = puntosGolpeTrasPlantilla({ ...comunes, entrada: entrada(25, [], ...deAntes), tiradasNuevas: [], modConNuevos: 0 });
+        const quitar = (total: number, plantillas: any[], ...niveles: any[]) => puntosGolpeSinPlantilla({
+            entrada: entrada(total, plantillas, ...niveles), idPlantilla: 8, dgsAntes: niveles.length, dgsPlantilla: 0, carasPlantilla: 0, modConPlantilla: 0,
+            modConAntes: 0, modConDespues: 2, carasClaseAntes: () => 12, carasClaseDespues: () => 8, carasRacialAntes: 8, carasRacialDespues: 8,
+        });
+        expect(quitar(pg.total, [{ idPlantilla: 8, idSesion: 2 }], ...deAntes)).toEqual({ total: 25, exacto: true });
+        // Un 10 sacado con el d12 pasa a 8; un 12, a 8, que no hay más.
+        expect(quitar(22, [{ idPlantilla: 8 }], nivelDe(10, 1), nivelDe(12, 1))).toEqual({ total: 20, exacto: true });
+        expect(quitar(22, [{ idPlantilla: 8, idSesion: 2 }], nivelDe(6, 3), nivelDe(10, 2))).toEqual({ total: 22 - 6 + 6 - 10 + 10, exacto: true });
+        // Sin su tirada, la media.
+        expect(quitar(22, [{ idPlantilla: 8 }], nivelDe(null, 1)).exacto).toBe(true);
     });
 });

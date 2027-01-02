@@ -30,6 +30,7 @@ import {
     RespuestaCorreccion,
     RespuestaPerdida,
     PerderPlantillaDto,
+    PlantillaPerdida,
     RespuestaPlantilla,
     RespuestaRazaMutada,
     RespuestaSesion,
@@ -533,11 +534,15 @@ export class SesionesService {
             'No se ha podido recuperar su cuerpo.')));
     }
 
-    /** Quitarle una plantilla que adquirió: queda en la sesión de juego abierta, con la ficha que hace la API. Da lo que no le cuadra si subió de nivel con ella (`porRevisar`). */
-    async perderPlantilla(idPersonaje: number, cuerpo: PerderPlantillaDto): Promise<string[]> {
+    /** Quitarle una plantilla: queda en la sesión de juego abierta, con la ficha que hace la API o, si no sabe cómo era sin ella (`409`), con la que se le manda. */
+    async perderPlantilla(idPersonaje: number, cuerpo: PerderPlantillaDto): Promise<PlantillaPerdida> {
         const respuesta = await this.pedir<any>('POST', `${environment.apiUrl}personajes/${toInt(idPersonaje)}/plantillas/perdida`, cuerpo, 'No se ha podido quitar la plantilla.');
         this.conAviso(leerRespuestaSesion(respuesta));
-        return toArray(respuesta?.plantillaPerdida?.porRevisar).map((frase) => toText(frase)).filter(Boolean);
+        const p = respuesta?.plantillaPerdida;
+        return {
+            plantilla: idNombreFicha(p?.plantilla), nepAntes: toIntOrNull(p?.nepAntes), nepDespues: toIntOrNull(p?.nepDespues),
+            conserva: textosNoVacios(toArray<any>(p?.conserva).map((rasgo) => rasgo?.nombre)), porRevisar: textosNoVacios(p?.porRevisar),
+        };
     }
 
     /**

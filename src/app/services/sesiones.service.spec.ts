@@ -146,6 +146,17 @@ describe('SesionesService', () => {
             expect((error as ProfileApiError).faltanConDatos).toEqual(faltan);
         });
 
+        it('quitar una plantilla: la causa y la ficha que se le mandan, y lo que conserva y hay que revisar', async () => {
+            http.request.and.returnValue(of({ ...respuestaSesiones<any>('venta'), plantillaPerdida: {
+                idEvento: 3, numeroSesion: 2, plantilla: { id: 9, nombre: 'Bautizado' }, causa: 'otra', conserva: [{ id: 77, nombre: 'Ojo perdido' }], nepAntes: 5, nepDespues: 3, porRevisar: ['Le sobra 1 dote.'],
+            } }));
+            const cuerpo = { idPlantilla: 9, version: 'aa', causa: 'otra', concepto: 'Un deseo', ficha: {} as any };
+            expect(await servicio.perderPlantilla(129, cuerpo))
+                .toEqual({ plantilla: { id: 9, nombre: 'Bautizado' }, nepAntes: 5, nepDespues: 3, conserva: ['Ojo perdido'], porRevisar: ['Le sobra 1 dote.'] });
+            const ultima = http.request.calls.mostRecent().args;
+            expect([ultima[0], ultima[1], ultima[2].body]).toEqual(['POST', `${environment.apiUrl}personajes/129/plantillas/perdida`, cuerpo]);
+        });
+
         it('volver sin que cambie la ficha: la frase de su evento `estado`; uno de un tipo que no conoce también se lee', async () => {
             const venta = respuestaSesiones<any>('venta');
             const eventos = [...venta.sesion.eventos, { id: 90, orden: 90, tipo: 'de_otra_version', texto: 'hizo algo nuevo' },

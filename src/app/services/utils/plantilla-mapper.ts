@@ -9,6 +9,7 @@ import {
     PlantillaPrerrequisitos,
     PlantillaPrerrequisitosFlags,
     PlantillaRacialContextual,
+    PlantillaSePierde,
 } from "src/app/interfaces/plantilla";
 import { SubtipoRef } from "src/app/interfaces/subtipo";
 import { toDoteContextualArray } from "./dote-mapper";
@@ -16,7 +17,7 @@ import { normalizeMovimientos } from "./movimientos-mapper";
 import { normalizeSubtipoRefArray } from "./subtipo-mapper";
 import { leerComodin } from "./comodin";
 import { idNombres, normalizarTexto, toArray, toBoolean, toNullableText, toNumber, toNumberOrNull, toText } from 'src/app/services/utils/normalizacion';
-import { normalizeManualLegacy } from './manual-mapper';
+import { normalizeManualApi, normalizeManualLegacy } from './manual-mapper';
 import { normalizeRacial } from './racial-mapper';
 import { normalizarGruposRaciales } from './racial-opcionales';
 import { leerArmasNaturalesPlantilla } from './armas-naturales';
@@ -127,6 +128,17 @@ function normalizeCompatibilidadesApi(prerrequisitosRaw: any): PlantillaCompatib
         .filter((item) => item.Id_tipo_comp > 0);
 }
 
+/** Cómo se pierde (`Se_pierde`); `null` sin regla propia. En la caché, ni ella ni `Conserva` están si no dicen nada. */
+function leerSePierde(raw: any): PlantillaSePierde | null {
+    const Causas = toArray<any>(raw?.Causas)
+        .map((causa) => ({
+            Clave: toText(causa?.Clave).trim(), Nombre: toText(causa?.Nombre), Texto: toText(causa?.Texto), Manual: normalizeManualApi(causa?.Manual),
+        }))
+        .filter((causa) => causa.Clave.length > 0);
+    const Conserva = idNombres(raw?.Conserva);
+    return Causas.length > 0 || Conserva.length > 0 ? { Causas, Conserva } : null;
+}
+
 /** Lo que comparten el mapper de la API y el de la caché: todo salvo las partes que cada uno lee a su manera. */
 function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipos' | 'Prerrequisitos' | 'Compatibilidad_tipos'>): Plantilla {
     return {
@@ -183,6 +195,7 @@ function construirPlantilla(raw: any, partes: Pick<Plantilla, 'Dotes' | 'Subtipo
         Vd_ajuste: toNumberOrNull(raw?.Vd_ajuste),
         // Lo que cuesta adquirirla (desde el 2026-11-13); una caché anterior, nada.
         Coste_al_adquirir: leerCosteAlAdquirirPlantilla(raw?.Coste_al_adquirir),
+        Se_pierde: leerSePierde(raw?.Se_pierde),
         // Solo los licántropos traen los DG de su animal; en las demás, la API (y la caché) los dan a `null`.
         Licantronia_dg: raw?.Licantronia_dg === null || raw?.Licantronia_dg === undefined ? null : {
             Id_dado: toNumber(raw.Licantronia_dg.Id_dado),

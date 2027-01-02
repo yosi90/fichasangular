@@ -34,10 +34,3 @@
         }
     </section>
 }
-@if (version && plantillas.length > 0) {
-    <button type="button" mat-stroked-button class="historial__boton" (click)="quitarUna()" [disabled]="ocupado"
-        matTooltip="Le quita la plantilla: queda en la sesión abierta">
-        <mat-icon aria-hidden="true">healing</mat-icon>
-        Curar la licantropía
-    </button>
-}

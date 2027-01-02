@@ -14,7 +14,7 @@ import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { vuelveEnUnCuerpo } from 'src/app/services/utils/sesiones-texto';
 import { piezaSuelta, POLITICA_TIENDA_LIBRE } from 'src/app/services/utils/tienda-equipo';
 import type { EspeciePedida } from '../cambiar-de-especie/cambiar-de-especie.component';
-import { preguntarConcepto } from '../preguntar-concepto';
+import type { PlantillaPedida } from '../quitar-plantilla/quitar-plantilla.component';
 
 /** Con qué conjuro vuelve a la vida (0, por elegir), qué lo causó y, si ya ha vuelto jugando, con qué cuerpo. */
 export interface VueltaPedida {
@@ -23,17 +23,11 @@ export interface VueltaPedida {
     cuerpo?: CuerpoDeLaPartida | null;
 }
 
-/** La licantropía que le contagiaron jugando: la única plantilla que se le puede quitar. */
-export interface PlantillaQuitable {
-    id: number;
-    nombre: string;
-}
-
 /**
  * Lo que le ha pasado jugando y le cambia la ficha para siempre (contrato: `personajes.md`, «Cambios pendientes de la
  * ficha»): quien decide, el máster o el dueño sin máster, lo acepta o lo descarta. Poner la plantilla, o la raza mutada de
- * quien se levanta como muerto viviente, abre su vía con ella la primera; quitarla, subir una característica, perder el nivel de haber vuelto a la vida o recuperar uno consumido lo hace la API. El objeto sin magia que pide con un deseo lo elige quien acepta, del catálogo. De quien deja de ser un
- * personaje no hay nada que poner: basta con darse por enterado. También cura, sin que nadie lo haya pedido, la licantropía.
+ * quien se levanta como muerto viviente, abre su vía con ella la primera; quitar una plantilla, el formulario del historial; subir una característica, perder el nivel de haber vuelto a la vida o recuperar uno consumido lo hace la API. El objeto sin magia que pide con un deseo lo elige quien acepta, del catálogo. De quien deja de ser un
+ * personaje no hay nada que poner: basta con darse por enterado.
  */
 @Component({
     selector: 'app-cambios-pendientes',
@@ -45,7 +39,6 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
     @Input({ required: true }) idPersonaje = 0;
     /** La versión de la sesión de juego abierta, donde queda el cambio; sin ella, no se puede aceptar. */
     @Input() version: string | null = null;
-    @Input() plantillas: PlantillaQuitable[] = [];
     /** Ha vuelto en otro cuerpo: el historial abre «Volver a la vida» con ese conjuro. */
     @Output() readonly otroCuerpo = new EventEmitter<VueltaPedida>();
     /** Ha recuperado el cuerpo de su raza, y qué lo causó: lo hace el historial, con su «Recuperar su cuerpo». */
@@ -53,6 +46,9 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
 
     /** Cambia de especie: el historial abre «Cambiar de especie» con esa forma y esa raza. */
     @Output() readonly especie = new EventEmitter<EspeciePedida>();
+
+    /** Ha perdido una plantilla, y qué lo causó: el historial abre «Quitar plantilla» con ella. */
+    @Output() readonly sinPlantilla = new EventEmitter<PlantillaPedida>();
 
     cambios: CambioPendiente[] = [];
     error = '';
@@ -118,7 +114,7 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         else if (cambio.que === 'recupera_nivel')
             await this.devolverElNivel(cambio.en.nombre, this.version);
         else if (cambio.que === 'pierde_plantilla')
-            await this.quitar(cambio.en, cambio.causa);
+            this.sinPlantilla.emit({ plantilla: cambio.en, causa: cambio.causa });
     }
 
     /** Por qué no se puede aceptar todavía; vacío si se puede. */
@@ -173,19 +169,6 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
             await this.cerrar(cambio);
     }
 
-    /** «Curar la licantropía», sin que haya un cambio que lo pida. */
-    async quitarUna(): Promise<void> {
-        if (this.plantillas.length < 2)
-            return this.quitar(this.plantillas[0], null);
-        const r = await Swal.fire({
-            title: 'Curar la licantropía', input: 'select', inputOptions: Object.fromEntries(this.plantillas.map((p) => [p.id, p.nombre])),
-            showCancelButton: true, confirmButtonText: 'Seguir', cancelButtonText: 'Volver',
-        });
-        const elegida = r.isConfirmed ? this.plantillas.find((p) => `${p.id}` === `${r.value}`) : undefined;
-        if (elegida)
-            await this.quitar(elegida, null);
-    }
-
     private async subir(cambio: CambioPendiente, version: string): Promise<void> {
         await this.hacerEnLaFicha(() => this.sesionesSvc.subirCaracteristica(this.idPersonaje, cambio.idCambio, version),
             'No se ha podido subir la característica.');
@@ -220,24 +203,6 @@ export class CambiosPendientesComponent implements OnInit, OnChanges, OnDestroy 
         await this.hacerEnLaFicha(async () => {
             await this.sesionesSvc.restablecerNivel(this.idPersonaje, { conjuro: /mayor/i.test(conjuro) ? 'restablecimiento_mayor' : 'restablecimiento', version });
         }, 'No se ha podido restablecer el nivel.');
-    }
-
-    private async quitar(plantilla: PlantillaQuitable | undefined, causa: string | null): Promise<void> {
-        const version = this.version;
-        if (!plantilla || !version)
-            return;
-        const concepto = await preguntarConcepto({
-            titulo: `¿Quitarle «${plantilla.nombre}»?`, texto: 'Su ficha vuelve a ser la de antes de tenerla, con lo que ha ganado desde entonces. Sus PX no cambian.',
-            que: 'Cómo se libra de ella', aceptar: 'Quitarla', causa,
-        });
-        if (!concepto)
-            return;
-        await this.hacer(async () => {
-            const porRevisar = await this.sesionesSvc.perderPlantilla(this.idPersonaje, { idPlantilla: plantilla.id, version, ...concepto });
-            this.puerta.subidaHecha(this.idPersonaje);
-            if (porRevisar.length > 0)
-                await Swal.fire({ icon: 'info', title: 'Revisa su ficha', text: `Subió de nivel con la plantilla puesta. ${porRevisar.join(' ')} Se arregla en «Corregir la ficha».` });
-        }, 'No se ha podido quitar la plantilla.');
     }
 
     private async confirma(title: string, text: string, confirmButtonText: string): Promise<boolean> {

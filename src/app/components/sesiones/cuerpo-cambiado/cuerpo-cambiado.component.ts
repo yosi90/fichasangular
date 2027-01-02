@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { unirLista } from 'src/app/components/detalles/ficha/ficha';
+import { LoQueHaCambiadoComponent } from 'src/app/components/sesiones/lo-que-ha-cambiado/lo-que-ha-cambiado.component';
 import { CambioDeCuerpo, CambioDeEspecie, CosteCobrado } from 'src/app/interfaces/sesiones';
 import { textoPrecio } from 'src/app/services/utils/equipo-texto';
 import { formatoPx } from 'src/app/services/utils/sesiones-texto';
@@ -31,22 +31,9 @@ export function loQueHaCambiado(c: CuerpoCambiado): string[] {
 
 @Component({
     selector: 'app-cuerpo-cambiado',
-    imports: [MatButtonModule],
-    template: `
-        <section class="historial__formulario" aria-label="Lo que ha cambiado">
-            <div role="status" class="hecho">
-                <span class="historial__titulo">{{cambio.era.nombre}} → {{cambio.raza.nombre}}</span>
-                <ul class="historial__eventos">
-                    @for (linea of lineas; track $index) {
-                        <li>{{linea}}</li>
-                    }
-                </ul>
-            </div>
-            <div class="historial__acciones">
-                <button type="button" mat-raised-button color="primary" (click)="entendido.emit()">Entendido</button>
-            </div>
-        </section>`,
-    styleUrls: ['../historial-sesiones/historial-sesiones.component.sass', './cuerpo-cambiado.component.sass'],
+    imports: [LoQueHaCambiadoComponent],
+    template: `<app-lo-que-ha-cambiado [titulo]="cambio.era.nombre + ' → ' + cambio.raza.nombre" [lineas]="lineas" (entendido)="entendido.emit()"></app-lo-que-ha-cambiado>`,
+    styles: ':host\n    width: 100%',
 })
 export class CuerpoCambiadoComponent {
     cambio!: CuerpoCambiado;

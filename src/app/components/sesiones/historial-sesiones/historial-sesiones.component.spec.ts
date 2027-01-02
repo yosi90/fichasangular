@@ -13,6 +13,10 @@ import { TrucoService } from 'src/app/services/truco.service';
 import { EquipoService } from 'src/app/services/equipo.service';
 import { ManualService } from 'src/app/services/manual.service';
 import { CampanaService } from 'src/app/services/campana.service';
+import { Auth } from '@angular/fire/auth';
+import { MotorDesdeFichaService } from 'src/app/services/motor-desde-ficha.service';
+import { PlantillaService } from 'src/app/services/plantilla.service';
+import { UserSettingsService } from 'src/app/services/user-settings.service';
 import { RazaService } from 'src/app/services/raza.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
 import { SesionesService, leerHistorial, leerRespuestaSesion } from 'src/app/services/sesiones.service';
@@ -61,6 +65,12 @@ describe('HistorialSesionesComponent', () => {
                 { provide: ComercioService, useValue: {} },
                 { provide: RazaService, useValue: { getRazas: () => of([]) } },
                 { provide: CampanaService, useValue: {} },
+                { provide: Auth, useValue: { currentUser: { uid: 'u' } } },
+                { provide: UserSettingsService, useValue: {} },
+                { provide: MotorDesdeFichaService, useValue: {} },
+                { provide: PlantillaService, useValue: { getPlantilla: (id: number) => of({
+                    Id: id, Nombre: 'Una', Nacimiento: id !== 9, Se_pierde: id === 22 ? { Causas: [{ Clave: 'lejos', Nombre: 'Lejos', Texto: '', Manual: {} }], Conserva: [] } : null,
+                }) } },
                 { provide: ManualService, useValue: {} },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
@@ -193,6 +203,39 @@ describe('HistorialSesionesComponent', () => {
             expect(!!boton('Recuperar su cuerpo')).withContext(clave).toBe(sale);
         }
         expect(sesiones.viasDeEspecie).toHaveBeenCalledTimes(1);
+    });
+
+    it('«Quitar plantilla»: quien decide la ficha, las que adquirió y las heredadas que tienen su regla; un cambio pendiente la abre con la suya', async () => {
+        await crear('historial_con_abierta');
+        const poner = async (...plantillas: [number, boolean][]): Promise<void> => {
+            fixture.componentRef.setInput('pj', { ...component.pj, Plantillas: plantillas.map(([Id, Heredada]) => ({ Id, Nombre: `P${Id}`, Heredada })) });
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+        };
+        component.datos = { ...component.datos!, decideLaFicha: true };
+        await poner();
+        expect(boton('Quitar plantilla')).toBeUndefined();
+        await poner([21, true]);
+        expect(boton('Quitar plantilla')).withContext('nació con ella').toBeUndefined();
+        await poner([9, false], [21, true], [22, true]);
+        expect(component.plantillasQuitables.map((p) => p.id)).toEqual([9, 22]);
+        component.volverALaVida();
+        component.quitarPlantilla({ plantilla: { id: 9, nombre: 'P9' }, causa: null });
+        expect(component.vuelta).toBeNull();
+        for (let i = 0; i < 2; i++) {
+            fixture.changeDetectorRef.markForCheck();
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+        expect(elemento().querySelector('app-quitar-plantilla')!.textContent).toContain('P9');
+        component.alTerminarSinPlantilla();
+        component.datos = { ...component.datos!, decideLaFicha: false };
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        expect(elemento().querySelector('app-quitar-plantilla')).toBeNull();
+        expect(boton('Quitar plantilla')).toBeUndefined();
     });
 
     it('«Cambiar de especie»: solo quien decide la ficha y si su campaña lo permite; el máster se la salta', async () => {

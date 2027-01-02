@@ -26,11 +26,10 @@ describe('CambiosPendientesComponent', () => {
     };
 
     async function crear(cambios: unknown[], entradas: Record<string, unknown> = { version: 'aa' }): Promise<void> {
-        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'perderPlantilla', 'subirCaracteristica', 'volverALaVida', 'conjurosQueDevuelvenLaVida', 'restablecerNivel', 'recibirObjeto']);
+        sesiones = jasmine.createSpyObj<SesionesService>('SesionesService', ['cambiosPendientes', 'descartarCambioPendiente', 'subirCaracteristica', 'volverALaVida', 'conjurosQueDevuelvenLaVida', 'restablecerNivel', 'recibirObjeto']);
         sesiones.cambiosPendientes.and.resolveTo(leerCambiosPendientes({ cambios }));
         sesiones.descartarCambioPendiente.and.resolveTo([]);
         sesiones.conjurosQueDevuelvenLaVida.and.resolveTo([{ id: 70, nombre: 'Reencarnar', pierdeNivel: true, cuerpo: { idTipoDeLaTabla: 1, tabla: [] } }]);
-        sesiones.perderPlantilla.and.resolveTo([]);
         puerta = new SubidaNivelPuertaService();
         await TestBed.configureTestingModule({
             imports: [CambiosPendientesComponent],
@@ -65,45 +64,17 @@ describe('CambiosPendientesComponent', () => {
         expect(pedidas.length).toBe(1);
     });
 
-    it('«Quitar la plantilla» la quita con su causa y avisa a la ficha; descartar lo quita de la lista', async () => {
-        await crear([deLaApi({ idCambio: 2, que: 'pierde_plantilla', causa: 'Quitar maldición', seEvita: [] })]);
-        const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: 'Quitar maldición' } as any);
-        const hechas: number[] = [];
-        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+    it('«Quitar la plantilla» abre el formulario con ella y lo que la causó, sea cual sea; descartar lo quita de la lista', async () => {
+        await crear([deLaApi({ idCambio: 2, que: 'pierde_plantilla', causa: 'Un deseo', seEvita: [] })]);
+        const pedidas: unknown[] = [];
+        fixture.componentInstance.sinPlantilla.subscribe((p) => pedidas.push(p));
         boton('Quitar la plantilla')!.click();
-        await pintar();
-        expect(fuego.calls.mostRecent().args[0] as any).toEqual(jasmine.objectContaining({ inputValue: 'Quitar maldición', inputAttributes: { maxlength: '150' } }));
-        expect(sesiones.perderPlantilla).toHaveBeenCalledOnceWith(5, { idPlantilla: 9, version: 'aa', concepto: 'Quitar maldición' });
-        expect(hechas).toEqual([5]);
-        await pintar();
+        expect(pedidas).toEqual([{ plantilla: LOBO, causa: 'Un deseo' }]);
+        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
         boton('Descartar')!.click();
         await pintar();
         expect(sesiones.descartarCambioPendiente).toHaveBeenCalledOnceWith(5, 2);
         expect(elemento().querySelector('.cambios')).toBeNull();
-    });
-
-    it('si subió de nivel con ella puesta, dice lo que no cuadra', async () => {
-        await crear([deLaApi({ que: 'pierde_plantilla', seEvita: [] })]);
-        sesiones.perderPlantilla.and.resolveTo(['Le falta 1 dote.']);
-        const fuego = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: '' } as any);
-        boton('Quitar la plantilla')!.click();
-        await pintar();
-        await pintar();
-        expect((fuego.calls.mostRecent().args[0] as any).text).toContain('Le falta 1 dote.');
-    });
-
-    it('«Curar la licantropía», sin cambio que lo pida: solo con una adquirida jugando; un fallo lo dice', async () => {
-        await crear([]);
-        expect(boton('Curar la licantropía')).toBeUndefined();
-        fixture.componentRef.setInput('plantillas', [LOBO]);
-        fixture.detectChanges();
-        spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true, value: '' } as any);
-        sesiones.perderPlantilla.and.rejectWith(new Error('La ficha ha cambiado.'));
-        boton('Curar la licantropía')!.click();
-        await pintar();
-        await pintar();
-        expect(sesiones.perderPlantilla).toHaveBeenCalledOnceWith(5, { idPlantilla: 9, version: 'aa' });
-        expect(elemento().querySelector('[role=alert]')?.textContent).toContain('La ficha ha cambiado.');
     });
 
     it('«Convertirlo» abre «Adquirir una raza mutada» con ella', async () => {

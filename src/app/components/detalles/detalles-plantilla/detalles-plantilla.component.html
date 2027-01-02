@@ -59,6 +59,15 @@
             <app-ficha-prerrequisitos [grupos]="prerrequisitosAgrupados" textoVacio="Sin prerrequisitos."></app-ficha-prerrequisitos>
         </app-ficha-lateral>
 
+        <app-ficha-lateral titulo="Cómo se pierde" *ngIf="plantillaData.Se_pierde as sePierde">
+            <ul class="ficha-lista">
+                <li class="ficha-lista__item" *ngFor="let causa of sePierde.Causas">
+                    <span><strong>{{causa.Nombre}}</strong>. {{causa.Texto}} <span class="ficha-nota">{{manualDe(causa.Manual)}}</span></span>
+                </li>
+            </ul>
+            <p class="ficha-nota" *ngIf="sePierde.Conserva.length > 0">Conserva para siempre: {{nombresDe(sePierde.Conserva)}}</p>
+        </app-ficha-lateral>
+
         <app-ficha-lateral titulo="Habilidades" *ngIf="habilidades.length > 0">
             <app-ficha-habilidades [base]="habilidades"></app-ficha-habilidades>
         </app-ficha-lateral>

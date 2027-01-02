@@ -350,6 +350,15 @@ describe('DetallesPlantillaComponent', () => {
         expect(texto()).toContain('Sin alma (ajenos)');
     });
 
+    it('dice cómo se pierde, con su manual, y lo que conserva', () => {
+        const Manual = { Id: 9, Nombre: 'Manual de monstruos V', Pagina: 49 };
+        component.plantilla = crearPlantilla({ Se_pierde: { Causas: [{ Clave: 'a', Nombre: 'Su resistencia', Texto: 'Ha evitado 40 puntos.', Manual }], Conserva: [{ Id: 1, Nombre: 'Ojo perdido' }] } });
+        fixture.detectChanges();
+        const todo = texto().replace(/\s+/g, ' ');
+        expect(todo).toContain('Su resistencia. Ha evitado 40 puntos. (Manual de monstruos V, pág. 49)');
+        expect(todo).toContain('Conserva para siempre: Ojo perdido');
+    });
+
     it('sin rasgos de tipo quitados, no enseña ese bloque', () => {
         component.plantilla = crearPlantilla({ Rasgos_tipo_quitados: [] });
         fixture.detectChanges();

@@ -16,7 +16,7 @@
             }
 
             @if (datos.decideLaFicha) {
-                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" [plantillas]="plantillasQuitables" (otroCuerpo)="volverALaVida($event)" (suCuerpo)="recuperarSuCuerpo($event)" (especie)="cambiarDeEspecie($event)"></app-cambios-pendientes>
+                <app-cambios-pendientes [idPersonaje]="idPersonaje" [version]="abiertaDeJuego?.version ?? null" (otroCuerpo)="volverALaVida($event)" (suCuerpo)="recuperarSuCuerpo($event)" (especie)="cambiarDeEspecie($event)" (sinPlantilla)="quitarPlantilla($event)"></app-cambios-pendientes>
             }
 
             @if (puedeApuntar) {
@@ -27,6 +27,14 @@
                             [idConjuro]="vuelta.idConjuro" [causa]="vuelta.causa" [cuerpo]="vuelta.cuerpo ?? null" [alTerminar]="alTerminarVuelta"></app-volver-a-la-vida>
                     } @else if (especie && puedeAdquirirPlantilla) {
                         <app-cambiar-de-especie [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [pedida]="especie" [alTerminar]="alTerminarEspecie"></app-cambiar-de-especie>
+                    } @else if (sinPlantilla && puedeAdquirirPlantilla) {
+                        @defer (on immediate) {
+                            <app-quitar-plantilla [pj]="pj" [version]="abiertaDeJuego?.version ?? ''" [plantillas]="plantillasQuitables" [pedida]="sinPlantilla" [alTerminar]="alTerminarSinPlantilla"></app-quitar-plantilla>
+                        } @loading (after 100ms; minimum 300ms) {
+                            <p class="historial__nota" role="status">Cargando…</p>
+                        } @error {
+                            <p class="bloque-error historial__error" role="alert">No se ha podido cargar. Recarga la página para intentarlo de nuevo.</p>
+                        }
                     } @else if (!datosAbiertos) {
                         <button type="button" mat-stroked-button class="historial__boton" (click)="datosAbiertos = true">
                             <mat-icon aria-hidden="true">edit</mat-icon>
@@ -46,6 +54,13 @@
                                 <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
                                 Adquirir una plantilla
                             </button>
+                            @if (puedeQuitarPlantilla) {
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="quitarPlantilla()"
+                                    matTooltip="La pierde o se cura: queda en la sesión abierta">
+                                    <mat-icon aria-hidden="true">healing</mat-icon>
+                                    Quitar plantilla
+                                </button>
+                            }
                             @if (puedeAdquirirRazaMutada) {
                                 <!-- Fase 7: la prole de Bahamut, el nacido del Infierno… sobre la raza que ya tiene, en su pestaña -->
                                 <button type="button" mat-stroked-button class="historial__boton" (click)="adquirirRazaMutada()"
