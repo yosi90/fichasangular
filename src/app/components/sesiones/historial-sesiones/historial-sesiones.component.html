@@ -77,11 +77,19 @@
                                     Intercambiar niveles
                                 </button>
                             }
-                            <button type="button" mat-stroked-button class="historial__boton" (click)="volverALaVida()"
-                                matTooltip="Revivir a los muertos, Reencarnar…: queda en la sesión abierta">
-                                <mat-icon aria-hidden="true">favorite_border</mat-icon>
-                                Volver a la vida
-                            </button>
+                            @if (pj.Muerto) {
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="volverALaVida()"
+                                    matTooltip="Revivir a los muertos, Reencarnar…: queda en la sesión abierta">
+                                    <mat-icon aria-hidden="true">favorite_border</mat-icon>
+                                    Volver a la vida
+                                </button>
+                            } @else {
+                                <button type="button" mat-stroked-button class="historial__boton" (click)="haMuerto()" [disabled]="muriendo"
+                                    matTooltip="Queda en la sesión abierta">
+                                    <mat-icon aria-hidden="true">heart_broken</mat-icon>
+                                    Ha muerto
+                                </button>
+                            }
                             @if (puedeRecuperarSuCuerpo) {
                                 <button type="button" mat-stroked-button class="historial__boton" (click)="recuperarSuCuerpo()" [disabled]="recuperando"
                                     matTooltip="Un deseo, un milagro…: queda en la sesión abierta">

@@ -482,6 +482,8 @@ export interface Personaje extends PersonajeSimple {
      * una API anterior), `null`: la ficha no enseña la barra de experiencia ni el historial.
      */
     ExperienciaSesiones?: ExperienciaPersonaje | null;
+    /** Si ahora está muerto (`comoEsta.situacion` de `GET /personajes/{id}`): solo le llega a quien puede apuntar en su ficha. */
+    Muerto?: boolean;
     /**
      * Solo en la ficha de la API (`idCampana` y `politicaCompra` de `GET /personajes/{id}`, desde el 2026-11-12): el id de su
      * campaña y lo que deja comprar u obtener en la tienda de sus sesiones. `null` sin campaña (se puede todo) o si la API

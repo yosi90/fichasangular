@@ -8,7 +8,7 @@ import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 import { Clase } from 'src/app/interfaces/clase';
 import { AvanceDgDisponiblePersonaje, Personaje } from 'src/app/interfaces/personaje';
-import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
+import { ExperienciaPersonaje, HistorialSesiones, MAXIMO_CONCEPTO_EVENTO, MAXIMO_TITULO_SESION, PLAZO_DEL_RESTABLECIMIENTO, RespuestaSesion, SesionEvento, SesionPersonaje } from 'src/app/interfaces/sesiones';
 import { SesionesService } from 'src/app/services/sesiones.service';
 import { CambiosPendientesComponent, PlantillaQuitable, VueltaPedida } from '../cambios-pendientes/cambios-pendientes.component';
 import { VolverALaVidaComponent } from '../volver-a-la-vida/volver-a-la-vida.component';
@@ -214,6 +214,33 @@ export class HistorialSesionesComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     readonly alTerminarVuelta = (): void => { this.vuelta = null; };
+
+    muriendo = false;
+
+    /** «Ha muerto»: solo eso; sus puntos de golpe se quedan como estaban, que también se muere sin perderlos. */
+    async haMuerto(): Promise<void> {
+        const sesion = this.abiertaDeJuego;
+        if (!sesion || this.muriendo)
+            return;
+        const r = await Swal.fire({
+            icon: 'question', title: `¿Ha muerto ${this.pj.Nombre}?`,
+            input: 'text', inputLabel: 'De qué (opcional)', inputAttributes: { maxlength: `${MAXIMO_CONCEPTO_EVENTO}` },
+            showCancelButton: true, confirmButtonText: 'Ha muerto', cancelButtonText: 'Volver',
+        });
+        if (!r.isConfirmed)
+            return;
+        this.muriendo = true;
+        this.error = '';
+        try {
+            const concepto = `${r.value ?? ''}`.trim();
+            await this.sesionesSvc.apuntar(this.idPersonaje, sesion, { tipo: 'estado', comoEsta: { muerto: true }, ...(concepto ? { concepto } : {}) });
+            this.puertaSubida.subidaHecha(this.idPersonaje);
+        } catch (error: any) {
+            this.error = mensajeDeError(error, 'No se ha podido apuntar su muerte.');
+        } finally {
+            this.muriendo = false;
+        }
+    }
 
     /** «Recuperar su cuerpo»: quien apunta, con una sesión de juego abierta, si tiene otro. */
     get puedeRecuperarSuCuerpo(): boolean {

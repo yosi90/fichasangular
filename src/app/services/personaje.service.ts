@@ -1328,6 +1328,8 @@ export class PersonajeService {
             // Los PX vigentes de la API (`experiencia`, desde las sesiones); sin ella, los mínimos de su NEP, como antes.
             Experiencia: experienciaSesiones?.px ?? experienciaParaNivel(nep),
             ExperienciaSesiones: experienciaSesiones,
+            // `situacion` y no `muerto`: también muere por sus puntos de golpe, su Constitución o sus niveles negativos.
+            Muerto: element?.comoEsta?.situacion === 'muerto',
             // La penalización de PX por multiclase, con la misma regla que la creación (MJ cap. 3): no se guarda. No cuentan
             // las de prestigio ni las que no penalizan la multiclase (las clases de monstruo), como en la creación.
             Penalizacion_experiencia: conLaPenalizacionDeLaLinea(penalizacionExperiencia(

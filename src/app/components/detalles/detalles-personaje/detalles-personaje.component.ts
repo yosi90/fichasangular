@@ -1840,7 +1840,7 @@ ${envejecimiento}` : edades;
     private calcularEtiquetas(): EtiquetaFicha[] {
         // PJ o PNJ se ve en todas partes (decisión del propietario del 2026-10-31): el PNJ, con su VD.
         // El personaje épico (NEP 21 o más; reglas épicas, tanda 1), con sus bonificadores en la ayuda.
-        const tipo = [...etiquetasTipoPersonaje(this.pj), ...(this.pj?.Epico ? [{ texto: 'Épico', ayuda: ayudaEpico(this.pj.Epico) }] : [])];
+        const tipo = [...(this.pj?.Muerto ? [{ texto: 'Muerto', aviso: true }] : []), ...etiquetasTipoPersonaje(this.pj), ...(this.pj?.Epico ? [{ texto: 'Épico', ayuda: ayudaEpico(this.pj.Epico) }] : [])];
         if (this.esPreviewNuevoPersonaje || toNumber(this.pj?.Id) <= 0)
             return tipo;
         return [

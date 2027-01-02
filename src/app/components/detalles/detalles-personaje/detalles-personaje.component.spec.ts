@@ -354,6 +354,15 @@ describe('DetallesPersonajeComponent', () => {
             expect(elemento().querySelector('.personaje-homebrew')).toBeNull();
         });
 
+        it('muerto, lo dice la primera etiqueta; por la situación, aunque no lo lleve apuntado', () => {
+            component.pj = fichaDeLaApi({ comoEsta: { situacion: 'muerto', muerto: false, pg: -10 } });
+            verPagina();
+            expect(etiquetasCabecera()).toEqual(['Muerto', 'Público', 'Oficial']);
+            component.pj = fichaDeLaApi({ comoEsta: { situacion: 'moribundo', muerto: false, pg: -3 } });
+            verPagina();
+            expect(etiquetasCabecera()).toEqual(['Público', 'Oficial']);
+        });
+
         it('el desglose del NEP cuenta el ajuste de los subtipos, que la API suma al NEP', () => {
             component.pj = { ...fichaDeLaApi(), NEP: 15 } as any;  // un subtipo con ajuste +1 (la ficha no trae el de cada uno)
             verPagina();

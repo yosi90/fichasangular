@@ -116,9 +116,46 @@ describe('HistorialSesionesComponent', () => {
         expect(lineas()).toEqual(['murió (la cripta)']);
     });
 
+    it('vivo, «Ha muerto», que se confirma y se apunta con de qué; muerto, «Volver a la vida»; nunca los dos', async () => {
+        await crear('historial');
+        expect(boton('Ha muerto')).withContext('sin sesión de juego abierta').toBeUndefined();
+        await crear('historial_con_abierta');
+        expect(boton('Volver a la vida')).toBeUndefined();
+        const preguntar = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: false } as any);
+        sesiones.apuntar.and.resolveTo(leerRespuestaSesion(respuestaSesiones('abrir_2')));
+        const hechas: number[] = [];
+        puerta.subidasHechas$.subscribe((id) => hechas.push(id));
+        await component.haMuerto();
+        expect(sesiones.apuntar).not.toHaveBeenCalled();
+
+        preguntar.and.resolveTo({ isConfirmed: true, value: ' Un dragón ' } as any);
+        boton('Ha muerto')!.click();
+        await fixture.whenStable();
+        expect(sesiones.apuntar).toHaveBeenCalledOnceWith(129, jasmine.objectContaining({ numero: 2, version: component.abiertaDeJuego!.version }),
+            { tipo: 'estado', comoEsta: { muerto: true }, concepto: 'Un dragón' });
+        expect(hechas).toEqual([129]);
+
+        // La ficha vuelta a leer, y de nuevo al deshacerlo.
+        for (const muerto of [true, false]) {
+            fixture.componentRef.setInput('pj', { ...component.pj, Muerto: muerto });
+            fixture.detectChanges();
+            expect([!!boton('Ha muerto'), !!boton('Volver a la vida')]).toEqual([!muerto, muerto]);
+        }
+
+        // Ya vivo, un cambio pendiente sigue abriendo la vuelta con su conjuro.
+        component.volverALaVida({ idConjuro: 70, causa: 'Una druida' });
+        expect(component.vuelta?.idConjuro).toBe(70);
+
+        preguntar.and.resolveTo({ isConfirmed: true, value: '' } as any);
+        sesiones.apuntar.and.rejectWith(new Error('No se puede.'));
+        await component.haMuerto();
+        expect(sesiones.apuntar.calls.mostRecent().args[2]).toEqual({ tipo: 'estado', comoEsta: { muerto: true } });
+        expect(component.error).toContain('No se puede.');
+        expect(hechas).toEqual([129]);
+    });
+
     it('«Recuperar su cuerpo» solo si tiene otro; entonces no adquiere una raza mutada', async () => {
         await crear('historial_con_abierta');
-        expect(boton('Volver a la vida')).toBeTruthy();
         expect(boton('Recuperar su cuerpo')).toBeUndefined();
         expect(boton('Adquirir una raza mutada')).toBeTruthy();
 

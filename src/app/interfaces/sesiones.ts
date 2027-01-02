@@ -740,6 +740,8 @@ export type EventoSesionDto =
     | { tipo: 'mascota_plazo_cumplido'; mascota: TipoDeMascota; concepto?: string; }
     /** Su edad nueva en años, mayor que la de ahora; solo el máster (sin campaña, el dueño) y en una raza por edades. */
     | { tipo: 'cumpleanos'; edad: number; concepto?: string; }
+    /** Cómo queda (contrato, «Cómo está entre escenas»): lo que no va se queda como estaba. */
+    | { tipo: 'estado'; comoEsta: { muerto: boolean; }; concepto?: string; }
     | { tipo: 'nota'; texto: string; };
 
 /** El cuerpo de `POST …/{numero}/compras` (sin la `version`): añade y cobra del saldo, sin `dineroInicial`. */
