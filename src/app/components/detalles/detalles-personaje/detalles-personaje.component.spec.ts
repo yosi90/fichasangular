@@ -12,6 +12,7 @@ import { FichasDescargaBackgroundService } from 'src/app/services/fichas-descarg
 import { ListaPersonajesService } from 'src/app/services/listas/lista-personajes.service';
 import { NuevoPersonajeService } from 'src/app/services/nuevo-personaje.service';
 import { PersonajeService } from 'src/app/services/personaje.service';
+import { PlantillaService } from 'src/app/services/plantilla.service';
 import { PlatformSessionService } from 'src/app/services/platform-session.service';
 import { RegionService } from 'src/app/services/region.service';
 import { UserService } from 'src/app/services/user.service';
@@ -128,6 +129,7 @@ describe('DetallesPersonajeComponent', () => {
                 { provide: ClaseService, useValue: { getClases: () => of([]) } },
                 { provide: BotinService, useValue: botinSvcMock },
                 { provide: PersonajeService, useValue: personajeSvcMock },
+                { provide: PlantillaService, useValue: {} },
                 { provide: SesionesService, useValue: sesionesSvcMock },
                 { provide: ArmaService, useValue: { getArmas: () => of([]) } },
                 { provide: ArmaduraService, useValue: { getArmaduras: () => of([]) } },
