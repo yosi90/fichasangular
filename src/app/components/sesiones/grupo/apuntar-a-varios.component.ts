@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CambioDePuntos } from 'src/app/interfaces/como-esta';
 import { MAXIMO_CONCEPTO_EVENTO } from 'src/app/interfaces/sesiones';
-import { enCuantosQueda, estaMuerto, unir } from 'src/app/services/utils/como-esta';
+import { enCuantosQueda, estaMuerto } from 'src/app/services/utils/como-esta';
 import { textoTotal } from 'src/app/services/utils/dados';
 import { enteroEscrito } from 'src/app/services/utils/normalizacion';
 import { CAMBIOS_DE_PUNTOS } from '../como-esta/apuntar-puntos.component';
@@ -23,7 +23,6 @@ export class ApuntarAVariosComponent implements OnInit {
 
     readonly cambios = CAMBIOS_DE_PUNTOS.filter((c) => c.clave !== 'temporales');
     readonly maximoConcepto = MAXIMO_CONCEPTO_EVENTO;
-    readonly unir = unir;
     readonly elegidos = new Set<number>();
     que: keyof CambioDePuntos = 'dano';
     valor = '';

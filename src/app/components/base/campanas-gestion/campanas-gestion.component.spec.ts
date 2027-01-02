@@ -135,7 +135,7 @@ describe('CampanasGestionComponent', () => {
         expect(component.entradasAparte).toEqual({ idCampana: 7, campana: 'El paso gris', archivada: false, alInvitar: jasmine.any(Function) });
         expect(component.entradasAparte).toBe(component.entradasAparte);
         (component.entradasAparte['alInvitar'] as () => void)();
-        await fixture.whenStable();
+        await new Promise((sigue) => setTimeout(sigue));
         expect(component.pestana).toBe('jugadores');
     });
 

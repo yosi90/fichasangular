@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { unir } from 'src/app/services/utils/como-esta';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { AVarios, Envio } from './a-varios';
 
 /** Lo apuntado a varios que se ha quedado a medias: quién falta y cómo ha quedado cada uno. */
@@ -21,7 +21,7 @@ export class ComoHaQuedadoComponent {
 
     get aviso(): string {
         const quienes = this.varios.faltan.map((e) => e.quien.nombre);
-        return `${quienes.length === 1 ? 'Falta' : 'Faltan'} ${unir(quienes)}: no se ha podido guardar.`;
+        return `${quienes.length === 1 ? 'Falta' : 'Faltan'} ${unirLista(quienes, 'y')}: no se ha podido guardar.`;
     }
 
     /** Lo que ha dicho la API o lo que ha cambiado; la falta de conexión ya la dice el aviso. */

@@ -92,7 +92,7 @@ describe('cómo está el personaje', () => {
     });
 
     it('lo que trae un descanso, en una línea', () => {
-        const consulta = (recupera: object, luego: object = {}) => leerConsultaDeDescanso({ comoEsta: crearComoEsta(luego), recupera })!;
+        const consulta = (recupera: object, luego: Record<string, unknown> = {}) => leerConsultaDeDescanso({ comoEsta: crearComoEsta(luego), recupera })!;
         const sira = crearComoEsta({ pg: 12, noLetal: 3 });
         expect(resumenDelDescanso(sira, consulta({ estados: [{ nombre: 'Fatigado', queda: null }] }))).toBe('Se le pasa el daño no letal · Deja de estar fatigado');
         expect(resumenDelDescanso(maga, consulta({ conjuros: MAGA_API['conjurosGastados'], usos: [{ nombre: 'Castigar al mal', de: { tipo: 'aptitud', id: 1 }, gastados: 1 }] })))

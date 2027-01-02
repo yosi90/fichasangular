@@ -2,6 +2,7 @@ import {
     CambioDePuntos, ComoEsta, ComoEstaDelGrupo, ConjurosDelDia, ConjurosGastados, ConjurosPreparados, ConsultaDeDescanso, EstadoDelCatalogo, LoRecuperado,
     NoGastado, UsoDelDia, UsoGastado,
 } from 'src/app/interfaces/como-esta';
+import { unirLista } from 'src/app/components/detalles/ficha/ficha';
 import { CARACTERISTICAS } from 'src/app/interfaces/caracteristica';
 import { NOMBRES_CARACTERISTICAS } from './caracteristicas';
 import { textoTotal } from './dados';
@@ -258,9 +259,6 @@ export interface LineaDeDescanso {
 
 const nombreDelEstado = (como: ComoEsta, clave: string): string => como.estados.find((e) => e.estado === clave)?.nombre ?? clave;
 
-/** «Ilvara», «Ilvara y Teo», «Brann, Ilvara y Teo». */
-export const unir = (nombres: readonly string[]): string => nombres.length < 2 ? nombres.join('') : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
-
 /** Lo que trae un descanso, antes de apuntarlo: lo que recupera, lo que se le acaba o le sigue durando y lo que no se cura así. */
 export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): { recupera: LineaDeDescanso[]; pasa: LineaDeDescanso[]; noSeCura: LineaDeDescanso[]; } {
     const deUnoAOtro = (a: number, b: number) => `${textoTotal(a)} → ${textoTotal(b)}`;
@@ -294,11 +292,11 @@ export function leDevuelveElDescanso(antes: ComoEsta, { comoEsta: luego, recuper
 export function resumenDelDescanso(antes: ComoEsta, { comoEsta: luego, recupera }: ConsultaDeDescanso): string {
     const gastado = resumenDeGastado({ ...antes, conjurosGastados: recupera.conjuros, usosGastados: recupera.usos }).map((g) => g.texto);
     const partes = [
-        ...(gastado.length > 0 ? [`Recupera ${unir(gastado)}`] : []),
+        ...(gastado.length > 0 ? [`Recupera ${unirLista(gastado, 'y')}`] : []),
         ...(antes.noLetal > 0 && luego.noLetal < 1 ? ['Se le pasa el daño no letal'] : []),
         ...recupera.estados.map((e) => e.queda ? `Queda ${nombreDelEstado(luego, e.queda).toLowerCase()}` : `Deja de estar ${e.nombre.toLowerCase()}`),
         ...Object.keys(recupera.caracteristicas).map((c) => `Recupera ${nombreDeCaracteristica(c)}`),
-        ...(recupera.leToca.length > 0 ? [`Le toca salvación: ${unir(recupera.leToca)}`] : []),
+        ...(recupera.leToca.length > 0 ? [`Le toca salvación: ${unirLista(recupera.leToca, 'y')}`] : []),
     ];
     return partes.join(' · ') || (antes.pg >= antes.pgMaximos ? 'Ya está entero' : '');
 }
